@@ -50,9 +50,9 @@ class BatteryPartProvider(
         val chargingInfo = getChargingInfo(context)
 
         chargingInfo.collectLatest {
-            batteryInfo.value = it
-            // Devices without a battery report Integer.MIN_VALUE as capacity
-            if (batteryStatusVisibility == BatteryStatusVisibility.Hide || it.level < 0) {
+            batteryInfo.value = it.takeIf { info -> info.level in 0..100 }
+            // BatteryManager can return an unsupported-property sentinel on devices without a battery.
+            if (batteryStatusVisibility == BatteryStatusVisibility.Hide || it.level !in 0..100) {
                 send(0)
             } else if (batteryStatusVisibility == BatteryStatusVisibility.Always) {
                 send(10)
