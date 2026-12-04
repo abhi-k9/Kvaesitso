@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.ContactsContract
+import android.provider.ContactsContract.RawContacts
 import android.telephony.PhoneNumberUtils
 import android.util.Log
 import androidx.core.database.getLongOrNull
@@ -25,99 +26,51 @@ import kotlinx.coroutines.withContext
 internal class AndroidContactProvider(
     private val context: Context,
 ) : ContactProvider {
-    override suspend fun search(
-        query: String,
-        allowNetwork: Boolean
-    ): List<Contact> {
-        val results = withContext(Dispatchers.IO) {
-            val proj = arrayOf(
-                ContactsContract.RawContacts.CONTACT_ID,
-                ContactsContract.RawContacts._ID
-            )
-            val sel =
-                "${ContactsContract.RawContacts.DISPLAY_NAME_PRIMARY} LIKE ? OR ${ContactsContract.RawContacts.DISPLAY_NAME_ALTERNATIVE} LIKE ? OR ${ContactsContract.RawContacts.PHONETIC_NAME} LIKE ? OR ${ContactsContract.RawContacts.SORT_KEY_PRIMARY} LIKE ?"
-            val selArgs = arrayOf("%$query%", "%$query%", "%$query%", "%$query%")
-            val cursor = context.contentResolver.query(
-                ContactsContract.RawContacts.CONTENT_URI, proj, sel, selArgs, null
-            ) ?: return@withContext mutableListOf()
-            //Maps raw contact ids to contact ids
-            val contactMap = mutableMapOf<Long, MutableSet<Long>>()
-            while (cursor.moveToNext()) {
-                contactMap.getOrPut(cursor.getLong(0)) { mutableSetOf() }.add(cursor.getLong(1))
+    override suspend fun search(query: String, allowNetwork: Boolean): List<Contact> =
+        withContext(Dispatchers.IO) {
+            val ids = linkedSetOf<Long>()
+            // The system's name index handles diacritics. Give its matches first choice
+            // of the limited result slots before adding substring and company matches.
+            val filter = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_FILTER_URI, Uri.encode(query))
+            try {
+                context.contentResolver.query(
+                    filter, arrayOf(ContactsContract.Contacts._ID), null, null, null
+                )?.use { while (ids.size < 100 && it.moveToNext()) ids.add(it.getLong(0)) }
+            } catch (e: Exception) {
+                Log.w("AndroidContactProvider", "Contact filter query failed", e)
             }
-            cursor.close()
-            addFilterMatches(query, contactMap)
-            addOrganizationMatches(query, contactMap)
-            val results = mutableListOf<Contact>()
-            for ((id, rawIds) in contactMap) {
-                getWithRawIds(id, rawIds)?.let { results.add(it) }
-                if (results.size > 15) break
-            }
-            results
-        }
-        return results
-    }
-
-    private fun addOrganizationMatches(query: String, contactMap: MutableMap<Long, MutableSet<Long>>) {
-        // A contact's displayed personal name can hide its company from the raw-contact name
-        // fields. Search organization rows as well, including company-only contacts.
-        val contactIds = mutableSetOf<Long>()
-        context.contentResolver.query(
-            ContactsContract.Data.CONTENT_URI,
-            arrayOf(ContactsContract.Data.CONTACT_ID),
-            "${ContactsContract.Data.MIMETYPE} = ? AND ${ContactsContract.CommonDataKinds.Organization.COMPANY} LIKE ?",
-            arrayOf(ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE, "%$query%"),
-            null,
-        )?.use {
-            while (it.moveToNext()) {
-                contactIds.add(it.getLong(0))
-            }
-        }
-        // Linked contacts may keep the company, personal name and actions in different raw
-        // contacts. Include every raw contact of the aggregate, even if one already matched.
-        addRawContacts(contactIds.toList(), contactMap)
-    }
-
-    /**
-     * LIKE doesn't ignore accents ("abcu" doesn't find "ABCÜ"). Also add the contacts found by
-     * Android's contact filter, which does, like the system's contact search.
-     */
-    private fun addFilterMatches(query: String, contactMap: MutableMap<Long, MutableSet<Long>>) {
-        try {
-            val filterUri = Uri.withAppendedPath(
-                ContactsContract.Contacts.CONTENT_FILTER_URI,
-                Uri.encode(query)
-            )
-            val contactIds = mutableListOf<Long>()
+            val nameColumns = listOf(RawContacts.DISPLAY_NAME_PRIMARY, RawContacts.DISPLAY_NAME_ALTERNATIVE, RawContacts.PHONETIC_NAME, RawContacts.SORT_KEY_PRIMARY)
+            val pattern = "%$query%"
             context.contentResolver.query(
-                filterUri, arrayOf(ContactsContract.Contacts._ID), null, null, null
-            )?.use {
-                while (it.moveToNext()) {
-                    val id = it.getLong(0)
-                    if (id !in contactMap) contactIds.add(id)
-                }
-            }
-            addRawContacts(contactIds.take(100), contactMap)
-        } catch (e: Exception) {
-            Log.w("AndroidContactProvider", "Contact filter query failed", e)
-        }
-    }
-
-    private fun addRawContacts(contactIds: List<Long>, contactMap: MutableMap<Long, MutableSet<Long>>) {
-        for (ids in contactIds.chunked(100)) {
+                RawContacts.CONTENT_URI, arrayOf(RawContacts.CONTACT_ID), nameColumns.joinToString(" OR ") { "$it LIKE ?" },
+                Array(nameColumns.size) { pattern }, null,
+            )?.use { while (it.moveToNext()) ids.add(it.getLong(0)) }
             context.contentResolver.query(
-                ContactsContract.RawContacts.CONTENT_URI,
-                arrayOf(ContactsContract.RawContacts.CONTACT_ID, ContactsContract.RawContacts._ID),
-                "${ContactsContract.RawContacts.CONTACT_ID} IN (${ids.joinToString()})",
-                null,
-                null
-            )?.use {
-                while (it.moveToNext()) {
-                    contactMap.getOrPut(it.getLong(0)) { mutableSetOf() }.add(it.getLong(1))
+                ContactsContract.Data.CONTENT_URI, arrayOf(ContactsContract.Data.CONTACT_ID),
+                "${ContactsContract.Data.MIMETYPE} = ? AND ${ContactsContract.CommonDataKinds.Organization.COMPANY} LIKE ?",
+                arrayOf(ContactsContract.CommonDataKinds.Organization.CONTENT_ITEM_TYPE, pattern), null,
+            )?.use { while (it.moveToNext()) ids.add(it.getLong(0)) }
+
+            buildList {
+                // Linked accounts can hold a name and its actions in different raw contacts.
+                // Expand whole aggregates in batches and stop once we have 16 displayable results.
+                for (batch in ids.asSequence().chunked(16)) {
+                    val rawIds = mutableMapOf<Long, MutableSet<Long>>()
+                    context.contentResolver.query(
+                        RawContacts.CONTENT_URI, arrayOf(RawContacts.CONTACT_ID, RawContacts._ID),
+                        "${RawContacts.CONTACT_ID} IN (${batch.joinToString()})", null, null,
+                    )?.use {
+                        while (it.moveToNext()) rawIds.getOrPut(it.getLong(0)) { mutableSetOf() }.add(it.getLong(1))
+                    }
+                    val accounts = getAccountTypes(rawIds.values.flatten().toSet())
+                    for (id in batch) {
+                        val linked = rawIds[id] ?: continue
+                        getWithRawIds(id, linked, accounts)?.let { add(it) }
+                        if (size == 16) return@buildList
+                    }
                 }
             }
         }
-    }
 
     /**
      * The account type (and data set) of the given raw contacts, which is the package name of the
@@ -151,7 +104,7 @@ internal class AndroidContactProvider(
     /**
      * Combine the given raw contact ids into a single contact.
      */
-    private suspend fun getWithRawIds(id: Long, rawIds: Set<Long>): Contact? =
+    private suspend fun getWithRawIds(id: Long, rawIds: Set<Long>, accountTypes: Map<Long, String>): Contact? =
         withContext(Dispatchers.IO) {
             val s = "${ContactsContract.Data.RAW_CONTACT_ID} IN (${rawIds.joinToString(", ")})"
             val dataCursor = context.contentResolver.query(
@@ -186,7 +139,6 @@ internal class AndroidContactProvider(
                 dataCursor.getColumnIndex(ContactsContract.CommonDataKinds.Organization.COMPANY)
             // Android 17 removed the account columns from the data view (for apps targeting it),
             // they're read from the raw contacts instead
-            val accountTypes = getAccountTypes(rawIds)
             val rawContactIdColumn = dataCursor.getColumnIndex(ContactsContract.Data.RAW_CONTACT_ID)
 
             val data3Column = dataCursor.getColumnIndex(ContactsContract.Data.DATA3)
@@ -325,6 +277,6 @@ internal class AndroidContactProvider(
         if (rawContacts.isEmpty()) {
             return@withContext null
         }
-        return@withContext getWithRawIds(id, rawContacts)
+        return@withContext getWithRawIds(id, rawContacts, getAccountTypes(rawContacts))
     }
 }

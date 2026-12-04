@@ -23,9 +23,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35])
 class AndroidContactProviderTest {
     // Run the provider's selections against SQLite rather than assuming that its query matched.
-    // Android's optional name filter returns no extra matches in this fixture.
+    // Tests can supply the matches returned by the system's locale-aware name index.
     class ContactsProvider : ContentProvider() {
         lateinit var database: SQLiteDatabase
+        val filterMatches = mutableMapOf<String, Long>()
 
         override fun onCreate(): Boolean {
             database = SQLiteDatabase.create(null)
@@ -54,7 +55,9 @@ class AndroidContactProviderTest {
             sortOrder: String?,
         ): Cursor {
             if (uri.pathSegments.take(2) == listOf("contacts", "filter")) {
-                return MatrixCursor(arrayOf(ContactsContract.Contacts._ID))
+                return MatrixCursor(arrayOf(ContactsContract.Contacts._ID)).apply {
+                    filterMatches[uri.lastPathSegment]?.let { addRow(arrayOf(it)) }
+                }
             }
             return database.query(
                 uri.pathSegments.first(), projection, selection, selectionArgs, null, null, sortOrder
@@ -199,6 +202,17 @@ class AndroidContactProviderTest {
         contact(1, company = "Acme Services")
 
         assertEquals("Acme Services", provider.get(1)?.name)
+    }
+
+    @Test
+    fun accentInsensitiveNameIndexMatchSurvivesTheResultLimit() {
+        for (id in 1L..20L) contact(id, "Agency", displayName = "Cerny Avenue $id")
+        contact(21, "Studio", displayName = "Černý")
+        contacts.filterMatches["cerny"] = 21L
+
+        val names = search("cerny").map { it.name }
+        assertEquals("Černý", names.first())
+        assertEquals(16, names.size)
     }
 
     @Test
