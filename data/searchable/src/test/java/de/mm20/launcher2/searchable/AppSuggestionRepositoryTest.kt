@@ -14,6 +14,10 @@ import de.mm20.launcher2.preferences.search.RankingSettings
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -37,6 +41,7 @@ import org.robolectric.annotation.Config
 class AppSuggestionRepositoryTest {
     private lateinit var database: AppDatabase
     private lateinit var repository: SavableSearchableRepositoryImpl
+    private val privateSpaceLocked = MutableStateFlow(false)
     private val deserializer = mockk<SearchableDeserializer>()
 
     @Before
@@ -47,7 +52,7 @@ class AppSuggestionRepositoryTest {
         val ranking = mockk<RankingSettings> {
             every { weightFactor } returns flowOf(WeightFactor.Default)
         }
-        repository = SavableSearchableRepositoryImpl(database, ranking)
+        repository = SavableSearchableRepositoryImpl(database, ranking, privateSpaceLocked)
     }
 
     @After
@@ -84,6 +89,30 @@ class AppSuggestionRepositoryTest {
         assertEquals(listOf("visible1", "visible2"), repository.getAppSuggestions(true, 2).first().map { it.key })
         assertTrue(database.searchableDao().exists("private"))
         assertTrue(database.searchableDao().exists("unavailable"))
+    }
+
+    @Test
+    fun profileChangesRefreshSuggestionsWithoutWritingUsageHistory() = runBlocking {
+        save("private", 400, count = 4)
+        save("personal", 200, count = 2)
+        val unlocked = app("private")
+        val locked = app("private", isPrivateApp = true)
+        coEvery { deserializer.deserialize("private") } answers {
+            if (privateSpaceLocked.value) locked else unlocked
+        }
+        coEvery { deserializer.deserialize("personal") } returns app("personal")
+
+        val dock = repository.get(minPinnedLevel = PinnedLevel.FrequentlyUsed, limit = 1, filterExcludedSuggestions = true)
+        for (suggestions in listOf(dock, repository.getAppSuggestions(true, 1), repository.getAppSuggestions(false, 1))) {
+            var count = 0
+            val results = withTimeout(5_000) {
+                suggestions.take(3).onEach {
+                    privateSpaceLocked.value = ++count == 1
+                }.toList()
+            }
+            assertEquals(listOf("private", "personal", "private"), results.map { it.single().key })
+        }
+        assertTrue(database.searchableDao().exists("private"))
     }
 
     @Test

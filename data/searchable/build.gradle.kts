@@ -49,6 +49,7 @@ dependencies {
     implementation(libs.koin.android)
 
     implementation(project(":core:base"))
+    implementation(project(":core:profiles"))
     implementation(project(":data:calendar"))
     implementation(project(":data:database"))
     implementation(project(":core:preferences"))

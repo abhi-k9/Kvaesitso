@@ -21,6 +21,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -162,6 +163,7 @@ interface SavableSearchableRepository : Backupable {
 internal class SavableSearchableRepositoryImpl(
     private val database: AppDatabase,
     private val settings: RankingSettings,
+    private val privateSpaceLocked: Flow<Boolean?> = flowOf(null),
 ) : SavableSearchableRepository, KoinComponent {
 
     private val scope = CoroutineScope(Job() + Dispatchers.Default)
@@ -237,29 +239,7 @@ internal class SavableSearchableRepositoryImpl(
         pinned: Boolean?,
         launchCount: Int?,
         weight: Double?
-    ) {
-        val dao = database.searchableDao()
-        scope.launch {
-            val serialized = searchable.serialize() ?: return@launch
-            database.withWriteTransaction {
-                val entity = dao.getByKeyOnce(searchable.key)
-                dao.upsert(
-                    SavedSearchableEntity(
-                        key = searchable.key,
-                        type = searchable.domain,
-                        visibility = visibility?.value ?: entity?.visibility ?: 0,
-                        pinPosition = pinned?.let { if (it) 1 else 0 } ?: entity?.pinPosition ?: 0,
-                        launchCount = launchCount ?: entity?.launchCount ?: 0,
-                        weight = weight ?: entity?.weight ?: 0.0,
-                        excludeFromFrequentlyUsed = entity?.excludeFromFrequentlyUsed ?: false,
-                        lastLaunchedAt = entity?.lastLaunchedAt ?: 0L,
-                        serializedSearchable = serialized,
-                    )
-                )
-            }
-        }
-    }
-
+    ) = upsert(searchable, visibility, pinned, launchCount, weight)
 
     override fun touch(searchable: SavableSearchable) {
         // Capture the action time, not the later time at which this asynchronous write runs.
@@ -291,7 +271,7 @@ internal class SavableSearchableRepositoryImpl(
         filterExcludedSuggestions: Boolean,
     ): Flow<List<SavableSearchable>> {
         val dao = database.searchableDao()
-        val entities = when {
+        fun candidates(queryLimit: Int) = when {
             includeTypes == null && excludeTypes == null -> dao.get(
                 manuallySorted = PinnedLevel.ManuallySorted in minPinnedLevel..maxPinnedLevel,
                 automaticallySorted = PinnedLevel.AutomaticallySorted in minPinnedLevel..maxPinnedLevel,
@@ -299,7 +279,7 @@ internal class SavableSearchableRepositoryImpl(
                 unused = PinnedLevel.NotPinned in minPinnedLevel..maxPinnedLevel,
                 minVisibility = minVisibility.value,
                 maxVisibility = maxVisibility.value,
-                limit = limit,
+                limit = queryLimit,
                 filterExcludedSuggestions = filterExcludedSuggestions,
             )
 
@@ -311,7 +291,7 @@ internal class SavableSearchableRepositoryImpl(
                 unused = PinnedLevel.NotPinned in minPinnedLevel..maxPinnedLevel,
                 minVisibility = minVisibility.value,
                 maxVisibility = maxVisibility.value,
-                limit = limit,
+                limit = queryLimit,
                 filterExcludedSuggestions = filterExcludedSuggestions,
             )
 
@@ -323,27 +303,38 @@ internal class SavableSearchableRepositoryImpl(
                 unused = PinnedLevel.NotPinned in minPinnedLevel..maxPinnedLevel,
                 minVisibility = minVisibility.value,
                 maxVisibility = maxVisibility.value,
-                limit = limit,
+                limit = queryLimit,
                 filterExcludedSuggestions = filterExcludedSuggestions,
             )
 
             else -> throw IllegalArgumentException("Cannot specify both includeTypes and excludeTypes")
         }
 
-        // Deserializing items can ask other apps or the system (e.g. if an app still exists), so
-        // it's kept off the thread that collects, which is often the main thread. The items are
-        // loaded again after every app launch, but only sent on if they changed.
-        return entities.map {
-            it.mapNotNull { fromDatabaseEntity(it).searchable }
+        if (limit == 0) return flowOf(emptyList())
+        val includesSuggestions = filterExcludedSuggestions &&
+                PinnedLevel.FrequentlyUsed in minPinnedLevel..maxPinnedLevel
+        val rows = if (filterExcludedSuggestions) privateSpaceLocked.flatMapLatest { locked ->
+            // A locked app may lead the ranking. Read past it to fill the visible slots.
+            candidates(if (includesSuggestions && locked == true) -1 else limit)
+        } else candidates(limit)
+
+        return rows.map { entries ->
+            buildList {
+                for (entry in entries) {
+                    val item = fromDatabaseEntity(entry).searchable ?: continue
+                    if (includesSuggestions && entry.pinPosition == 0 && item is Application && item.isPrivate) continue
+                    add(item)
+                    if (size == limit) break
+                }
+            }
         }.distinctUntilChanged().flowOn(Dispatchers.IO)
     }
 
     override fun getAppSuggestions(recentFirst: Boolean, limit: Int): Flow<List<SavableSearchable>> {
         if (limit <= 0) return flowOf(emptyList())
-        return database.searchableDao().getAppSuggestions(recentFirst).map { candidates ->
+        // Locking a profile changes what a saved app resolves to without changing its Room row.
+        return database.searchableDao().getAppSuggestions(recentFirst).combine(privateSpaceLocked) { candidates, _ ->
             buildList {
-                // Stop resolving as soon as the quota is filled. Temporarily unavailable or
-                // private-profile apps don't consume slots, and their records are retained.
                 for (candidate in candidates) {
                     val item = fromDatabaseEntity(candidate).searchable as? Application ?: continue
                     if (item.isPrivate) continue
