@@ -11,13 +11,13 @@ import de.mm20.launcher2.ui.common.FavoritesVM
 import de.mm20.launcher2.widgets.CalendarWidget
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.launch
 import org.koin.core.component.get
 import org.koin.core.component.inject
 
@@ -30,15 +30,20 @@ class SearchFavoritesVM : FavoritesVM() {
 
     val cardItems: Flow<FavoritesCardItems> = selectedTag.flatMapLatest { tag ->
         if (tag != null) flowOf(FavoritesCardItems()) else combine(
-            settings.card,
+            // Only quota changes require new Room subscriptions and app resolution.
+            settings.card.map { card ->
+                val frequent = if (card.frequentCount < 0) card.frequentlyUsedRows * card.columns else card.frequentCount
+                Triple(card.pinnedCount, card.recentCount, frequent)
+            }.distinctUntilChanged(),
             widgetRepository.exists(CalendarWidget.Type),
             folderTags(),
-        ) { card, calendar, folders -> Triple(card, calendar, folders) }
-            .flatMapLatest { (card, calendar, folders) ->
+        ) { quotas, calendar, folders -> Triple(quotas, calendar, folders) }
+            .flatMapLatest { (quotas, calendar, folders) ->
+                val (pinned, recent, frequent) = quotas
                 favoritesService.getCardFavorites(
-                    pinnedCount = card.pinnedCount,
-                    recentCount = card.recentCount,
-                    frequentCount = if (card.frequentCount < 0) card.frequentlyUsedRows * card.columns else card.frequentCount,
+                    pinnedCount = pinned,
+                    recentCount = recent,
+                    frequentCount = frequent,
                     excludeTypes = if (calendar) listOf("calendar", "tasks.org", "plugin.calendar") else emptyList(),
                     folderTags = folders,
                 )

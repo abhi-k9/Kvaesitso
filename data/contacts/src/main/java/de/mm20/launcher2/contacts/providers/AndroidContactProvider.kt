@@ -39,7 +39,10 @@ internal class AndroidContactProvider(
             } catch (e: Exception) {
                 Log.w("AndroidContactProvider", "Contact filter query failed", e)
             }
-            val nameColumns = listOf(RawContacts.DISPLAY_NAME_PRIMARY, RawContacts.DISPLAY_NAME_ALTERNATIVE, RawContacts.PHONETIC_NAME, RawContacts.SORT_KEY_PRIMARY)
+            val nameColumns = listOf(
+                RawContacts.DISPLAY_NAME_PRIMARY, RawContacts.DISPLAY_NAME_ALTERNATIVE,
+                RawContacts.PHONETIC_NAME, RawContacts.SORT_KEY_PRIMARY,
+            )
             val pattern = "%$query%"
             context.contentResolver.query(
                 RawContacts.CONTENT_URI, arrayOf(RawContacts.CONTACT_ID), nameColumns.joinToString(" OR ") { "$it LIKE ?" },

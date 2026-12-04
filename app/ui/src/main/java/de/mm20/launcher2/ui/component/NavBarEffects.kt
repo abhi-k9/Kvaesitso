@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
-import android.util.Log
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.*
@@ -15,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -49,7 +47,8 @@ fun NavBarEffects(
                     }
                     return
                 }
-                intensity = (current / 100000f).roundToInt().takeIf { it > 0 } ?: 1
+                // Limit the visual density even when a battery driver reports an outlier.
+                intensity = (current / 100000f).roundToInt().coerceIn(1, 100)
             } else {
                 intensity = 0
             }
@@ -75,89 +74,53 @@ fun NavBarEffects(
         }
     }
 
-    var bubbles by remember { mutableStateOf(arrayOf<Bubble>()) }
-
-    val dp = LocalDensity.current.density
-
-    LaunchedEffect(intensity) {
-        bubbles = Array(intensity) {
-            FloatArray(6) { 0f }
-        }
-        if (intensity == 0) return@LaunchedEffect
+    val density = LocalDensity.current.density
+    val bubbles = remember(intensity, density) { Array(intensity) { Bubble() } }
+    var frame by remember { mutableIntStateOf(0) }
+    LaunchedEffect(bubbles) {
+        if (bubbles.isEmpty()) return@LaunchedEffect
         while (isActive) {
-            val newBubbles = Array(intensity) { FloatArray(6) { 0f } }
-            withInfiniteAnimationFrameMillis {}
-            for (i in 0 until intensity) {
-                val bubble = newBubbles[i]
-                val oldBubble = bubbles[i]
-                if (oldBubble.lifetime <= 0f) {
-                    bubble.posX = (Math.random() * 48 - 24).toFloat() * dp
-                    bubble.posY = 0f
-                    bubble.deltaX = (Math.random() - 0.5).toFloat() * 1f * dp
-                    bubble.deltaY = Math.random().toFloat() * 3f * dp
-                    bubble.radius = (Math.random() * 2 + 2).toFloat() * dp
-                    bubble.lifetime = (Math.random() * 80 + 40).toInt().toFloat()
-                } else {
-                    bubble.posX = oldBubble.deltaX + oldBubble.posX
-                    bubble.posY = oldBubble.deltaY + oldBubble.posY
-                    bubble.lifetime = oldBubble.lifetime - 1
-                    bubble.deltaX = oldBubble.deltaX
-                    bubble.deltaY = oldBubble.deltaY
-                    bubble.radius = oldBubble.radius
+            withInfiniteAnimationFrameMillis {
+                for (bubble in bubbles) {
+                    if (bubble.lifetime <= 0) {
+                        bubble.posX = (Math.random() * 48 - 24).toFloat() * density
+                        bubble.posY = 0f
+                        bubble.deltaX = (Math.random() - 0.5).toFloat() * density
+                        bubble.deltaY = Math.random().toFloat() * 3f * density
+                        bubble.radius = (Math.random() * 2 + 2).toFloat() * density
+                        bubble.lifetime = (Math.random() * 80 + 40).toInt()
+                    } else {
+                        bubble.posX += bubble.deltaX
+                        bubble.posY += bubble.deltaY
+                        bubble.lifetime--
+                    }
                 }
+                frame++
             }
-            bubbles = newBubbles
         }
     }
 
     Canvas(modifier = modifier) {
+        // The frame read invalidates the draw phase. Particle storage lives for the animation.
+        frame
         for (bubble in bubbles) {
             val x = size.width / 2 + bubble.posX
             val y = size.height - bubble.posY
             drawCircle(
                 color = Color.White,
                 radius = bubble.radius,
-                alpha = bubble.lifetime / 255,
+                alpha = bubble.lifetime / 255f,
                 center = Offset(x, y)
             )
         }
     }
 }
 
-typealias Bubble = FloatArray
-
-inline var Bubble.posX: Float
-    get() = this[0]
-    set(value) {
-        this[0] = value
-    }
-
-inline var Bubble.posY: Float
-    get() = this[1]
-    set(value) {
-        this[1] = value
-    }
-
-inline var Bubble.deltaX: Float
-    get() = this[2]
-    set(value) {
-        this[2] = value
-    }
-
-inline var Bubble.deltaY: Float
-    get() = this[3]
-    set(value) {
-        this[3] = value
-    }
-
-inline var Bubble.radius: Float
-    get() = this[4]
-    set(value) {
-        this[4] = value
-    }
-
-inline var Bubble.lifetime: Float
-    get() = this[5]
-    set(value) {
-        this[5] = value
-    }
+private class Bubble(
+    var posX: Float = 0f,
+    var posY: Float = 0f,
+    var deltaX: Float = 0f,
+    var deltaY: Float = 0f,
+    var radius: Float = 0f,
+    var lifetime: Int = 0,
+)

@@ -250,10 +250,11 @@ fun WebsiteItem(
                     val sheetManager = LocalBottomSheetManager.current
                     toolbarActions.add(
                         DefaultToolbarAction(
-                        label = stringResource(R.string.menu_customize),
+                            label = stringResource(R.string.menu_customize),
                             icon = R.drawable.edit_24px,
-                        action = { sheetManager.showCustomizeSearchableModal(website) }
-                    ))
+                            action = { sheetManager.showCustomizeSearchableModal(website) }
+                        )
+                    )
 
                     Toolbar(
                         leftActions = if (onBack != null) listOf(

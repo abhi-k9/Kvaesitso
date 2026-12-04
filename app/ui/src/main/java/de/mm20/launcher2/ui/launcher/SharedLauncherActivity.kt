@@ -4,7 +4,6 @@ import android.app.WallpaperManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
-import android.content.res.Resources
 import android.os.Bundle
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -110,7 +109,7 @@ abstract class SharedLauncherActivity(
 
         val wallpaperManager = WallpaperManager.getInstance(this)
 
-        val windowSize = Resources.getSystem().displayMetrics.let {
+        val windowSize = resources.displayMetrics.let {
             Size(it.widthPixels.toFloat(), it.heightPixels.toFloat())
         }
 

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
@@ -45,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
@@ -82,6 +82,15 @@ import de.mm20.launcher2.ui.overlays.Overlay
 import de.mm20.launcher2.ui.theme.transparency.transparency
 import kotlin.math.pow
 
+
+/** Unlabelled cells are normally square. A narrow column still needs room for the padded icon. */
+internal fun Modifier.unlabelledGridCell(iconSize: Dp): Modifier = layout { measurable, constraints ->
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+    val height = maxOf(width, (iconSize + 8.dp).roundToPx())
+        .coerceIn(constraints.minHeight, constraints.maxHeight)
+    val cell = measurable.measure(constraints.copy(minWidth = width, minHeight = height))
+    layout(cell.width, cell.height) { cell.placeRelative(0, 0) }
+}
 
 @Composable
 fun GridItem(
@@ -125,7 +134,7 @@ fun GridItem(
                 },
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
-            ) then if (!showLabels) Modifier.aspectRatio(1f) else Modifier,
+            ) then if (!showLabels) Modifier.unlabelledGridCell(LocalGridSettings.current.iconSize.dp) else Modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

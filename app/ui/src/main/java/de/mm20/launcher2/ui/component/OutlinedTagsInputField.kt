@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -41,6 +42,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.res.painterResource
@@ -72,12 +75,16 @@ fun OutlinedTagsInputField(
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
 
-    var completions by remember(onAutocomplete) { mutableStateOf<List<String>>(emptyList()) }
+    var completions by remember(value, tags, onAutocomplete != null) { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(value, tags, onAutocomplete != null) {
+        if (value.isNotBlank()) completions = onAutocomplete?.invoke(value).orEmpty()
+    }
 
     BasicTextField(
         modifier = modifier
             .onKeyEvent {
                 if (it.key == Key.Backspace && value.isEmpty() && tags.isNotEmpty()) {
+                    if (it.type != KeyEventType.KeyDown) return@onKeyEvent true
                     if (!lastTagFocused) {
                         lastTagFocused = true
                     } else {
@@ -105,15 +112,6 @@ fun OutlinedTagsInputField(
                 onTagsChange(tags + newTags.dropLast(1).filter { it.isNotBlank() })
             }
             value = newTags.last()
-            if (value.isNotBlank()) {
-                onAutocomplete?.let {
-                    scope.launch {
-                        completions = it(value)
-                    }
-                }
-            } else {
-                completions = emptyList()
-            }
             lastTagFocused = false
         },
         textStyle = textStyle.copy(
@@ -144,7 +142,7 @@ fun OutlinedTagsInputField(
                         Row(
                             modifier = Modifier
                                 .requiredHeight(32.dp)
-                                .horizontalScroll(rememberScrollState()),
+                                .horizontalScroll(scrollState),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             for ((i, tag) in tags.withIndex()) {

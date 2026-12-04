@@ -46,22 +46,17 @@ class BatteryPartProvider(
 
     private val batteryInfo = MutableStateFlow<BatteryInfo?>(null)
 
-    override fun getRanking(context: Context): Flow<Int> = channelFlow {
-        val chargingInfo = getChargingInfo(context)
-
-        chargingInfo.collectLatest {
-            batteryInfo.value = it.takeIf { info -> info.level in 0..100 }
+    override fun getRanking(context: Context): Flow<Int> {
+        if (batteryStatusVisibility == BatteryStatusVisibility.Hide) return flowOf(0)
+        return getChargingInfo(context).map { info ->
             // BatteryManager can return an unsupported-property sentinel on devices without a battery.
-            if (batteryStatusVisibility == BatteryStatusVisibility.Hide || it.level !in 0..100) {
-                send(0)
-            } else if (batteryStatusVisibility == BatteryStatusVisibility.Always) {
-                send(10)
-            } else if (it.charging) {
-                send(10)
-            } else if (it.level <= 15) {
-                send(55)
-            } else {
-                send(0)
+            val valid = info.level in 0..100
+            batteryInfo.value = info.takeIf { valid }
+            when {
+                !valid -> 0
+                batteryStatusVisibility == BatteryStatusVisibility.Always || info.charging -> 10
+                info.level <= 15 -> 55
+                else -> 0
             }
         }
     }

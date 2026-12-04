@@ -119,8 +119,11 @@ fun CalendarWidget(
                         modifier = Modifier.verticalScroll(rememberScrollState())
                     ) {
                         for ((i, date) in availableDates.withIndex()) {
+                            val shapes = MenuDefaults.itemShape(i, availableDates.size)
+                            // Selection immediately dismisses the popup. A spring between different
+                            // corner radii can overshoot below zero while the popup is exiting.
                             SelectableDropdownMenuItem(
-                                shapes = MenuDefaults.itemShape(i, availableDates.size),
+                                shapes = shapes.copy(selectedShape = shapes.shape),
                                 selected = date == selectedDate,
                                 text = {
                                     Text(

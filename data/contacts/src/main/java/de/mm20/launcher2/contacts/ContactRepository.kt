@@ -8,15 +8,11 @@ import de.mm20.launcher2.permissions.PermissionsManager
 import de.mm20.launcher2.preferences.search.ContactSearchSettings
 import de.mm20.launcher2.search.Contact
 import de.mm20.launcher2.search.SearchableRepository
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combineTransform
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.flow.flowOf
 
 internal class ContactRepository(
     private val context: Context,
@@ -25,36 +21,29 @@ internal class ContactRepository(
 ) : SearchableRepository<Contact> {
 
     override fun search(query: String, allowNetwork: Boolean): Flow<List<Contact>> {
-        val hasPermission = permissionsManager.hasPermission(PermissionGroup.Contacts)
-
-        if (query.length < 2) {
-            return flow {
-                emit(persistentListOf())
-            }
-        }
-
-        return hasPermission.combineTransform(settings.enabledProviders) { perm, providerIds ->
-            val providers = providerIds.mapNotNull {
-                when (it) {
-                    "local" -> if (perm) AndroidContactProvider(context) else null
-                    else -> PluginContactProvider(context, it)
+        if (query.length < 2) return flowOf(emptyList())
+        return permissionsManager.hasPermission(PermissionGroup.Contacts)
+            .combine(settings.enabledProviders) { permission, ids ->
+                ids.mapNotNull { id ->
+                    if (id == "local") {
+                        if (permission) AndroidContactProvider(context) else null
+                    } else PluginContactProvider(context, id)
                 }
-            }
-
-            supervisorScope {
-                val result = MutableStateFlow(listOf<Contact>())
-
-                for (provider in providers) {
-                    launch {
-                        val r = provider.search(
-                            query,
-                            allowNetwork = allowNetwork,
-                        )
-                        result.update { it + r }
+            }.flatMapLatest { providers ->
+                if (providers.isEmpty()) return@flatMapLatest flowOf(emptyList())
+                val searches = providers.map { provider ->
+                    flow {
+                        emit(emptyList())
+                        val contacts = try {
+                            provider.search(query, allowNetwork)
+                        } catch (_: SecurityException) {
+                            // Permission can be revoked between the settings emission and the query.
+                            emptyList()
+                        }
+                        emit(contacts)
                     }
                 }
-                emitAll(result)
+                combine(searches) { it.toList().flatten() }
             }
-        }
     }
 }
