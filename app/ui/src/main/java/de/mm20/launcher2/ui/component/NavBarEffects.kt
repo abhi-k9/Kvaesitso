@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -28,13 +29,15 @@ fun NavBarEffects(
     var intensity by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
-    DisposableEffect(null) {
+    DisposableEffect(context) {
+        var pendingUpdate: Job? = null
 
         suspend fun update(intent: Intent?, retryOnZeroCurrent: Boolean = false) {
             if (intent == null) return
             val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
-            val charging =
-                status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+            val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1) != 0
+            val charging = plugged &&
+                    (status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL)
             if (charging) {
                 val bm = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
                 val current = bm.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
@@ -56,8 +59,10 @@ fun NavBarEffects(
 
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
-                scope.launch {
-                    update(intent, false)
+                // A disconnect supersedes a delayed current reading from the previous broadcast.
+                pendingUpdate?.cancel()
+                pendingUpdate = scope.launch {
+                    update(intent, true)
                 }
             }
         }
@@ -65,11 +70,12 @@ fun NavBarEffects(
         val intentFilter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
 
         val intent = context.registerReceiver(receiver, intentFilter)
-        scope.launch {
+        pendingUpdate = scope.launch {
             update(intent, true)
         }
 
         onDispose {
+            pendingUpdate?.cancel()
             context.unregisterReceiver(receiver)
         }
     }
