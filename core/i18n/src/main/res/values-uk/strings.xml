@@ -375,4 +375,10 @@
     <string name="preference_icon_pack_summary_empty">Наборів іконок не встановлено</string>
     <string name="preference_category_animations">Анімований</string>
     <string name="preference_charging_animation_summary">Показувати анімацію бульбашок коли пристрій заряджається</string>
+    <plurals name="debug_cleanup_database_result">
+        <item quantity="one">Було видалено %1$d запис</item>
+        <item quantity="few">Було видалено %1$d записи</item>
+        <item quantity="many">Було видалено %1$d записів</item>
+        <item quantity="other">Було видалено %1$d записів</item>
+    </plurals>
 </resources>
