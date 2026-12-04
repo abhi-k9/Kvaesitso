@@ -27,21 +27,21 @@ sidebar_position: 3
 ## Gradle modules
 
 - `:app`:
-    - `:app`: The app module. Contains almost nothing except the `Application` class (
-      `de.mm20.launcher2.LauncherApplication`)
-    - `:ui`: Contains almost the entire user interface (except for account sign-in UIs). The only
-      module that uses Jetpack Compose.
+    - `:app`: Packages the launcher and registers its Koin modules in `LauncherApplication`.
+    - `:ui`: Implements the launcher, settings and widgets in Jetpack Compose.
 - `:services`: Higher level APIs for the app's business logic. Each module represents a specific
   functionality of the launcher
     - `:accounts`: Common APIs to manage different account types (Nextcloud, Owncloud)
     - `:backup`: Backup and restore functionality
     - `:badges`: Provide different types of badges that are displayed on app icons
     - `:favorites`: Handles pinned items and item visibility
+    - `:feed`: Connects a launcher window to an installed feed provider.
     - `:global-actions`: Handles global system actions like turning the screen off, and opening the
       notification drawer
     - `:icons`: Used to retrieve icons for items. Handles icon packs, themed icons and also custom
       icons (on a higher level)
     - `:music`: Manage media sessions and extract metadata
+    - `:plugins`: Lists, enables and disables installed plugins.
     - `:search`: Runs enabled search providers and aggregates their results
     - `:tags`: Edit, copy and delete tags
     - `:widgets`: High-level APIs to manage widgets
@@ -57,7 +57,10 @@ sidebar_position: 3
       icons, tags)
     - `:database`: The launcher database, uses AndroidX Room
     - `:files`: Implements file search
+    - `:i18n`: Locale-aware normalization used by search.
     - `:locations`: Implements location search
+    - `:search-actions`: Stores search actions and classifies input for them.
+    - `:themes`: Stores color, shape, typography and transparency schemes.
     - `:searchable`: Save and restore launcher items, usage history, pins and visibility
     - `:notifications`: APIs to read notifications. Contains the app's `NotificationListenerService`
     - `:plugins`: Low level plugin APIs.
@@ -78,6 +81,7 @@ sidebar_position: 3
     - `:permissions`: Request and observe permission status for this app
     - `:preferences`: Store user preferences; uses AndroidX Datastore
     - `:profiles`: Manage user profiles on the device
+    - `:shared`: Contracts and data types used by the launcher and plugin SDK.
 - `:libs`: Somewhat standalone modules and 3rd party libraries that do not depend on `:core:base`
     - `:address-formatter`: Fork of https://github.com/woheller69/AndroidAddressFormatter (because
       the upstream library is only available as a `-SNAPSHOT` version)
@@ -87,6 +91,11 @@ sidebar_position: 3
     - `:nextcloud`: Nextcloud APIs and Nextcloud sign-in; used by `:accounts` and `:files`
     - `:owncloud`: Owncloud APIs and Owncloud sign-in; used by `:accounts` and `:files`
     - `:webdav`: common APIs for WebDAV search, used by `:nextcloud` and `:owncloud`
+
+- `:plugins`
+    - `:sdk`: The developer API for plugin implementations.
+    - `:calendarfeeds`: The installable calendar feed provider.
+    - `:openmeteo`: The installable Open-Meteo weather provider.
 
 Most of the modules have a `Module.kt` file in their root which contains Koin definitions to make
 the APIs accessible to other modules.
