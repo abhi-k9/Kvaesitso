@@ -170,6 +170,8 @@ internal data class LauncherShortcut(
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         if (!launcherApps.hasShortcutHostPermission()) return
         val pinnedShortcutsQuery = LauncherApps.ShortcutQuery().apply {
+            // pinShortcuts replaces one package's complete set. Shortcut IDs are package-local.
+            setPackage(launcherShortcut.`package`)
             setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
         }
         val userHandle = launcherShortcut.userHandle
