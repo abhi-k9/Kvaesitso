@@ -4,9 +4,27 @@ sidebar_position: 3
 
 # Modules
 
-The project contains of multiple Gradle modules. The structure is kinda scuffed because I didn't
-know shit when I
-started this project so future refactorings are to be expected. This is the current structure:
+## Follow a launcher action
+
+- **Typing a query.** Start at `SearchVM` in `:app:ui`. `SearchServiceImpl` in
+  `:services:search` starts the enabled repositories and combines results with
+  custom labels and tags. For local contacts, `AndroidContactProvider` in
+  `:data:contacts` collects aggregate contact IDs from Android's name index,
+  substring matches and organizations. It expands linked raw contacts before
+  reading phone numbers and actions. One visible contact can span several accounts.
+- **Opening the drawer.** `SearchFavoritesVM` passes the pinned, recent and
+  frequent quotas to `FavoritesService`. Room orders candidates in `SearchableDao`.
+  `SavableSearchableRepositoryImpl` resolves each stored key through its registered
+  deserializer. Private Space lock changes also trigger resolution because
+  Android can change what a stored app reveals while its database row stays the
+  same. Pins take priority when the service removes duplicates.
+- **Scrolling widgets.** `SharedLauncherActivity` builds the scaffold and maps
+  gestures to components. Two gestures targeting the same widget page share
+  its component within one window. A launcher on a second display gets its own
+  scroll and edit state. The widget repository uses the target's stable ID to
+  share the saved widget configuration across both windows.
+
+## Gradle modules
 
 - `:app`:
     - `:app`: The app module. Contains almost nothing except the `Application` class (
@@ -24,8 +42,7 @@ started this project so future refactorings are to be expected. This is the curr
     - `:icons`: Used to retrieve icons for items. Handles icon packs, themed icons and also custom
       icons (on a higher level)
     - `:music`: Manage media sessions and extract metadata
-    - `:plugins`: Plugin service to list, enable and disable plugins.
-    - `:search`: Search service
+    - `:search`: Runs enabled search providers and aggregates their results
     - `:tags`: Edit, copy and delete tags
     - `:widgets`: High-level APIs to manage widgets
 - `:data`: Lower level APIs. Usually, these modules implement interfaces from the `:core:base`
@@ -41,6 +58,7 @@ started this project so future refactorings are to be expected. This is the curr
     - `:database`: The launcher database, uses AndroidX Room
     - `:files`: Implements file search
     - `:locations`: Implements location search
+    - `:searchable`: Save and restore launcher items, usage history, pins and visibility
     - `:notifications`: APIs to read notifications. Contains the app's `NotificationListenerService`
     - `:plugins`: Low level plugin APIs.
     - `:unitconverter`: Implements unit and currency converter.

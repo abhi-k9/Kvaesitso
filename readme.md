@@ -123,6 +123,10 @@ them, then turn them on in Settings > Plugins.
 - Query scoring prepares each query once per batch, unchanged result groups retain their Compose
   state, and the widget picker resolves package labels once per provider snapshot
 
+## Development
+
+[Build and run tests](docs/docs/developer-guide/setup.md) · [Trace search, favorites and widget behavior](docs/docs/developer-guide/project-structure/modules.md)
+
 ## Report issues
 
 Report bugs in this fork's [issue tracker](https://github.com/abhi-k9/Kvaesitso/issues). The
