@@ -47,7 +47,7 @@ import de.mm20.launcher2.ui.launcher.widgets.clock.ClockWidget
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 
-internal object ClockAndWidgetsHomeComponent : ScaffoldComponent() {
+internal class ClockAndWidgetsHomeComponent : ScaffoldComponent() {
     private var editMode by mutableStateOf(false)
     private val scrollState = ScrollState(0)
 

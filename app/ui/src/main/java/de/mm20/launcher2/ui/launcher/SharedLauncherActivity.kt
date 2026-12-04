@@ -120,6 +120,10 @@ abstract class SharedLauncherActivity(
 
         val bottomSheetManager = LauncherBottomSheetManager(this)
 
+        // Each display hosts an activity. Gestures in that window can share a widget page,
+        // but scroll positions and edit mode belong to that activity's scaffold.
+        val widgetsHome = ClockAndWidgetsHomeComponent()
+        val widgetPages = mutableMapOf<WidgetScreenTarget, WidgetsComponent>()
         setContent {
             val snackbarHostState = remember { SnackbarHostState() }
             val wallpaperColors by wallpaperColorsAsState()
@@ -174,22 +178,6 @@ abstract class SharedLauncherActivity(
                         val darkTheme = LocalDarkTheme.current
                         val darkSearchBar = LocalPreferDarkContentOverWallpaper.current
                                 && searchBarColor == SearchBarColors.Auto || searchBarColor == SearchBarColors.Dark
-
-                        /*LaunchedEffect(dimBackground && darkTheme) {
-                            if (dimBackground && darkTheme) {
-                                val windowAttributes = window.attributes
-                                windowAttributes.flags =
-                                    windowAttributes.flags or WindowManager.LayoutParams.FLAG_DIM_BEHIND
-                                window.attributes = windowAttributes
-                                window.setDimAmount(0.3f)
-                            } else {
-                                val windowAttributes = window.attributes
-                                windowAttributes.flags =
-                                    windowAttributes.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND.inv()
-                                window.attributes = windowAttributes
-                                window.setDimAmount(0f)
-                            }
-                        }*/
 
                         val enterTransitionProgress = remember { mutableStateOf(100f) }
                         var enterTransition by remember {
@@ -300,9 +288,9 @@ abstract class SharedLauncherActivity(
                                                     null
                                                 } else {
                                                     ScaffoldGesture(
-                                                        component = WidgetsComponent.forTarget(
-                                                            action.target
-                                                        ),
+                                                        component = widgetPages.getOrPut(action.target) {
+                                                            WidgetsComponent(action.target)
+                                                        },
                                                         animation = if (gesture.orientation == null) ScaffoldAnimation.ZoomIn else ScaffoldAnimation.Push,
                                                     )
                                                 }
@@ -358,7 +346,7 @@ abstract class SharedLauncherActivity(
 
                                     val config = ScaffoldConfiguration(
                                         homeComponent = if (widgetsOnHomeScreen == true) {
-                                            ClockAndWidgetsHomeComponent
+                                            widgetsHome
                                         } else {
                                             ClockHomeComponent
                                         },
@@ -499,7 +487,7 @@ abstract class SharedLauncherActivity(
     internal val typedText = MutableSharedFlow<String>(extraBufferCapacity = 16)
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (event.isPrintingKey && !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed) {
+        if (hasWindowFocus() && event.isPrintingKey && !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed) {
             val char = event.unicodeChar
             if (char > 0 && (char and KeyCharacterMap.COMBINING_ACCENT) == 0 && !Character.isISOControl(char)) {
                 typedText.tryEmit(String(Character.toChars(char)))

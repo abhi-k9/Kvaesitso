@@ -52,24 +52,6 @@ internal class WidgetsComponent(
     private val target: WidgetScreenTarget
 ) : ScaffoldComponent() {
 
-    companion object {
-        /**
-         * Cache for widget component instances.
-         * Components are created lazily only when needed.
-         */
-        private val componentCache = mutableMapOf<WidgetScreenTarget, WidgetsComponent>()
-
-        /**
-         * Get or create a WidgetsComponent for the given target.
-         * This ensures we reuse the same instance for each target.
-         */
-        fun forTarget(target: WidgetScreenTarget): WidgetsComponent {
-            return componentCache.getOrPut(target) {
-                WidgetsComponent(target)
-            }
-        }
-    }
-
     private val scrollState = ScrollState(0)
 
     override val isAtTop: State<Boolean?> = derivedStateOf {

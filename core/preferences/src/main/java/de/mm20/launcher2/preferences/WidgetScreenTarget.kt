@@ -16,7 +16,7 @@ enum class WidgetScreenTarget {
 
     /**
      * Returns the UUID used as parent identifier for widget repository operations.
-     * These are deterministic UUIDs generated using UUID v5 (name-based).
+     * These fixed IDs also identify existing widgets in saved databases and backups.
      */
     val id: UUID
         get() = when (this) {
