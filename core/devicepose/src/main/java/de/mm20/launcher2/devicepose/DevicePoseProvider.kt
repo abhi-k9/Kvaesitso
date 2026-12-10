@@ -42,16 +42,20 @@ class DevicePoseProvider internal constructor(
         }
 
     /**
-     * @param skipCache: when using `getLocation().firstOrNull()`, prefer `skipCache = false`,
-     *                   since otherwise, you may only receive an out of date location
+     * Emits progressively better fixes for this collector. With [skipCache], the first emission
+     * must improve on the in-memory fix. Android's per-provider last known fixes still qualify.
+     * A caller waiting for a single improvement should set its own deadline.
      */
     fun getLocation(minTimeMs: Long = 1000, minDistanceM: Float = 1f, skipCache: Boolean = false) = channelFlow {
-        // have a local copy to work with
+        // Each collector compares against the last fix it received.
         var localLastLocation = lastCachedLocation
 
         fun updateLocation(update: Location) {
             if (!update.isBetterThan(localLastLocation)) return
             localLastLocation = update
+            // first() can cancel this collector as soon as we send. Publish the fix to the
+            // shared cache first so the next collector can reuse it.
+            lastCachedLocation = update
             trySend(update)
         }
 
@@ -63,59 +67,65 @@ class DevicePoseProvider internal constructor(
             trySend(localLastLocation)
         }
 
-        context.getSystemService<LocationManager>()
-            ?.runCatching {
-                val hasFineAccess =
-                    context.checkPermission(Manifest.permission.ACCESS_FINE_LOCATION)
-                val hasCoarseAccess =
-                    context.checkPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+        val locationManager = context.getSystemService<LocationManager>()
+        if (locationManager != null) {
+            val hasFineAccess =
+                context.checkPermission(Manifest.permission.ACCESS_FINE_LOCATION)
+            val hasCoarseAccess =
+                context.checkPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+            val availableProviders = runCatching { locationManager.allProviders }.getOrNull()
 
-                // On some devices, only the fused or passive provider has a last known location.
-                // Without one, callers (e.g. location search) wait for a live fix that may never
-                // come, e.g. indoors.
-                val providers = buildList {
-                    if (hasFineAccess) add(LocationManager.GPS_PROVIDER)
-                    if (hasCoarseAccess) add(LocationManager.NETWORK_PROVIDER)
-                    if ((hasFineAccess || hasCoarseAccess) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        add(LocationManager.FUSED_PROVIDER)
-                    }
-                    if (hasFineAccess) add(LocationManager.PASSIVE_PROVIDER)
-                }
-                val previousLocation = providers
-                    .mapNotNull { runCatching { getLastKnownLocation(it) }.getOrNull() }
-                    .reduceOrNull { best, location -> if (location.isBetterThan(best)) location else best }
+            // Android 12+ lets apps with approximate location only use GPS too (it coarsens the
+            // locations). Without it, they get no location when the network provider is missing, off,
+            // or can't find a position. (The fused provider doesn't help: for these apps it only
+            // uses network.)
+            val useGps = hasFineAccess ||
+                    (hasCoarseAccess && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
 
-                if (previousLocation != null) {
-                    updateLocation(previousLocation)
+            // Fused or passive may hold the only fix indoors. A missing or inaccessible provider
+            // must leave the other candidates available. Compare timestamps as well as accuracy.
+            val providers = buildList {
+                if (useGps) add(LocationManager.GPS_PROVIDER)
+                if (hasCoarseAccess) add(LocationManager.NETWORK_PROVIDER)
+                if ((hasFineAccess || hasCoarseAccess) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    add(LocationManager.FUSED_PROVIDER)
                 }
+                if (hasFineAccess) add(LocationManager.PASSIVE_PROVIDER)
+            }
+            val previousLocation = providers
+                .filter { availableProviders == null || it in availableProviders }
+                .mapNotNull { provider ->
+                    runCatching { locationManager.getLastKnownLocation(provider) }.getOrNull()
+                }
+                .reduceOrNull { best, fix -> if (fix.isBetterThan(best)) fix else best }
 
-                // Pass a looper explicitly, the flow is not necessarily collected on a looper
-                // thread (e.g. in WeatherUpdateWorker), and requestLocationUpdates would throw.
-                if (hasFineAccess) {
-                    requestLocationUpdates(
-                        LocationManager.GPS_PROVIDER,
-                        minTimeMs,
-                        minDistanceM,
-                        locationCallback,
-                        Looper.getMainLooper(),
-                    )
-                }
-                if (hasCoarseAccess) {
-                    requestLocationUpdates(
-                        LocationManager.NETWORK_PROVIDER,
-                        minTimeMs,
-                        minDistanceM,
-                        locationCallback,
-                        Looper.getMainLooper(),
-                    )
-                }
-            }?.onFailure {
-                Log.e("DevicePoseProvider", "Failed to register location listener", it)
+            if (previousLocation != null) {
+                updateLocation(previousLocation)
             }
 
+            // A worker can collect from a thread without a Looper. Deliver callbacks on the
+            // main looper and let each supported provider register independently.
+            fun register(provider: String) {
+                if (availableProviders != null && provider !in availableProviders) return
+                locationManager.runCatching {
+                    requestLocationUpdates(
+                        provider,
+                        minTimeMs,
+                        minDistanceM,
+                        locationCallback,
+                        Looper.getMainLooper()
+                    )
+                }.onFailure {
+                    Log.e("DevicePoseProvider", "Failed to register $provider location listener", it)
+                }
+            }
+
+            if (useGps) register(LocationManager.GPS_PROVIDER)
+            if (hasCoarseAccess) register(LocationManager.NETWORK_PROVIDER)
+        }
+
         awaitClose {
-            context.getSystemService<LocationManager>()?.removeUpdates(locationCallback)
-            lastCachedLocation = localLastLocation
+            locationManager?.removeUpdates(locationCallback)
         }
     }
 

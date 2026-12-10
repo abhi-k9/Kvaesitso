@@ -28,6 +28,11 @@ internal class LauncherDataStore(
     val data
         get() = context.dataStore.data
 
+    /** Returns after DataStore commits. Workers use this when another job depends on the write. */
+    suspend fun updateAndAwait(block: (LauncherSettingsData) -> LauncherSettingsData) {
+        context.dataStore.updateData { block(it) }
+    }
+
     fun update(block: (LauncherSettingsData) -> LauncherSettingsData) {
         updateData(block)
     }

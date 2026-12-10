@@ -5,6 +5,7 @@ import android.icu.util.ULocale
 import de.mm20.launcher2.ktx.isAtLeastApiLevel
 import de.mm20.launcher2.preferences.LatLon
 import de.mm20.launcher2.preferences.LauncherDataStore
+import de.mm20.launcher2.preferences.LauncherSettingsData
 import de.mm20.launcher2.preferences.MeasurementSystem
 import de.mm20.launcher2.preferences.ProviderSettings
 import kotlinx.coroutines.flow.Flow
@@ -40,22 +41,19 @@ data class WeatherSettingsData(
     val providerSettings: Map<String, ProviderSettings> = emptyMap(),
 )
 
+private fun LauncherSettingsData.weatherSnapshot() = WeatherSettingsData(
+    provider = weatherProvider,
+    autoLocation = weatherAutoLocation,
+    location = weatherLocation,
+    locationName = weatherLocationName,
+    lastLocation = weatherLastLocation,
+    lastUpdate = weatherLastUpdate,
+    providerSettings = weatherProviderSettings,
+)
+
 class WeatherSettings internal constructor(
     private val launcherDataStore: LauncherDataStore,
-) :
-    Flow<WeatherSettingsData> by (
-            launcherDataStore.data.map {
-                WeatherSettingsData(
-                    provider = it.weatherProvider,
-                    autoLocation = it.weatherAutoLocation,
-                    location = it.weatherLocation,
-                    locationName = it.weatherLocationName,
-                    lastLocation = it.weatherLastLocation,
-                    lastUpdate = it.weatherLastUpdate,
-                    providerSettings = it.weatherProviderSettings,
-                )
-            }.distinctUntilChanged()
-            ) {
+) : Flow<WeatherSettingsData> by launcherDataStore.data.map { it.weatherSnapshot() }.distinctUntilChanged() {
 
     val location = launcherDataStore.data.map {
         val providerSettings = it.weatherProviderSettings[it.weatherProvider]
@@ -158,9 +156,22 @@ class WeatherSettings internal constructor(
     val lastUpdate = launcherDataStore.data.map { it.weatherLastUpdate }
         .distinctUntilChanged()
 
-    fun setLastUpdate(lastUpdate: Long) {
-        launcherDataStore.update {
-            it.copy(weatherLastUpdate = lastUpdate)
+    suspend fun clearLastUpdate() {
+        launcherDataStore.updateAndAwait { it.copy(weatherLastUpdate = 0L) }
+    }
+
+    /**
+     * Mark forecasts fresh only if their request still matches the saved settings. A provider
+     * switch can reset the timestamp while the worker is writing forecasts to Room. Checking
+     * inside the DataStore update preserves that reset for the next worker.
+     */
+    suspend fun markUpdated(request: WeatherSettingsData, timestamp: Long) {
+        launcherDataStore.updateAndAwait { saved ->
+            val current = saved.weatherSnapshot()
+            // Fetching a fix updates lastLocation as a side effect of this same request.
+            if (current == request.copy(lastLocation = current.lastLocation)) {
+                saved.copy(weatherLastUpdate = timestamp)
+            } else saved
         }
     }
 
