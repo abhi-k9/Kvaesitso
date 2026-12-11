@@ -3,7 +3,7 @@
 Plugins are a way to extend the launcher's functionality. Plugins act as data providers for several
 launcher components.
 
-The launcher supports five provider types. Weather providers supply forecasts. File, place and
+The launcher supports six provider types. Weather providers supply forecasts. File, place, article and
 contact providers add search results. Calendar providers supply events to search and the calendar widget.
 
 ## Usage
@@ -36,7 +36,7 @@ settings are available on the plugin's settings page.
 
 ## Available plugins
 
-The fork publishes three optional plugins with the launcher. Install the APK for the feature you
+The fork packages four optional plugins with the launcher. Install the APK for the feature you
 want, open **Settings > Plugins**, select the plugin and grant access.
 
 - **Open-Meteo** supplies hourly forecasts and daily highs and lows without an API key. Open the
@@ -51,6 +51,17 @@ want, open **Settings > Plugins**, select the plugin and grant access.
   for `#work` to match a tag. A result opens in a compatible viewer or editor with read access to
   that note. Use **Refresh index** after editing to see changes immediately. **Disconnect folder**
   removes access.
+
+- **Offline Dictionary** searches one imported SLOB dictionary by headword or prefix. In the
+  plugin settings, tap **Choose a SLOB dictionary** and select a single-file `.slob` dictionary.
+  Turn on **Dictionary entries** under **Articles** on the launcher’s plugin page. Type a word
+  with network search off and tap a result to read the entry. The dictionary APK needs no
+  internet permission. The plugin keeps a private copy, so allow enough space for the file.
+  Import another dictionary to switch, or tap **Remove imported copy** to free the space.
+
+  The reader supports uncompressed, zlib, bzip2 and raw LZMA2 dictionaries. It displays text
+  and HTML definitions as readable text. Embedded media and split-volume dictionaries are
+  unsupported. The reader accepts bins up to 16 MiB and text entries up to 2 MiB.
 
 [Download the fork's launcher and plugin APKs](https://github.com/abhi-k9/Kvaesitso/releases/latest)
 

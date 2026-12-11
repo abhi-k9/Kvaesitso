@@ -72,6 +72,10 @@ export const DeveloperGuideSidebar: DefaultTheme.SidebarItem[] = [
             link: '/docs/developer-guide/plugins/plugin-types/contact-search',
           },
           {
+            text: 'Article Search Provider',
+            link: '/docs/developer-guide/plugins/plugin-types/article-search',
+          },
+          {
             text: 'Places Search Provider',
             link: '/docs/developer-guide/plugins/plugin-types/places-search',
           },

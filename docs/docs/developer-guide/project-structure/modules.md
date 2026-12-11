@@ -130,6 +130,7 @@ persisted Room rows, start with the entity, its DAO, and the migration list in
     - `:sdk`: The developer API for plugin implementations.
     - `:calendarfeeds`: The installable calendar feed provider.
     - `:markdownnotes`: The offline file-search provider. It indexes the selected document tree and shares individual results through a read-only content provider.
+    - `:slobdictionary`: The offline article provider and SLOB entry viewer.
     - `:openmeteo`: The installable Open-Meteo weather provider.
 
 Most of the modules have a `Module.kt` file in their root which contains Koin definitions to make

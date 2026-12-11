@@ -111,6 +111,8 @@ them, then turn them on in Settings > Plugins.
 - **Markdown Notes** searches filenames, titles, headings and tags in a local folder. Choose a folder
   in the plugin settings, enable file search, then open a result in a Markdown viewer or editor.
 
+- **Offline Dictionary** adds local article search. Import a single-file SLOB dictionary, enable Dictionary entries, and search by headword or prefix with network search off.
+
 ### Fixes and performance
 
 - Many crashes and bugs fixed, including ones reported on the
