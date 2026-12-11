@@ -29,6 +29,11 @@ class CalculatorRepositoryImpl(
         }
     }
 
+    /**
+     * Recognize integer literals before passing expressions to the parser. Try the original
+     * expression first because a comma can separate function arguments or mark a decimal in
+     * localized input.
+     */
     private suspend fun queryCalculator(query: String): Calculator? {
         return when {
             query.matches(Regex("0x[0-9a-fA-F]+")) -> {

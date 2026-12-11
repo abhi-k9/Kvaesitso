@@ -97,6 +97,8 @@ class SmartspacerPartProvider : PartProvider {
         val settingsIntent: Intent?
     )
 
+    // Smartspacer asks for a popup through a View-based callback. Keep the target
+    // and its actions in Compose state so dismissal closes the same launcher menu.
     private class ComposePopupFactory : PopupFactory {
         var state by mutableStateOf<PopupState?>(null)
 

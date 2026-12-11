@@ -8,6 +8,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 
+/**
+ * Holds the current notification snapshot for badges and media consumers. Android can post an
+ * update with an existing key, which replaces the previous entry.
+ */
 class NotificationRepository {
     private val scope = CoroutineScope(Job() + Dispatchers.Default)
 

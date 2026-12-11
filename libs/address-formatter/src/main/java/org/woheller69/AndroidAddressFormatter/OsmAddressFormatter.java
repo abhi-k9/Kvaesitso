@@ -87,6 +87,8 @@ public class OsmAddressFormatter {
       }
     }else components.remove("country");       //if !appendCountry do not show it, even if it is there
 
+    // Normalize field aliases before selecting the country template. The chosen
+    // template supplies its own cleanup rules for the final address.
     components = applyAliases(components);
     JsonNode template = findTemplate(components);
     components = cleanupInput(components, template.get("replace"));

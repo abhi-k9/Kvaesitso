@@ -4,4 +4,7 @@ sidebar_position: 0
 
 # Developer Guide
 
-You want to build Kvaesitso from source? Fix some bugs, develop new features or simply explore Kvaesitso's source code? Read this guide to learn how to setup the build environment and source code and to learn about the structure and organization of the source code.
+[Build and run the launcher](./setup.md) to get a debug APK and run a focused test.
+The [module walkthrough](./project-structure/modules.md) follows a query, a pinned item, a widget gesture and a weather update through the code.
+
+Plugins are separate Android apps. The [plugin guide](./plugins/get-started.md) explains how to expose a provider that the launcher can discover.

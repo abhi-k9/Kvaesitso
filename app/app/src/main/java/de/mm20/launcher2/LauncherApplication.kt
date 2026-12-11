@@ -48,6 +48,10 @@ import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
 import kotlin.coroutines.CoroutineContext
 
+/**
+ * Process entry point for both the home and assistant activities. Register each feature’s Koin
+ * module here so Android-created workers and activities can resolve the same repositories.
+ */
 class LauncherApplication : Application(), CoroutineScope, ImageLoaderFactory {
 
     override val coroutineContext: CoroutineContext

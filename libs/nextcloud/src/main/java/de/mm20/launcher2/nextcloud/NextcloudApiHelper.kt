@@ -132,6 +132,7 @@ class NextcloudApiHelper(val context: Context) {
         }
     }
 
+    /** Poll the endpoint issued for this browser sign-in to retrieve the resulting app password. */
     internal suspend fun pollLoginFlow(loginFlow: LoginFlowResponse): LoginPollResponse? {
         val response = try {
             httpClient.submitForm(

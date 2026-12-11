@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Copy this file to config.xml and enable the resource to use OpenWeatherMap.
+         The fork already supplies its MET Norway contact in metno_contact.xml. -->
     <!--<string name="openweathermap_key" translatable="false">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</string>-->
-    <!--<string name="here_key" translatable="false">xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</string>-->
-    <!--<string name="metno_contact" translatable="false"></string>-->
 </resources>

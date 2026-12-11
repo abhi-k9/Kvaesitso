@@ -97,6 +97,7 @@ class OwncloudClient(val context: Context) {
             return false
         }
 
+        // A protected WebDAV root still identifies a server. The next step checks credentials.
         return response.status == HttpStatusCode.OK || response.status == HttpStatusCode.Unauthorized
     }
 

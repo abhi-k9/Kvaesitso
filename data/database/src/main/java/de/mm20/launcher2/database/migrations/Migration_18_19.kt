@@ -25,6 +25,8 @@ class Migration_18_19 : Migration(18, 19) {
                     "(6, 'calendar')," +
                     "(7, 'website')"
         )
+        // The first eight positions belong to the built-in actions. Append existing web searches
+        // in their previous label order and carry their query encoding into the new options column.
         var position = 8
         while (websearches.step()) {
             val label = websearches.getText(0)

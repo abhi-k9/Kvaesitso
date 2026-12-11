@@ -13,6 +13,7 @@ public class CrashReporterExceptionHandler implements Thread.UncaughtExceptionHa
 
         CrashUtil.saveCrashReport(throwable);
 
+        // Preserve Android's original crash handling after saving the diagnostic report.
         exceptionHandler.uncaughtException(thread, throwable);
     }
 }

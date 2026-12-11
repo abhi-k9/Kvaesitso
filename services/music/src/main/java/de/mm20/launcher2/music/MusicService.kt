@@ -45,6 +45,10 @@ import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import java.io.IOException
 
+/**
+ * Exposes the selected media session to the music widget. Observe supportedActions alongside
+ * playback state so the controls match what the current player can handle.
+ */
 interface MusicService {
     val playbackState: Flow<PlaybackState>
     val title: Flow<String?>

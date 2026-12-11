@@ -27,6 +27,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 
+/**
+ * Combines partial results from enabled file providers. The local provider needs storage
+ * access. Each remote or plugin provider receives the per-query network setting.
+ */
 internal class FileRepository(
     private val context: Context,
     private val permissionsManager: PermissionsManager,

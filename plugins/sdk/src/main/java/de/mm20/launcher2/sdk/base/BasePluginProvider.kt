@@ -13,6 +13,11 @@ import de.mm20.launcher2.sdk.permissions.permissionsDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
+/**
+ * Implements the calls common to all plugin content providers. The launcher reads the type
+ * during discovery. Calls for state and configuration check the calling package’s plugin
+ * permission.
+ */
 abstract class BasePluginProvider : ContentProvider() {
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {

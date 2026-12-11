@@ -59,6 +59,10 @@ import de.mm20.launcher2.ktx.toBytes
 import de.mm20.launcher2.preferences.WidgetScreenTarget
 import java.util.UUID
 
+/**
+ * Launcher Room schema. Register a migration in getInstance when the schema changes so
+ * existing pins, customizations and widget placements survive the upgrade.
+ */
 @Database(
     entities = [
         ForecastEntity::class,

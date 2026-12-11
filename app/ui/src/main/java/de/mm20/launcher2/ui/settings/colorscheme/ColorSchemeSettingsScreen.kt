@@ -93,6 +93,8 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
 
     val systemPalette = systemCorePalette(dark)
 
+    // A theme can override individual palette entries. The picker previews unset entries
+    // using the system palette so it matches the colors available to the launcher.
     val mergedCorePalette by remember(theme?.corePalette, systemPalette) {
         derivedStateOf {
             theme?.corePalette?.merge(systemPalette) ?: systemPalette

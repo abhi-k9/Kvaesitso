@@ -3,6 +3,11 @@ package de.mm20.launcher2.globalactions
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 
+/**
+ * Routes launcher gestures to Android system actions. Panel gestures first try the status bar
+ * service. The connected accessibility service supplies the fallback and actions such as
+ * screen lock.
+ */
 class GlobalActionsService(private val context: Context) {
     fun openNotificationDrawer() {
         try {

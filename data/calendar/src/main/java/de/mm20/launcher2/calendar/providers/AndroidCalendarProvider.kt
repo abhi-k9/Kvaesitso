@@ -24,6 +24,7 @@ class AndroidCalendarProvider(
     ): List<CalendarEvent> {
         val results = withContext(Dispatchers.IO) {
             val results = mutableListOf<AndroidCalendarEvent>()
+            // Query instances so repeating events have a start and end for each occurrence.
             val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
             ContentUris.appendId(builder, from)
             ContentUris.appendId(builder, to)
@@ -77,6 +78,8 @@ class AndroidCalendarProvider(
                 val allday = cursor.getInt(4) > 0
                 val begin = cursor.getLong(2)
 
+                // CalendarContract encodes all-day dates at midnight UTC. Shift to the local
+                // calendar day before the widget groups events by date.
                 val tzOffset = if (allday) {
                     Calendar.getInstance().timeZone.getOffset(begin)
                 } else {

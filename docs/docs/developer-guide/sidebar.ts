@@ -18,10 +18,6 @@ export const DeveloperGuideSidebar: DefaultTheme.SidebarItem[] = [
         link: '/docs/developer-guide/external-apis/exchange-rates',
       },
       {
-        text: 'Google Cloud Services',
-        link: '/docs/developer-guide/external-apis/google',
-      },
-      {
         text: 'Weather Services',
         link: '/docs/developer-guide/external-apis/weather',
       },

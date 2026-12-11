@@ -21,7 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * A contact provider that uses the Android ContactsContract API to search for contacts.
+ * Search returns aggregate contacts. Android stores phone numbers and account-specific actions
+ * against raw contact IDs, so a matching name can require data from several linked accounts.
  */
 internal class AndroidContactProvider(
     private val context: Context,

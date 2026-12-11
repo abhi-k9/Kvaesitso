@@ -160,6 +160,11 @@ interface SavableSearchableRepository : Backupable {
     suspend fun cleanupDatabase(): Int
 }
 
+/**
+ * Stores the ranking and visibility of a saved item separately from its serialized provider
+ * payload. Reading a favorite resolves that payload again, so access can change while its
+ * stored key and pin position stay the same.
+ */
 internal class SavableSearchableRepositoryImpl(
     private val database: AppDatabase,
     private val settings: RankingSettings,

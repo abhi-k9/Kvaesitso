@@ -4,14 +4,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -31,15 +27,8 @@ internal class SearchComponent(
     private val openKeyboard: Boolean = true,
 ) : ScaffoldComponent() {
 
-    private val lazyListState = LazyListState()
-
-    override val isAtTop: State<Boolean?> = derivedStateOf {
-        reverse && !lazyListState.canScrollForward || !reverse && !lazyListState.canScrollBackward
-    }
-
-    override val isAtBottom: State<Boolean?> = derivedStateOf {
-        !reverse && !lazyListState.canScrollForward || reverse && !lazyListState.canScrollBackward
-    }
+    override val isAtTop: MutableState<Boolean?> = mutableStateOf(true)
+    override val isAtBottom: MutableState<Boolean?> = mutableStateOf(true)
 
     override val reverseScrolling: Boolean = reverse
 
@@ -54,9 +43,20 @@ internal class SearchComponent(
     ) {
         val searchVM = viewModel<SearchVM>()
 
+        // The assistant uses search as its home page. Each composed list needs its own scroll
+        // position. The scaffold only needs to know when a swipe can leave the list at an edge.
+        val lazyListState = rememberLazyListState()
+        val forward = lazyListState.canScrollForward
+        val backward = lazyListState.canScrollBackward
+        SideEffect(forward, backward) {
+            isAtTop.value = if (reverse) !forward else !backward
+            isAtBottom.value = if (reverse) !backward else !forward
+        }
+
         SideEffect(isActive) {
             if (!isActive) {
                 searchVM.reset()
+                lazyListState.requestScrollToItem(0, 0)
             }
         }
 
@@ -101,11 +101,6 @@ internal class SearchComponent(
                 }
             )
         }
-    }
-
-    override suspend fun onDismiss(state: LauncherScaffoldState) {
-        super.onDismiss(state)
-        lazyListState.scrollToItem(0, 0)
     }
 
     override fun onPreActivate(state: LauncherScaffoldState) {

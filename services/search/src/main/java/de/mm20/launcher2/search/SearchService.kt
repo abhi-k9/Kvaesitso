@@ -29,6 +29,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 
+/**
+ * Streams a snapshot as each enabled provider responds. A caller may supply the previous
+ * snapshot to keep visible groups populated while the next query is running.
+ */
 interface SearchService {
     fun search(
         query: String,

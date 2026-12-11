@@ -15,6 +15,11 @@ class FavoritesService(
     private val searchableRepository: SavableSearchableRepository,
     private val learnedSearchRepository: LearnedSearchRepository,
 ) {
+    /**
+     * Fills drawer groups in pin, recent, then frequent order. Pins can represent several
+     * result types, including folder tags. Automatic suggestions are apps and can only occupy
+     * one group.
+     */
     fun getCardFavorites(
         pinnedCount: Int,
         recentCount: Int,

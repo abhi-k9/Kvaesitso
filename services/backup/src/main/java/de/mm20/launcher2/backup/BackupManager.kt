@@ -13,6 +13,11 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
+/**
+ * Coordinates the Backupable components registered in Koin. Restore extracts the archive
+ * before handing the staging directory to components. A readable archive can contain a
+ * component that fails to restore.
+ */
 class BackupManager(
     private val context: Context,
     private val components: List<Backupable>,

@@ -27,6 +27,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 
+/**
+ * Resolves unit expressions for search. Currency conversions use exchange rates from
+ * CurrencyRepository, which also supplies the rate date and refresh status shown in settings.
+ */
 interface UnitConverterRepository {
     fun search(query: String): Flow<UnitConverter?>
     suspend fun getAvailableConverters(includeCurrencies: Boolean): List<Converter>

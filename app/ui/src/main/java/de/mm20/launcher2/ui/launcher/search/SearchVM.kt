@@ -68,6 +68,11 @@ import org.koin.core.component.inject
 
 private const val DayMillis = 24 * 60 * 60 * 1000L
 
+/**
+ * Turns search service emissions into the groups shown in the drawer. An empty query uses the
+ * installed-app list. A typed query starts a new search and applies ranking, learned choices
+ * and visibility before updating the Compose lists.
+ */
 class SearchVM : ViewModel(), KoinComponent {
 
     private val favoritesService: FavoritesService by inject()

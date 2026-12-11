@@ -9,6 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+/**
+ * A saved item and its custom attributes live in different tables. When two keys describe the
+ * same item, merge both sets of records so its pins, tags and custom icon follow it.
+ */
 internal class SearchableKeyMigratorImpl(
     private val appDatabase: AppDatabase,
     private val searchableRepository: SavableSearchableRepository,

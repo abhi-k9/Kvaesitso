@@ -1,34 +1,25 @@
-# Weather Services
+# Weather services
 
-1. Copy the `weather/src/main/res/values/config_example.xml` to `weather/src/main/res/values/config.xml`
+The fork ships a MET Norway contact resource, so the default provider works
+without local credentials. Provider discovery reads optional resources by name.
+The release resource shrinker keeps those names through
+`data/weather/src/main/res/raw/keep_weather_config.xml`.
 
-#### OpenWeatherMap
+## OpenWeatherMap
 
-OpenWeatherMap offers 1 000 000 free API calls per month. However forecasts are only available for
-the next 5 days and only every 3 hours. Also note that each weather update uses two API calls (
-current weather + forecast).
+To enable OpenWeatherMap in a local build, copy
+`data/weather/src/main/res/values/config_example.xml` to a sibling file named
+`config.xml`. Uncomment only `openweathermap_key` and supply your API key.
+The provider requests current conditions and a forecast. [OpenWeatherMap](https://openweathermap.org/)
 
-1. Register at [OpenWeatherMap](https://openweathermap.org/)
-1. Navigate to your user profile > API keys
-1. Create a new API key
-1. Uncomment the resource `openweather_key` in config.xml and paste your key as value.
+## Meteorologisk institutt[^1]
 
-#### Meteorologisk institutt[^1]
+The MET Norway provider sends the package name, signing certificate hash and
+contact information in its User-Agent. For a separately distributed fork, set
+the contact in `data/weather/src/main/res/values/metno_contact.xml` to an email
+address or website where its maintainer can be reached. [MET Norway terms](https://api.met.no/doc/TermsOfService)
 
-The Norwegian Meteorological Institute offers a free weather API. It has a rate limit of 20
-requests/s. You do not need an API key, however they require an
-identification and contact data to be present in the User Agent header in each request. Read the exact rules in their
-[Terms of Service](https://api.met.no/doc/TermsOfService).
-
-1. Uncomment `metno_contact` in config.xml. Fill in your contact data (an email address or a website
-   where your contact data can be found). This will be sent in the User Agent header, which will be
-   composed like
-   this:
-   ```
-    User-Agent: "{app package name}/signature:{app siganture hash} {@string/metno_contact}"
-   ```
-
-#### Bright Sky / Deutscher Wetterdienst[^1]
+## Bright Sky / Deutscher Wetterdienst[^1]
 
 Bright Sky is an API that converts data published by the Deutscher Wetterdienst to an easier
 to work with JSON format. The API is free to use and requires no additional configuration, however

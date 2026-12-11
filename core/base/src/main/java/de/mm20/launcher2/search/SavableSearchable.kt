@@ -9,6 +9,10 @@ import java.text.Collator
 import java.util.Locale
 
 interface SavableSearchable : Searchable, Comparable<SavableSearchable>  {
+    /**
+     * Persistent identity shared by pins, usage history and custom attributes. Keep it stable
+     * across label or icon changes. A change of identity needs a migration for existing users.
+     */
     val key: String
 
     val label: String

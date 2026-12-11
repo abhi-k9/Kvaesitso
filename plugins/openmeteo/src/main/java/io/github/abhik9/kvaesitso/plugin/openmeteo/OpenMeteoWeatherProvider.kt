@@ -15,6 +15,10 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import kotlin.math.roundToInt
 
+/**
+ * Adapts Open-Meteo’s hourly response to the plugin SDK forecast model. Coordinate requests
+ * can look up a display name. A saved location already carries the name selected by the user.
+ */
 class OpenMeteoWeatherProvider : WeatherProvider(
     WeatherPluginConfig(
         // Open-Meteo's models are updated every hour at most

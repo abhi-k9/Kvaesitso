@@ -5,6 +5,11 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 import org.koin.core.parameter.parametersOf
 
+/**
+ * A provider supplies forecasts in time order. The worker keeps the first seven days and uses
+ * the provider’s minimum update interval in milliseconds to schedule the next fetch. A null
+ * forecast asks the worker to retry.
+ */
 interface WeatherProvider {
 
     suspend fun getUpdateInterval(): Long {

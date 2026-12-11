@@ -114,6 +114,8 @@ fun EditSearchActionSheet(
         var confirmDismiss by remember { mutableStateOf(false) }
 
         val viewModel: EditSearchActionSheetVM = viewModel()
+        // The sheet can reopen with a different action while reusing this ViewModel.
+        // Bind the draft to that action and clean up any unsaved custom icon on dismissal.
         DisposableEffect(initialSearchAction) {
             viewModel.init(initialSearchAction)
             onDispose {

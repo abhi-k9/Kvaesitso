@@ -4,6 +4,10 @@ import android.content.pm.PackageManager
 import android.os.Build
 
 object PackageManagerCompat {
+    /**
+     * Before Android 11 only the installer is available. On those devices all three fields
+     * carry that package name, so callers cannot distinguish the initiator from the installer.
+     */
     fun getInstallSource(
         packageManager: PackageManager,
         packageName: String

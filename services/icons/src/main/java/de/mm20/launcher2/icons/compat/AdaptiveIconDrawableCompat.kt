@@ -55,6 +55,8 @@ data class AdaptiveIconDrawableCompat(
                 }
             }
 
+            // Older Android versions can load an adaptive icon but cannot expose its
+            // monochrome layer through the drawable API. Read the layer from the pack XML.
             var xmlParser: XmlResourceParser? = null
 
             try {

@@ -17,6 +17,10 @@ import kotlin.coroutines.resume
 
 private class NotUpdated : Exception("Not updated")
 
+/**
+ * Launcher side of the search plugin protocol. Each subclass maps its result type to a cursor
+ * and bundle. A cancelled query signals the remote content provider so it can stop its work.
+ */
 abstract class QueryPluginApi<TQuery, TResult>(
     private val context: Context,
     private val pluginAuthority: String,

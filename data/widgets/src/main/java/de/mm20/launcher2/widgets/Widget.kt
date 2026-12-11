@@ -7,6 +7,10 @@ import de.mm20.launcher2.ktx.decodeFromStringOrNull
 import kotlinx.serialization.json.Json
 import java.util.UUID
 
+/**
+ * A persisted widget has its own UUID and type-specific configuration. Its parent and position
+ * describe placement, so moving a widget into a stack can preserve its configuration.
+ */
 sealed class Widget {
 
     abstract val id: UUID

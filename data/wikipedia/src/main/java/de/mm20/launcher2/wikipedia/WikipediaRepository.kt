@@ -12,6 +12,10 @@ import kotlinx.coroutines.flow.combineTransform
 import kotlinx.coroutines.flow.flowOf
 
 
+/**
+ * Looks up article results only when network search is allowed and the query has at least four
+ * characters. The user’s endpoint setting determines which wiki answers the query.
+ */
 internal class WikipediaRepository(
     private val context: Context,
     private val settings: WikipediaSearchSettings,

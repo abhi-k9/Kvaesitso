@@ -14,6 +14,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
+/**
+ * Coordinates tag membership with saved items. Renaming a tag may also change the identity of
+ * a pinned tag, so update both its custom attributes and its searchable record.
+ */
 internal class TagsServiceImpl(
     private val customAttributesRepository: CustomAttributesRepository,
     private val searchableRepository: SavableSearchableRepository,

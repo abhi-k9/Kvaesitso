@@ -32,6 +32,11 @@ internal data class ProfileWithState(
     val state: Profile.State,
 )
 
+/**
+ * Tracks Android users visible to the launcher and refreshes their state on profile
+ * broadcasts. App discovery uses unlockedProfiles, while saved items can observe a lock
+ * transition even when their Room rows stay the same.
+ */
 class ProfileManager(
     private val context: Context,
     private val permissionsManager: PermissionsManager,

@@ -10,6 +10,10 @@ import de.mm20.launcher2.searchactions.actions.SearchActionIcon
 import org.json.JSONException
 import org.json.JSONObject
 
+/**
+ * A saved action is a recipe for turning classified text into a launchable action. Keep its
+ * database type and options compatible with existing rows when adding a builder.
+ */
 interface SearchActionBuilder {
     val label: String
     val icon: SearchActionIcon
