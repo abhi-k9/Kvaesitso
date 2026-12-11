@@ -245,7 +245,6 @@ internal class SearchServiceImpl(
             }
             if (filters.articles) {
                 launch {
-                    delay(750)
                     articleRepository.search(query, filters.allowNetwork)
                         .combine(customAttrResults) { articles, customAttrs ->
                             if (customAttrs.wikipedia != null) articles + customAttrs.wikipedia
