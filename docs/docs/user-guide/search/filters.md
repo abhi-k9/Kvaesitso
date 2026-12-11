@@ -16,9 +16,9 @@ Filters are reset when the search bar is cleared.
 
 - **Online results:** Allows the launcher to search online services like Wikipedia. This filter is
   disabled by default, to protect your privacy.
-- **Type filters:**: Filter by result type (e.g., apps, contacts, files, places …). Neither of these
-  filters imply an online search. You need to enable the online results filter as well if
-  you want to search Wikipedia, for example.
+- **Type filters** narrow results to a category such as apps, contacts, files, places or articles.
+  Select **Articles** to search an enabled offline dictionary. Turn on **Online results** to include
+  results from an enabled Wikipedia integration.
 - **Hidden results**: Show search results that were hidden by the user.
 
 ## Customization

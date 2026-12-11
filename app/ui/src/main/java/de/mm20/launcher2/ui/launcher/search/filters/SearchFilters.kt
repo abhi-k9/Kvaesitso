@@ -154,7 +154,7 @@ fun SearchFilters(
                 },
                 leadingIcon = {
                     Icon(
-                        painter = painterResource(R.drawable.wikipedia),
+                        painter = painterResource(R.drawable.article_24px),
                         contentDescription = null,
                         modifier = Modifier.size(FilterChipDefaults.IconSize)
                     )

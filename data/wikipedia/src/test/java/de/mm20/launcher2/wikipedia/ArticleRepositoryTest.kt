@@ -9,12 +9,18 @@ import de.mm20.launcher2.plugin.PluginRepository
 import de.mm20.launcher2.plugin.PluginType
 import de.mm20.launcher2.search.Article
 import de.mm20.launcher2.search.SearchableRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,6 +81,40 @@ class ArticleRepositoryTest {
         installed.value = emptyList()
         assertTrue(repository().search("ox", false).last().isEmpty())
         assertEquals(2, provider.requests.size)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun dictionaryResultsArriveFirstAndTogglingThemReusesWikipediaResults() = runTest {
+        val dictionary = PluginArticle(plugin.authority, "dict/1", "Ox", "", "Dictionary", "dict://test/1")
+        val online = Wikipedia("Ox", 1, "", null, "https://example.test/Ox", "Wiki", "https://example.test")
+        val selected = MutableStateFlow(setOf(plugin.authority))
+        var wikiRequests = 0
+        val wiki = object : SearchableRepository<Article> {
+            override fun search(query: String, allowNetwork: Boolean) = flow {
+                wikiRequests++
+                emit(listOf(online))
+            }
+        }
+        val repository = ArticleRepository(wiki, flowOf(listOf(plugin)), selected) { _, _, _ ->
+            listOf(dictionary)
+        }
+        var visible = emptyList<Article>()
+        backgroundScope.launch { repository.search("oxen", true).collect { visible = it } }
+
+        advanceTimeBy(150)
+        runCurrent()
+        assertEquals(listOf(dictionary), visible)
+        assertEquals(0, wikiRequests)
+        advanceTimeBy(600)
+        runCurrent()
+        assertEquals(listOf(dictionary, online), visible)
+
+        selected.value = emptySet()
+        runCurrent()
+        assertEquals(listOf(online), visible)
+        advanceTimeBy(750)
+        runCurrent()
+        assertEquals(1, wikiRequests)
     }
 
     @Test fun pinnedReferencesRestoreByAuthorityAndIdAndSurviveDisablement() = runBlocking {
