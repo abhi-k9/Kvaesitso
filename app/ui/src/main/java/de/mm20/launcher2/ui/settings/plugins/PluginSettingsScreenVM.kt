@@ -20,6 +20,7 @@ import de.mm20.launcher2.preferences.search.CalendarSearchSettings
 import de.mm20.launcher2.preferences.search.ContactSearchSettings
 import de.mm20.launcher2.preferences.search.FileSearchSettings
 import de.mm20.launcher2.preferences.search.LocationSearchSettings
+import de.mm20.launcher2.preferences.search.WikipediaSearchSettings
 import de.mm20.launcher2.preferences.weather.WeatherSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,6 +77,11 @@ class PluginSettingsScreenVM : ViewModel(), KoinComponent {
         .map {
             it.none { it.state is PluginState.NoPermission }
         }
+
+    private val articleSettings by inject<WikipediaSearchSettings>()
+    val articlePlugins = states.map { providers -> providers.filter { it.plugin.type == PluginType.ArticleSearch } }
+    val enabledArticlePlugins = articleSettings.enabledPlugins
+    fun setArticlePluginEnabled(authority: String, enabled: Boolean) = articleSettings.setPluginEnabled(authority, enabled)
 
     val filePlugins = states
         .map {

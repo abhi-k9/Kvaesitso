@@ -1035,6 +1035,7 @@
     <string name="plugin_state_error">This plugin isn\'t working correctly</string>
     <string name="plugin_state_setup_required">You need to set up this plugin first</string>
     <string name="plugin_action_setup">Set up</string>
+    <string name="plugin_type_articles">Articles</string>
     <string name="plugin_type_filesearch">Files</string>
     <string name="plugin_type_contacts">Contacts</string>
     <string name="plugin_type_weather">Weather provider</string>

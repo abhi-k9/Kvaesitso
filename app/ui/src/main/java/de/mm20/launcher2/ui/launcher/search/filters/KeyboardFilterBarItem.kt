@@ -43,7 +43,7 @@ fun KeyboardFilterBarItem.getLabel(context: Context): String {
         KeyboardFilterBarItem.Places -> context.getString(R.string.preference_search_locations)
         KeyboardFilterBarItem.Files -> context.getString(R.string.preference_search_files)
         KeyboardFilterBarItem.Tools -> context.getString(R.string.search_filter_tools)
-        KeyboardFilterBarItem.Articles -> context.getString(R.string.preference_search_wikipedia)
+        KeyboardFilterBarItem.Articles -> context.getString(R.string.plugin_type_articles)
         KeyboardFilterBarItem.Websites -> context.getString(R.string.preference_search_websites)
         KeyboardFilterBarItem.Shortcuts -> context.getString(R.string.preference_search_appshortcuts)
         KeyboardFilterBarItem.HiddenResults -> context.getString(R.string.preference_hidden_items)

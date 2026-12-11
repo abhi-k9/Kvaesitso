@@ -42,6 +42,8 @@ android {
 }
 
 dependencies {
+    testImplementation(libs.bundles.tests)
+    testImplementation(libs.robolectric)
     implementation(libs.bundles.kotlin)
     implementation(libs.androidx.core)
     implementation(libs.androidx.appcompat)
@@ -58,4 +60,19 @@ dependencies {
     implementation(project(":core:ktx"))
     implementation(project(":core:crashreporter"))
 
+}
+
+val robolectricAndroidAll by configurations.creating
+dependencies {
+    robolectricAndroidAll(libs.robolectric.android.all)
+}
+val robolectricDependencyDir = layout.buildDirectory.dir("robolectric")
+val copyRobolectricAndroidAll by tasks.registering(Sync::class) {
+    from(robolectricAndroidAll)
+    into(robolectricDependencyDir)
+}
+tasks.withType<Test>().configureEach {
+    dependsOn(copyRobolectricAndroidAll)
+    systemProperty("robolectric.offline", "true")
+    systemProperty("robolectric.dependency.dir", robolectricDependencyDir.get().asFile.absolutePath)
 }

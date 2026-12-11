@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Offline Dictionary</string>
+    <string name="plugin_description">Search a SLOB dictionary stored on this device.</string>
+    <string name="plugin_label">Dictionary entries</string>
+    <string name="choose_dictionary">Choose a SLOB dictionary</string>
+    <string name="remove_dictionary">Remove imported copy</string>
+    <string name="import_help">Choose a .slob file to copy into the plugin for offline search.</string>
+    <string name="active_dictionary">Current dictionary: %1$s</string>
+    <string name="importing">Importing dictionary…</string>
+    <string name="import_error">Could not open the dictionary. Check the file format and available storage.</string>
+    <string name="entry_unavailable">This entry is unavailable. Check which dictionary is selected.</string>
+</resources>

@@ -78,6 +78,10 @@ fun PluginSettingsScreen(pluginId: String) {
         null,
         minActiveState = Lifecycle.State.RESUMED
     )
+    val articlePlugins by viewModel.articlePlugins.collectAsStateWithLifecycle(
+        emptyList(), minActiveState = Lifecycle.State.RESUMED
+    )
+    val enabledArticlePlugins by viewModel.enabledArticlePlugins.collectAsStateWithLifecycle(null)
     val filePlugins by viewModel.filePlugins.collectAsStateWithLifecycle(
         emptyList(),
         minActiveState = Lifecycle.State.RESUMED
@@ -287,12 +291,15 @@ fun PluginSettingsScreen(pluginId: String) {
                     Column(
                         modifier = Modifier.verticalScroll(rememberScrollState())
                     ) {
-                        if (filePlugins.isNotEmpty()) {
+                        for ((providers, isArticle) in listOf(filePlugins to false, articlePlugins to true)) {
+                            if (providers.isEmpty()) continue
+                            val enabledProviders = if (isArticle) enabledArticlePlugins else enabledFileSearchPlugins
+                            val setEnabled = if (isArticle) viewModel::setArticlePluginEnabled else viewModel::setFileSearchPluginEnabled
                             PreferenceCategory(
-                                stringResource(R.string.plugin_type_filesearch),
+                                stringResource(if (isArticle) R.string.plugin_type_articles else R.string.plugin_type_filesearch),
                                 iconPadding = false,
                             ) {
-                                for (plugin in filePlugins) {
+                                for (plugin in providers) {
                                     val state = plugin.state
                                     GuardedPreference(
                                         locked = state is PluginState.Error || state is PluginState.SetupRequired,
@@ -324,13 +331,13 @@ fun PluginSettingsScreen(pluginId: String) {
                                     ) {
                                         SwitchPreference(
                                             title = plugin.plugin.label,
-                                            enabled = enabledFileSearchPlugins != null && state is PluginState.Ready,
+                                            enabled = enabledProviders != null && state is PluginState.Ready,
                                             summary = (state as? PluginState.Ready)?.text
                                                 ?: (state as? PluginState.SetupRequired)?.message
                                                 ?: plugin.plugin.description,
-                                            value = enabledFileSearchPlugins?.contains(plugin.plugin.authority) == true && state is PluginState.Ready,
+                                            value = enabledProviders?.contains(plugin.plugin.authority) == true && state is PluginState.Ready,
                                             onValueChanged = {
-                                                viewModel.setFileSearchPluginEnabled(
+                                                setEnabled(
                                                     plugin.plugin.authority,
                                                     it
                                                 )
