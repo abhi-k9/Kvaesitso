@@ -15,7 +15,6 @@ import de.mm20.launcher2.search.SavableSearchable
 import de.mm20.launcher2.search.SearchableDeserializer
 import de.mm20.launcher2.search.SearchableSerializer
 import de.mm20.launcher2.search.UpdateResult
-import de.mm20.launcher2.search.asUpdateResult
 import de.mm20.launcher2.search.contact.CustomContactAction
 import de.mm20.launcher2.search.contact.EmailAddress
 import de.mm20.launcher2.search.contact.PhoneNumber
@@ -140,7 +139,7 @@ internal class PluginContactDeserializer(
                     timestamp = timestamp,
                     updatedSelf = {
                         if (it !is PluginContact) UpdateResult.TemporarilyUnavailable()
-                        else PluginContactProvider(context, authority).refresh(it, timestamp).asUpdateResult()
+                        else PluginContactProvider(context, authority).refresh(it, timestamp)
                     }
                 )
             }

@@ -14,7 +14,6 @@ import de.mm20.launcher2.plugin.contracts.SearchPluginContract
 import de.mm20.launcher2.plugin.data.set
 import de.mm20.launcher2.plugin.data.withColumns
 import de.mm20.launcher2.search.UpdateResult
-import de.mm20.launcher2.search.asUpdateResult
 
 internal class PluginContactProvider(
     private val context: Context,
@@ -35,7 +34,6 @@ internal class PluginContactProvider(
 
         if (config == null) {
             Log.e("MM20", "Plugin $authority returned null config")
-            cursor.close()
             return null
         }
 
@@ -58,13 +56,12 @@ internal class PluginContactProvider(
                         timestamp = timestamp,
                         updatedSelf = {
                             if (it !is PluginContact) UpdateResult.TemporarilyUnavailable()
-                            else refresh(it, timestamp).asUpdateResult()
+                            else refresh(it, timestamp)
                         }
                     )
                 )
             }
         }
-        cursor.close()
         return results
     }
 

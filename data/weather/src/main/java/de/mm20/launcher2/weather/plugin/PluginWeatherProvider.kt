@@ -18,7 +18,6 @@ import de.mm20.launcher2.weather.WeatherProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import java.util.Locale
 import kotlin.coroutines.resume
 
 internal class PluginWeatherProvider(
@@ -171,7 +170,8 @@ internal class PluginWeatherProvider(
     }
 
     private fun getLang(): String {
-        return Locale.getDefault().language
+        return (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]
+            ?: context.resources.configuration.locales[0]).language
     }
 
     override suspend fun findLocation(query: String): List<WeatherLocation> = withContext(Dispatchers.IO) {

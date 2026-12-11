@@ -40,9 +40,10 @@ internal fun occurrences(
     val (overrides, masters) = calendar.events.partition { it.recurrenceId != null }
 
     // Occurrences that were changed or cancelled, by the event's UID and the original time
+    val mastersByUid = if (overrides.isEmpty()) emptyMap() else masters.associateBy { it.uid }
     val overrideKeys = overrides.mapNotNullTo(HashSet()) { override ->
         val uid = override.uid ?: return@mapNotNullTo null
-        val master = masters.find { it.uid == uid }
+        val master = mastersByUid[uid]
         val masterZone = master?.let { zoneOf(it.start, floatingZone, defaultZone) } ?: floatingZone
         occurrenceKey(uid, override.recurrenceId!!, masterZone)
     }
@@ -105,7 +106,11 @@ private fun occurrencesOf(
     }
     val starts = sortedSetOf<LocalDateTime>()
     if (rule != null) {
-        starts += rule.occurrences(localStart, windowEnd)
+        // Include starts before the window when their duration overlaps it. The extra day
+        // covers a repeated or skipped local hour at a time-zone transition.
+        val earliest = LocalDateTime.ofInstant(Instant.ofEpochMilli(from).minus(length), zone)
+            .minusDays(lengthDays + 1)
+        starts += rule.occurrences(localStart, windowEnd, earliest)
     } else {
         // Without a (supported) rule, there's just the first occurrence
         starts += localStart

@@ -4,12 +4,8 @@ import de.mm20.launcher2.database.daos.PluginDao
 import de.mm20.launcher2.plugin.Plugin
 import de.mm20.launcher2.plugin.PluginRepository
 import de.mm20.launcher2.plugin.PluginType
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
 /**
  * Persists the plugin inventory discovered by PluginScanner. Launcher features query enabled
@@ -19,7 +15,6 @@ internal class PluginRepositoryImpl(
     private val dao: PluginDao,
 ) : PluginRepository {
 
-    private val scope = CoroutineScope(Job() + Dispatchers.IO)
     override fun findMany(
         type: PluginType?,
         enabled: Boolean?,
@@ -38,35 +33,11 @@ internal class PluginRepositoryImpl(
         return dao.get(authority).map { it?.let { Plugin(it) } }
     }
 
-    override fun insertMany(plugins: List<Plugin>): Job {
-        return scope.launch {
-            dao.insertMany(plugins.map { PluginEntity(it) })
-        }
+    override suspend fun reconcile(discovered: List<Plugin>, unavailableOwners: Map<String, String>) {
+        dao.reconcile(discovered.map { PluginEntity(it) }, unavailableOwners)
     }
 
-    override fun insert(plugin: Plugin): Job {
-        return scope.launch {
-            dao.insert(PluginEntity(plugin))
-        }
-    }
-
-    override fun update(plugin: Plugin): Job {
-        return scope.launch {
-            dao.update(PluginEntity(plugin))
-        }
-    }
-
-    override fun updateMany(plugins: List<Plugin>): Job {
-        return scope.launch {
-            dao.updateMany(
-                plugins.map { PluginEntity(it) }
-            )
-        }
-    }
-
-    override fun deleteMany(): Job {
-        return scope.launch {
-            dao.deleteMany()
-        }
+    override suspend fun setPackageEnabled(packageName: String, enabled: Boolean) {
+        dao.setPackageEnabled(packageName, enabled)
     }
 }

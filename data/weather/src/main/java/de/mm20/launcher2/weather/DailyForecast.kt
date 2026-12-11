@@ -1,5 +1,8 @@
 package de.mm20.launcher2.weather
 
+import java.time.Instant
+import java.time.ZoneId
+
 data class DailyForecast(
     val timestamp: Long,
     val minTemp: Double,
@@ -125,4 +128,18 @@ data class DailyForecast(
 
         }
     }
+}
+
+internal fun groupForecastsPerDay(
+    forecasts: List<Forecast>,
+    zone: ZoneId = ZoneId.systemDefault(),
+): List<DailyForecast> = forecasts.groupBy {
+    Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate()
+}.values.map { hours ->
+    DailyForecast(
+        timestamp = hours.first().timestamp,
+        minTemp = hours.minOf { minOf(it.temperature, it.minTemp?.takeIf { t -> t >= 0 } ?: it.temperature) },
+        maxTemp = hours.maxOf { maxOf(it.temperature, it.maxTemp ?: it.temperature) },
+        hourlyForecasts = hours,
+    )
 }

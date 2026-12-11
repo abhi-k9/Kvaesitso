@@ -1,5 +1,7 @@
 package io.github.abhik9.kvaesitso.plugin.openmeteo
 
+import android.content.Context
+import android.content.res.Configuration
 import android.util.Log
 import de.mm20.launcher2.plugin.config.WeatherPluginConfig
 import de.mm20.launcher2.sdk.PluginState
@@ -13,6 +15,7 @@ import de.mm20.launcher2.sdk.weather.mm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -31,12 +34,12 @@ class OpenMeteoWeatherProvider : WeatherProvider(
     }
 
     override suspend fun getWeatherData(lat: Double, lon: Double, lang: String?): List<Forecast>? {
-        return getForecasts(lat, lon, getLocationName(lat, lon))
+        return getForecasts(lat, lon, getLocationName(lat, lon), lang)
     }
 
     override suspend fun getWeatherData(location: WeatherLocation, lang: String?): List<Forecast>? {
         return when (location) {
-            is WeatherLocation.LatLon -> getForecasts(location.lat, location.lon, location.name)
+            is WeatherLocation.LatLon -> getForecasts(location.lat, location.lon, location.name, lang)
             else -> null
         }
     }
@@ -65,7 +68,7 @@ class OpenMeteoWeatherProvider : WeatherProvider(
         return results.map { WeatherLocation.LatLon(name = it.name, lat = it.lat, lon = it.lon) }
     }
 
-    private suspend fun getForecasts(lat: Double, lon: Double, locationName: String): List<Forecast>? {
+    private suspend fun getForecasts(lat: Double, lon: Double, locationName: String, lang: String?): List<Forecast>? {
         val context = context ?: return null
         val hours = withContext(Dispatchers.IO) {
             try {
@@ -80,7 +83,8 @@ class OpenMeteoWeatherProvider : WeatherProvider(
         } ?: return null
 
         val now = System.currentTimeMillis()
-        val provider = context.getString(R.string.plugin_label)
+        val localized = context.forForecastLanguage(lang)
+        val provider = localized.getString(R.string.plugin_label)
         return hours
             // The forecast starts at midnight, the hours before the current one aren't needed
             .filter { it.time * 1000 > now - 60 * 60 * 1000 }
@@ -89,7 +93,9 @@ class OpenMeteoWeatherProvider : WeatherProvider(
                     timestamp = it.time * 1000,
                     createdAt = now,
                     temperature = (it.temperature ?: return@mapNotNull null).C,
-                    condition = context.getString(conditionText(it.weatherCode)),
+                    minTemp = it.dayMin?.C,
+                    maxTemp = it.dayMax?.C,
+                    condition = localized.getString(conditionText(it.weatherCode)),
                     icon = weatherIcon(it.weatherCode),
                     night = it.isDay == false,
                     pressure = it.pressure?.hPa,
@@ -111,4 +117,11 @@ class OpenMeteoWeatherProvider : WeatherProvider(
     companion object {
         private const val Tag = "OpenMeteoProvider"
     }
+}
+
+internal fun Context.forForecastLanguage(lang: String?): Context {
+    if (lang.isNullOrBlank()) return this
+    val config = Configuration(resources.configuration)
+    config.setLocale(Locale.forLanguageTag(lang))
+    return createConfigurationContext(config)
 }

@@ -26,6 +26,8 @@ internal data class HourlyWeather(
      * °C
      */
     val temperature: Double?,
+    val dayMin: Double?,
+    val dayMax: Double?,
     /**
      * %
      */
@@ -93,6 +95,9 @@ internal object OpenMeteoApi {
                 "wind_direction_10m,uv_index,is_day" +
                 "&wind_speed_unit=ms" +
                 "&timeformat=unixtime" +
+                "&daily=temperature_2m_min,temperature_2m_max" +
+                // Match the local day boundaries used by the launcher's day selector.
+                "&timezone=${URLEncoder.encode(java.time.ZoneId.systemDefault().id, "UTF-8")}" +
                 "&forecast_days=7"
         return parseHourlyForecast(get(url))
     }
@@ -157,11 +162,23 @@ internal fun parseHourlyForecast(body: String): List<HourlyWeather> {
     val uvIndex = column("uv_index")
     val isDay = column("is_day")
 
+    val daily = root["daily"] as? JsonObject
+    val dayStarts = daily?.get("time") as? JsonArray
+    val minima = daily?.get("temperature_2m_min") as? JsonArray
+    val maxima = daily?.get("temperature_2m_max") as? JsonArray
+    // Both sets of timestamps use Unix seconds. Comparing the returned boundaries also
+    // handles days that span 23 or 25 hours without assuming an offset or array stride.
+    val days = java.util.TreeMap<Long, Int>()
+    dayStarts?.forEachIndexed { i, start -> start.jsonPrimitive.longOrNull?.let { days[it] = i } }
+
     return times.indices.mapNotNull { i ->
         val time = times[i].jsonPrimitive.longOrNull ?: return@mapNotNull null
+        val day = days.floorEntry(time)?.value
         HourlyWeather(
             time = time,
             temperature = temperature.doubleAt(i),
+            dayMin = day?.let { minima.doubleAt(it) },
+            dayMax = day?.let { maxima.doubleAt(it) },
             humidity = humidity.doubleAt(i),
             precipitationProbability = precipitationProbability.doubleAt(i),
             precipitation = precipitation.doubleAt(i),

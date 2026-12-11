@@ -16,6 +16,7 @@ android {
     }
 
     defaultConfig {
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         applicationId = "io.github.abhik9.kvaesitso.plugin.calendarfeeds"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
@@ -53,5 +54,7 @@ dependencies {
     implementation(project(":plugins:sdk"))
     implementation(libs.bundles.kotlin)
 
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.uiautomator)
     testImplementation(libs.bundles.tests)
 }

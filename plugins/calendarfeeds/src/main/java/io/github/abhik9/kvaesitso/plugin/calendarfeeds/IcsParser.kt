@@ -108,7 +108,9 @@ internal object IcsParser {
     private fun toEvent(properties: Map<String, List<ContentLine>>): IcsEvent? {
         fun first(name: String) = properties[name]?.firstOrNull()
 
-        val start = first("DTSTART")?.let { parseTime(it) } ?: return null
+        val cancelled = first("STATUS")?.value?.trim()?.equals("CANCELLED", ignoreCase = true) == true
+        val recurrenceId = first("RECURRENCE-ID")?.let { parseTime(it) }
+        val start = first("DTSTART")?.let { parseTime(it) } ?: recurrenceId?.takeIf { cancelled } ?: return null
         val exdates = properties["EXDATE"].orEmpty().flatMap { parseTimes(it) }
         val rdates = properties["RDATE"].orEmpty()
             // Periods (start/end) aren't supported
@@ -128,8 +130,8 @@ internal object IcsParser {
             rrule = first("RRULE")?.value?.trim()?.takeIf { it.isNotEmpty() },
             exdates = exdates,
             rdates = rdates,
-            recurrenceId = first("RECURRENCE-ID")?.let { parseTime(it) },
-            cancelled = first("STATUS")?.value?.trim()?.uppercase() == "CANCELLED",
+            recurrenceId = recurrenceId,
+            cancelled = cancelled,
         )
     }
 

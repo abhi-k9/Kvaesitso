@@ -116,47 +116,6 @@ internal class WeatherRepositoryImpl(
         }
     }
 
-    private fun groupForecastsPerDay(forecasts: List<Forecast>): List<DailyForecast> {
-        val dailyForecasts = mutableListOf<DailyForecast>()
-        val calendar = Calendar.getInstance()
-        var currentDay = 0
-        var currentDayForecasts: MutableList<Forecast> = mutableListOf()
-        for (fc in forecasts) {
-            calendar.timeInMillis = fc.timestamp
-            if (currentDay != calendar.get(Calendar.DAY_OF_YEAR)) {
-                if (currentDayForecasts.isNotEmpty()) {
-                    dailyForecasts.add(
-                        DailyForecast(
-                            timestamp = currentDayForecasts.first().timestamp,
-                            minTemp = currentDayForecasts.minByOrNull { it.temperature }?.temperature
-                                ?: 0.0,
-                            maxTemp = currentDayForecasts.maxByOrNull { it.temperature }?.temperature
-                                ?: 0.0,
-                            hourlyForecasts = currentDayForecasts
-                        )
-                    )
-                    currentDayForecasts = mutableListOf()
-                }
-                currentDay = calendar.get(Calendar.DAY_OF_YEAR)
-            }
-            currentDayForecasts.add(fc)
-        }
-        if (currentDayForecasts.isNotEmpty()) {
-            dailyForecasts.add(
-                DailyForecast(
-                    timestamp = currentDayForecasts.first().timestamp,
-                    minTemp = currentDayForecasts.minByOrNull { it.temperature }?.temperature
-                        ?: 0.0,
-                    maxTemp = currentDayForecasts.maxByOrNull { it.temperature }?.temperature
-                        ?: 0.0,
-                    hourlyForecasts = currentDayForecasts
-                )
-            )
-        }
-        return dailyForecasts
-    }
-
-
     private fun requestUpdate() {
         val weatherRequest = OneTimeWorkRequestBuilder<WeatherUpdateWorker>()
             .addTag("weather")

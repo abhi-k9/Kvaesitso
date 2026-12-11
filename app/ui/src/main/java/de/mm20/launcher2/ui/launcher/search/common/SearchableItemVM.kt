@@ -204,13 +204,14 @@ class SearchableItemVM : ListItemViewModel(), KoinComponent {
         favoritesService.reset(searchable)
     }
 
+    private var lastConfirmedAt = 0L
     private var shouldRetryUpdate = false
 
     fun requestUpdatedSearchable(context: Context) {
         val searchable = searchable.value ?: return
         if (searchable is UpdatableSearchable<*>) {
             val updatedSelf = searchable.updatedSelf ?: return
-            val sinceTimestamp = System.currentTimeMillis() - searchable.timestamp
+            val sinceTimestamp = System.currentTimeMillis() - maxOf(searchable.timestamp, lastConfirmedAt)
 
             val isOutOfDate = 1.minutes.inWholeMilliseconds < sinceTimestamp
 
@@ -219,6 +220,12 @@ class SearchableItemVM : ListItemViewModel(), KoinComponent {
             viewModelScope.launch {
                 with(updatedSelf(searchable)) {
                     when (this) {
+                        UpdateResult.Unchanged -> {
+                            lastConfirmedAt = System.currentTimeMillis()
+                            isUpToDate.value = true
+                            shouldRetryUpdate = false
+                        }
+
                         is UpdateResult.Success -> {
                             isUpToDate.value = true
                             shouldRetryUpdate = false

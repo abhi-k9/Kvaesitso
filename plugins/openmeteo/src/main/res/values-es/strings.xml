@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Open-Meteo para Kvaesitso</string>
+    <string name="plugin_label">Open-Meteo</string>
+    <string name="plugin_description">Pronósticos mundiales sin clave de API</string>
+    <string name="plugin_state_ready">Pronósticos de Open-Meteo.com</string>
+    <string name="condition_clear">Cielo despejado</string>
+    <string name="condition_mainly_clear">Mayormente despejado</string>
+    <string name="condition_partly_cloudy">Parcialmente nublado</string>
+    <string name="condition_overcast">Cubierto</string>
+    <string name="condition_fog">Niebla</string>
+    <string name="condition_rime_fog">Niebla con escarcha</string>
+    <string name="condition_light_drizzle">Llovizna ligera</string>
+    <string name="condition_drizzle">Llovizna</string>
+    <string name="condition_dense_drizzle">Llovizna intensa</string>
+    <string name="condition_freezing_drizzle">Llovizna engelante</string>
+    <string name="condition_light_rain">Lluvia ligera</string>
+    <string name="condition_rain">Lluvia</string>
+    <string name="condition_heavy_rain">Lluvia intensa</string>
+    <string name="condition_freezing_rain">Lluvia engelante</string>
+    <string name="condition_light_snow">Nevada ligera</string>
+    <string name="condition_snow">Nevada</string>
+    <string name="condition_heavy_snow">Nevada intensa</string>
+    <string name="condition_snow_grains">Cinarra</string>
+    <string name="condition_light_showers">Chubascos ligeros</string>
+    <string name="condition_showers">Chubascos</string>
+    <string name="condition_heavy_showers">Chubascos intensos</string>
+    <string name="condition_snow_showers">Chubascos de nieve</string>
+    <string name="condition_heavy_snow_showers">Chubascos de nieve intensos</string>
+    <string name="condition_thunderstorm">Tormenta</string>
+    <string name="condition_thunderstorm_hail">Tormenta con granizo</string>
+    <string name="condition_unknown">Desconocido</string>
+</resources>

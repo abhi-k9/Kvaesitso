@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Open-Meteo für Kvaesitso</string>
+    <string name="plugin_label">Open-Meteo</string>
+    <string name="plugin_description">Weltweite Wettervorhersagen ohne API-Schlüssel</string>
+    <string name="plugin_state_ready">Wettervorhersagen von Open-Meteo.com</string>
+    <string name="condition_clear">Klarer Himmel</string>
+    <string name="condition_mainly_clear">Überwiegend klar</string>
+    <string name="condition_partly_cloudy">Teilweise bewölkt</string>
+    <string name="condition_overcast">Bedeckt</string>
+    <string name="condition_fog">Nebel</string>
+    <string name="condition_rime_fog">Nebel mit Reifbildung</string>
+    <string name="condition_light_drizzle">Leichter Nieselregen</string>
+    <string name="condition_drizzle">Nieselregen</string>
+    <string name="condition_dense_drizzle">Starker Nieselregen</string>
+    <string name="condition_freezing_drizzle">Gefrierender Nieselregen</string>
+    <string name="condition_light_rain">Leichter Regen</string>
+    <string name="condition_rain">Regen</string>
+    <string name="condition_heavy_rain">Starker Regen</string>
+    <string name="condition_freezing_rain">Gefrierender Regen</string>
+    <string name="condition_light_snow">Leichter Schneefall</string>
+    <string name="condition_snow">Schneefall</string>
+    <string name="condition_heavy_snow">Starker Schneefall</string>
+    <string name="condition_snow_grains">Schneegriesel</string>
+    <string name="condition_light_showers">Leichte Regenschauer</string>
+    <string name="condition_showers">Regenschauer</string>
+    <string name="condition_heavy_showers">Starke Regenschauer</string>
+    <string name="condition_snow_showers">Schneeschauer</string>
+    <string name="condition_heavy_snow_showers">Starke Schneeschauer</string>
+    <string name="condition_thunderstorm">Gewitter</string>
+    <string name="condition_thunderstorm_hail">Gewitter mit Hagel</string>
+    <string name="condition_unknown">Unbekannt</string>
+</resources>

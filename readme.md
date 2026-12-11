@@ -108,6 +108,8 @@ them, then turn them on in Settings > Plugins.
 - **Calendar feeds**: events from calendar subscriptions (.ics or webcal links), e.g. holidays,
   sports schedules or school calendars, in the search and the calendar widget. Add the feeds in
   the plugin's settings
+- **Markdown Notes** searches filenames, titles, headings and tags in a local folder. Choose a folder
+  in the plugin settings, enable file search, then open a result in a Markdown viewer or editor.
 
 ### Fixes and performance
 
