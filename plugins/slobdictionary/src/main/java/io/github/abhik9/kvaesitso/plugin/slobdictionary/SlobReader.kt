@@ -1,0 +1,191 @@
+package io.github.abhik9.kvaesitso.plugin.slobdictionary
+
+import android.icu.text.Collator
+import android.icu.text.RuleBasedCollator
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
+import org.jsoup.Jsoup
+import org.tukaani.xz.LZMA2InputStream
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.charset.Charset
+import java.util.Locale
+import java.util.UUID
+import java.util.zip.InflaterInputStream
+
+/** Random access to the two SLOB offset tables. Each reader belongs to one open file/query. */
+internal class SlobReader(private val file: RandomAccessFile) {
+    private val size = file.length()
+    val uuid: UUID
+    val label: String
+    private val encoding: Charset
+    private val compression: String
+    private val types: List<String>
+    private val refs: Table
+    private val bins: Table
+    private var cachedBin = -1
+    private var cachedBytes = byteArrayOf()
+
+    init {
+        file.seek(0)
+        checkFormat(file.readLong() == 0x212d31534c4f421fL, "Invalid SLOB signature")
+        uuid = UUID(file.readLong(), file.readLong())
+        encoding = Charset.forName(text(file.readUnsignedByte(), Charsets.UTF_8))
+        compression = tinyText()
+        checkFormat(compression in setOf("", "zlib", "bz2", "lzma2"), "Unsupported SLOB compression")
+        val tags = buildMap {
+            repeat(file.readUnsignedByte()) { put(tinyText(), tinyText()) }
+        }
+        label = tags["label"].orEmpty()
+        types = List(file.readUnsignedByte()) { text(file.readUnsignedShort(), encoding) }
+        file.readInt() // Number of distinct blobs (aliases can share a blob).
+        val store = file.readLong()
+        checkFormat(file.readLong() == size, "Incomplete SLOB file")
+        refs = table(file.filePointer, store)
+        bins = table(store, size)
+    }
+
+    data class Entry(val index: Int, val title: String, val body: String)
+    private data class Table(val count: Int, val offsets: Long, val data: Long, val end: Long)
+    private data class Ref(val title: String, val bin: Int, val item: Int, val fragment: String)
+
+    private fun table(start: Long, end: Long): Table {
+        checkFormat(end <= size && start >= 0 && start <= end - 4, "Invalid table")
+        file.seek(start)
+        val count = file.readInt()
+        val offsets = file.filePointer
+        checkFormat(count >= 0 && count <= (end - offsets) / 8, "Invalid table size")
+        return Table(count, offsets, offsets + 8L * count, end)
+    }
+
+    private fun seek(table: Table, index: Int) {
+        checkFormat(index in 0 until table.count, "Invalid table index")
+        file.seek(table.offsets + 8L * index)
+        val relative = file.readLong()
+        checkFormat(relative >= 0 && relative < table.end - table.data, "Invalid item offset")
+        file.seek(table.data + relative)
+    }
+
+    private fun tinyText() = text(file.readUnsignedByte(), encoding)
+
+    private fun text(length: Int, charset: Charset): String {
+        val bytes = ByteArray(length)
+        file.readFully(bytes)
+        // Editable SLOB tags pad their fixed-size field with NUL bytes.
+        return String(bytes, charset).trimEnd('\u0000')
+    }
+
+    private fun reference(index: Int): Ref {
+        seek(refs, index)
+        val ref = Ref(text(file.readUnsignedShort(), encoding), file.readInt(), file.readUnsignedShort(), tinyText())
+        checkFormat(file.filePointer <= refs.end, "Invalid reference")
+        return ref
+    }
+
+    fun search(query: String, checkCancelled: () -> Unit): List<Entry> {
+        val collator = Collator.getInstance(Locale.ROOT) as RuleBasedCollator
+        collator.strength = Collator.PRIMARY
+        collator.isAlternateHandlingShifted = true
+        val key = collator.getCollationKey(query.trim()).toByteArray().dropLast(1).toByteArray()
+        if (key.isEmpty()) return emptyList()
+
+        // Reference keys are in ICU root collation order. Compare primary-weight prefixes
+        // so case and accents match, including characters that expand to multiple weights.
+        fun compare(title: String): Int {
+            val bytes = collator.getCollationKey(title).toByteArray()
+            for (i in key.indices) {
+                val cmp = (bytes.getOrElse(i) { 0 }.toInt() and 255) - (key[i].toInt() and 255)
+                if (cmp != 0) return cmp
+            }
+            return 0
+        }
+        var low = 0
+        var high = refs.count
+        while (low < high) {
+            checkCancelled()
+            val mid = low + (high - low) / 2
+            if (compare(reference(mid).title) < 0) low = mid + 1 else high = mid
+        }
+        val results = mutableListOf<Entry>()
+        for (index in low until refs.count) {
+            checkCancelled()
+            val ref = reference(index)
+            if (compare(ref.title) != 0) break
+            entry(index, ref)?.let { results.add(it.copy(body = it.body.take(360))) }
+            if (results.size == 12) break
+        }
+        return results
+    }
+
+    fun get(index: Int): Entry? = if (index in 0 until refs.count) entry(index, reference(index)) else null
+
+    private fun entry(index: Int, ref: Ref): Entry? {
+        seek(bins, ref.bin)
+        val count = file.readInt()
+        checkFormat(count in 1..65536 && ref.item < count, "Invalid bin")
+        val typeStart = file.filePointer
+        file.seek(typeStart + ref.item)
+        val type = types.getOrNull(file.readUnsignedByte()) ?: throw IOException("Invalid content type")
+        val mime = type.substringBefore(';').trim().lowercase(Locale.ROOT)
+        if (mime !in TextTypes) return null
+        if (cachedBin != ref.bin) {
+            file.seek(typeStart + count)
+            cachedBytes = readBin()
+            cachedBin = ref.bin
+        }
+        val data = ByteBuffer.wrap(cachedBytes)
+        checkFormat(count * 4 <= data.limit(), "Invalid blob table")
+        val relative = data.getInt(ref.item * 4)
+        checkFormat(relative >= 0 && relative <= data.limit() - count * 4 - 4, "Invalid blob offset")
+        val offset = count * 4 + relative
+        val length = data.getInt(offset)
+        checkFormat(length >= 0 && length <= data.limit() - offset - 4, "Invalid blob length")
+        if (length > MaxArticleBytes) return null
+        val charset = CharsetParam.find(type)?.groupValues?.get(1)?.let(Charset::forName) ?: Charsets.UTF_8
+        val content = String(cachedBytes, offset + 4, length, charset)
+        val body = if (mime == "text/plain") content else {
+            val doc = Jsoup.parse(content)
+            val section = ref.fragment.takeIf { it.isNotBlank() }?.let(doc::getElementById)
+            (section ?: doc.body()).text()
+        }
+        return Entry(index, ref.title, body)
+    }
+
+    private fun readBin(): ByteArray {
+        val length = file.readInt()
+        checkFormat(length in 0..MaxBinBytes && length <= size - file.filePointer, "Invalid compressed bin size")
+        val bytes = ByteArray(length)
+        file.readFully(bytes)
+        if (compression.isEmpty()) return bytes
+        val input = bytes.inputStream()
+        val decoder = when (compression) {
+            "zlib" -> InflaterInputStream(input)
+            "bz2" -> BZip2CompressorInputStream(input)
+            "lzma2" -> LZMA2InputStream(input, 8 * 1024 * 1024)
+            else -> throw IOException("Unsupported compression")
+        }
+        return decoder.use {
+            val output = ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (true) {
+                val n = it.read(buffer)
+                if (n < 0) break
+                checkFormat(n > 0 && n <= MaxBinBytes - output.size(), "Invalid decompressed bin size")
+                output.write(buffer, 0, n)
+            }
+            output.toByteArray()
+        }
+    }
+
+    private fun checkFormat(valid: Boolean, message: String) {
+        if (!valid) throw IOException(message)
+    }
+
+    companion object {
+        private const val MaxBinBytes = 16 * 1024 * 1024
+        private const val MaxArticleBytes = 2 * 1024 * 1024
+        private val TextTypes = setOf("text/plain", "text/html", "application/xhtml+xml")
+        private val CharsetParam = Regex("""charset\s*=\s*["']?([^;"'\s]+)""", RegexOption.IGNORE_CASE)
+    }
+}

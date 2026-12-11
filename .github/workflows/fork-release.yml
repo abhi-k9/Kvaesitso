@@ -123,7 +123,7 @@ jobs:
           fi
           export VERSION_CODE_OVERRIDE
           echo "VERSION_CODE_OVERRIDE=$VERSION_CODE_OVERRIDE" >> "$GITHUB_ENV"
-          ./gradlew assembleDefaultRelease :plugins:openmeteo:assembleRelease :plugins:calendarfeeds:assembleRelease :plugins:markdownnotes:assembleRelease
+          ./gradlew assembleDefaultRelease :plugins:openmeteo:assembleRelease :plugins:calendarfeeds:assembleRelease :plugins:markdownnotes:assembleRelease :plugins:slobdictionary:assembleRelease
 
       - name: Run lint
         if: ${{ inputs.lint && !cancelled() }}
@@ -178,7 +178,10 @@ jobs:
           sign plugins/calendarfeeds/build/outputs/apk/release/calendarfeeds-release.apk "$CALENDAR_FEEDS_APK"
           MARKDOWN_APK="kvaesitso-plugin-markdown-notes-$TAG.apk"
           sign plugins/markdownnotes/build/outputs/apk/release/markdownnotes-release.apk "$MARKDOWN_APK"
+          DICTIONARY_APK="kvaesitso-plugin-offline-dictionary-$TAG.apk"
+          sign plugins/slobdictionary/build/outputs/apk/release/slobdictionary-release.apk "$DICTIONARY_APK"
           {
+            echo "DICTIONARY_APK=$DICTIONARY_APK"
             echo "MARKDOWN_APK=$MARKDOWN_APK"
             echo "APK=$APK"
             echo "OPEN_METEO_APK=$OPEN_METEO_APK"
@@ -198,6 +201,7 @@ jobs:
             ${{ env.OPEN_METEO_APK }}
             ${{ env.CALENDAR_FEEDS_APK }}
             ${{ env.MARKDOWN_APK }}
+            ${{ env.DICTIONARY_APK }}
 
       - name: Create release
         if: ${{ !inputs.build_only }}
@@ -220,5 +224,5 @@ jobs:
           if [ "$PRERELEASE" = "true" ]; then
             args+=(--prerelease)
           fi
-          gh release create "$TAG" "$APK" "$OPEN_METEO_APK" "$CALENDAR_FEEDS_APK" "$MARKDOWN_APK" \
+          gh release create "$TAG" "$APK" "$OPEN_METEO_APK" "$CALENDAR_FEEDS_APK" "$MARKDOWN_APK" "$DICTIONARY_APK" \
             --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md "${args[@]}"

@@ -16,6 +16,16 @@ class WikipediaSearchSettings internal constructor(
         }
     }
 
+    val enabledPlugins
+        get() = dataStore.data.map { it.articleSearchProviders }.distinctUntilChanged()
+
+    fun setPluginEnabled(authority: String, enabled: Boolean) {
+        dataStore.update {
+            it.copy(articleSearchProviders = if (enabled) it.articleSearchProviders + authority
+                else it.articleSearchProviders - authority)
+        }
+    }
+
     val customUrl
         get() = dataStore.data.map { it.wikipediaCustomUrl }.distinctUntilChanged()
 

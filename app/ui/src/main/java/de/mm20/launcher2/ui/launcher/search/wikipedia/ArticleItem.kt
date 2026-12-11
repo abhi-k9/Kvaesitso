@@ -90,7 +90,7 @@ fun ArticleItem(
                                         rememberSharedContentState("subtitle"),
                                         this@AnimatedContent,
                                     ),
-                                text = stringResource(id = R.string.wikipedia_source),
+                                text = article.sourceName,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.secondary
                             )
@@ -181,7 +181,7 @@ fun ArticleItem(
                                     rememberSharedContentState("subtitle"),
                                     this@AnimatedContent,
                                 ),
-                            text = stringResource(id = R.string.wikipedia_source),
+                            text = article.sourceName,
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.secondary
                         )

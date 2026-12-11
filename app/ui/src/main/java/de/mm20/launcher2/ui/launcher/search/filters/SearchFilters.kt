@@ -159,7 +159,7 @@ fun SearchFilters(
                         modifier = Modifier.size(FilterChipDefaults.IconSize)
                     )
                 },
-                label = { Text(stringResource(R.string.preference_search_wikipedia)) }
+                label = { Text(stringResource(R.string.plugin_type_articles)) }
             )
             FilterChip(
                 modifier = Modifier.padding(end = 16.dp),

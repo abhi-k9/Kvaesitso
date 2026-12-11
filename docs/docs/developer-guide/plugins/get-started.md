@@ -62,5 +62,6 @@ Your next steps depend on the type of plugin that you want to develop:
   plugin: [Places Search Provider](/docs/developer-guide/plugins/plugin-types/places-search.html)
 - Contact search
   plugin: [Contact Search Provider](/docs/developer-guide/plugins/plugin-types/contact-search.html)
+- [Article search provider](./plugin-types/article-search.md) for offline dictionaries and other reference material.
 - Calendar provider
   plugin: [Calendar Provider](/docs/developer-guide/plugins/plugin-types/calendar.html)
