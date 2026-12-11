@@ -103,6 +103,8 @@ fun PluginSettingsScreen(pluginId: String) {
         minActiveState = Lifecycle.State.RESUMED
     )
 
+    // The plugin APK grants access in its own activity. Enable the package only
+    // after that activity reports success.
     val requestPermissionStarter =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == Activity.RESULT_OK) {

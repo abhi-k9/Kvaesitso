@@ -77,6 +77,8 @@ fun AppItem(
     showDetails: Boolean,
     onBack: () -> Unit
 ) {
+    // Tie the details, badge and icon to the app key so reordering search results
+    // does not transfer one row’s state to another app.
     val viewModel: SearchableItemVM = listItemViewModel(key = "search-${app.key}")
     val iconSize = LocalGridSettings.current.iconSize.dp.toPixels()
 

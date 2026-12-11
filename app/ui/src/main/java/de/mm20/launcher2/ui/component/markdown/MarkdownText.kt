@@ -325,6 +325,8 @@ fun CheckboxNode(node: ASTNode, text: String, onTextChange: (String) -> Unit = {
     Checkbox(
         checked = checked, onCheckedChange = {
             val newCheckbox = if (it) "[x] " else "[ ] "
+            // Patch the source span for this checkbox. Re-rendering the entire list as text
+            // would lose the user’s original Markdown formatting.
             val newText = text.replaceRange(node.startOffset, node.endOffset, newCheckbox)
             onTextChange(newText)
         }, modifier = Modifier

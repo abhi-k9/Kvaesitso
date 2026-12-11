@@ -83,6 +83,8 @@ fun DragResizeHandle(
                 .align(alignment)
                 .border(1.dp, color = MaterialTheme.colorScheme.primary, MaterialTheme.shapes.medium)
         ) {
+            // A centered widget grows on both sides, so its size changes by twice the handle
+            // movement. Dp.Unspecified switches the dimension back to automatic sizing.
             if (resizeAxis == ResizeAxis.Both || resizeAxis == ResizeAxis.Horizontal) {
                 val horizontalDragState = rememberDraggableState {
                     val currentWidth = if (width.isUnspecified) measuredWidth else width

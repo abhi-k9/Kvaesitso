@@ -101,6 +101,8 @@ internal object PowerMenuComponent : ScaffoldComponent(), KoinComponent {
                 .fillMaxSize()
                 .zIndex(99f)
                 .pointerInput(Unit) {},
+            // The animation is anchored to the physical power button. Rotating the display
+            // changes which edge contains it and which axis carries the offset.
             contentAlignment = when (rotation) {
                 Surface.ROTATION_0 -> AbsoluteAlignment.TopRight
                 Surface.ROTATION_90 -> AbsoluteAlignment.TopLeft

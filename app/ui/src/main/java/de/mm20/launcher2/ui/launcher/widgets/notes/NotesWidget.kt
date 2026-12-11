@@ -84,6 +84,8 @@ fun NotesWidget(
 
     var focused by remember { mutableStateOf(false) }
 
+    // Two notes on the same page can link different files. Each saved widget ID owns
+    // its editor and conflict-resolution state across recompositions.
     val viewModel: NotesWidgetVM =
         viewModel(key = "notes-widget-${widget.id}", factory = NotesWidgetVM.Factory)
 

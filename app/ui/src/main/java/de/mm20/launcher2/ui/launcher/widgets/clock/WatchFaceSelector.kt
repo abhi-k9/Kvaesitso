@@ -135,6 +135,8 @@ fun WatchFaceSelector(
 
                 LaunchedEffect(pagerState.currentPage) {
                     val newStyle = styles[pagerState.currentPage]
+                    // Each page represents a style family. Keep the saved configuration when the
+                    // initial scroll lands on the family that is already selected.
                     if (newStyle.javaClass == selected?.javaClass) return@LaunchedEffect
                     onSelect(newStyle)
                 }
