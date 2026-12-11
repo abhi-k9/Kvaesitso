@@ -52,7 +52,7 @@ abstract class FileProvider(
             path = get(FileColumns.Path),
             uri = get(FileColumns.ContentUri)?.let { Uri.parse(it) } ?: return null,
             thumbnailUri = get(FileColumns.ThumbnailUri)?.let { Uri.parse(it) },
-            isDirectory = get(FileColumns.IsDirectory) == false,
+            isDirectory = get(FileColumns.IsDirectory) == true,
             owner = get(FileColumns.Owner),
             metadata = FileMetadata(
                 title = get(FileColumns.MetaTitle),

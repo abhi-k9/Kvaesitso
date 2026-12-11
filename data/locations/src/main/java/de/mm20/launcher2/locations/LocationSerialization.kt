@@ -11,7 +11,6 @@ import de.mm20.launcher2.search.SavableSearchable
 import de.mm20.launcher2.search.SearchableDeserializer
 import de.mm20.launcher2.search.SearchableSerializer
 import de.mm20.launcher2.search.UpdateResult
-import de.mm20.launcher2.search.asUpdateResult
 import de.mm20.launcher2.search.location.Address
 import de.mm20.launcher2.search.location.Attribution
 import de.mm20.launcher2.search.location.Departure
@@ -195,7 +194,7 @@ internal class PluginLocationDeserializer(
                     storageStrategy = strategy,
                     updatedSelf = {
                         if (it !is PluginLocation) UpdateResult.TemporarilyUnavailable()
-                        else PluginLocationProvider(context, authority).refresh(it, timestamp).asUpdateResult()
+                        else PluginLocationProvider(context, authority).refresh(it, timestamp)
                     }
                 )
             }

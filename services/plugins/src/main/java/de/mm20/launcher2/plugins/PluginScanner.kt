@@ -1,3 +1,5 @@
+package de.mm20.launcher2.plugins
+
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -5,35 +7,46 @@ import android.net.Uri
 import android.util.Log
 import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.plugin.Plugin
+import de.mm20.launcher2.plugin.contracts.PluginContract
 import de.mm20.launcher2.plugin.PluginType
+
+internal data class PluginScan(
+    val plugins: List<Plugin>,
+    val unavailableOwners: Map<String, String>,
+)
 
 /**
  * Discovers content providers advertising the launcher plugin action. Each authority reports
- * its own type. Newly discovered entries start disabled until the user enables the plugin.
+ * its own type. Record unresponsive authorities so a rescan can retain their existing settings.
  */
-class PluginScanner(
+internal class PluginScanner(
     private val context: Context,
 ) {
-    suspend fun findPlugins(): List<Plugin> {
+    fun findPlugins(): PluginScan {
         val contentResolvers = context.packageManager.queryIntentContentProviders(
             Intent("de.mm20.launcher2.action.PLUGIN"),
             PackageManager.GET_META_DATA,
         )
         val plugins = mutableListOf<Plugin>()
 
+        val unavailableOwners = mutableMapOf<String, String>()
         for (cr in contentResolvers) {
+            val providerInfo = cr.providerInfo ?: continue
+            val authority = providerInfo.authority ?: continue
             try {
-                val providerInfo = cr.providerInfo ?: continue
-                val authority = providerInfo.authority ?: continue
                 val bundle = context.contentResolver.call(
                     Uri.Builder()
                         .scheme("content")
                         .authority(authority)
                         .build(),
-                    "getType",
+                    PluginContract.Methods.GetType,
                     null,
                     null,
-                ) ?: continue
+                )
+                if (bundle == null) {
+                    unavailableOwners[authority] = providerInfo.packageName
+                    continue
+                }
                 val type = bundle.getString("type")
                     ?.let {
                         try {
@@ -55,15 +68,12 @@ class PluginScanner(
                         enabled = false,
                     )
                 )
-            } catch (e: SecurityException) {
-                CrashReporter.logException(e)
-                continue
             } catch (e: Exception) {
                 CrashReporter.logException(e)
-                continue
+                unavailableOwners[authority] = providerInfo.packageName
             }
         }
 
-        return plugins
+        return PluginScan(plugins, unavailableOwners)
     }
 }
