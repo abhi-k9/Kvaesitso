@@ -30,7 +30,9 @@ internal class ArticleRepository(
                     emit(searchPlugin(authority, query, allowNetwork))
                 }
             }
-            val wiki = wikipedia.search(query, allowNetwork).onStart { emit(emptyList()) }
+            val wiki = if (allowNetwork) {
+                wikipedia.search(query, true).onStart { emit(emptyList()) }
+            } else flowOf(emptyList())
             combine(searches + wiki) { groups -> groups.flatMap { it } }
         }
     }

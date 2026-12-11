@@ -9,6 +9,7 @@ import de.mm20.launcher2.plugin.PluginRepository
 import de.mm20.launcher2.plugin.PluginType
 import de.mm20.launcher2.search.Article
 import de.mm20.launcher2.search.SearchableRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.last
@@ -43,7 +44,7 @@ class ArticleRepositoryTest {
         override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
     }
 
-    private val context = RuntimeEnvironment.getApplication<android.app.Application>()
+    private val context = RuntimeEnvironment.getApplication()
     private val plugin = Plugin(true, "Dictionary", packageName = "test", className = "LocalProvider",
         type = PluginType.ArticleSearch, authority = "article.test")
 
@@ -52,10 +53,11 @@ class ArticleRepositoryTest {
         val installed = MutableStateFlow(listOf(plugin))
         val selected = MutableStateFlow(setOf(plugin.authority))
         val wiki = object : SearchableRepository<Article> {
-            override fun search(query: String, allowNetwork: Boolean) = flowOf(
-                if (!allowNetwork) emptyList() else listOf(Wikipedia("Online", 1, "", null,
-                    "https://example.test", "Wikipedia", "https://example.test"))
-            )
+            override fun search(query: String, allowNetwork: Boolean): Flow<List<Article>> {
+                check(allowNetwork) { "Offline queries must never reach the network source" }
+                return flowOf(listOf(Wikipedia("Online", 1, "", null,
+                    "https://example.test", "Wikipedia", "https://example.test")))
+            }
         }
         fun repository() = ArticleRepository(wiki, flowOf(installed.value), flowOf(selected.value)) { authority, query, network ->
             ArticlePluginApi(context, authority).search(query, network)
