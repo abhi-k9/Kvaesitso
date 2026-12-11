@@ -53,7 +53,9 @@ private fun LauncherSettingsData.weatherSnapshot() = WeatherSettingsData(
 
 class WeatherSettings internal constructor(
     private val launcherDataStore: LauncherDataStore,
-) : Flow<WeatherSettingsData> by launcherDataStore.data.map { it.weatherSnapshot() }.distinctUntilChanged() {
+) : Flow<WeatherSettingsData> by (
+    launcherDataStore.data.map { it.weatherSnapshot() }.distinctUntilChanged()
+) {
 
     val location = launcherDataStore.data.map {
         val providerSettings = it.weatherProviderSettings[it.weatherProvider]
