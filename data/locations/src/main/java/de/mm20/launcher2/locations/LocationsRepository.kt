@@ -26,6 +26,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlin.time.Duration.Companion.seconds
 
+/**
+ * Runs enabled place providers around the device location. A better fix can change both the
+ * search area and the distances returned for the same text.
+ */
 internal class LocationsRepository(
     private val context: Context,
     private val settings: LocationSearchSettings,

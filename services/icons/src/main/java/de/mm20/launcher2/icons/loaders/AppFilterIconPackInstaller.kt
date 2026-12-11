@@ -33,6 +33,8 @@ class AppFilterIconPackInstaller(
             try {
                 val dynamicClocks = getDynamicClockIcons(iconPack.packageName)
 
+                // appfilter maps launcher components to icons. drawable also lists icons that a
+                // user can pick manually, even when the pack maps them to no installed app.
                 parseAppfilterXml(iconPack, dynamicClocks)
                 parseDrawableXml(iconPack, dynamicClocks)
 

@@ -85,6 +85,11 @@ import de.mm20.launcher2.ui.theme.wallpaperColorsAsState
 import kotlinx.coroutines.flow.MutableSharedFlow
 
 
+/**
+ * Builds the scaffold for one launcher window. The assistant starts on search and dismisses
+ * back to its caller. The home activity maps the configured gestures to pages. Keep transient
+ * gesture and scroll state scoped to this window on devices with multiple displays.
+ */
 abstract class SharedLauncherActivity(
     private val mode: LauncherActivityMode
 ) : BaseActivity() {

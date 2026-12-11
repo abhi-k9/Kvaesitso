@@ -17,6 +17,10 @@ fun Drawable.toBitmapOrNull(
     return toBitmap(width, height, config)
 }
 
+/**
+ * Applies a filter for one draw and then restores the drawable’s previous filter. The same
+ * drawable can be reused for another icon layer.
+ */
 fun Drawable.drawWithColorFilter(canvas: Canvas, colorFilter: ColorFilter?) {
     val cf = this.colorFilter
     this.colorFilter = colorFilter

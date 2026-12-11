@@ -189,6 +189,8 @@ fun ReorderFavoritesGrid(viewModel: EditFavoritesSheetVM, paddingValues: Padding
                 && items[hoveredItem.index] is FavoritesSheetGridItem.Tags
                 && hoveredItem.offset.y + tagsTitleSize < position.y
             ) {
+                // The tag row scrolls horizontally inside the vertical grid. Translate the dragged
+                // center into its viewport coordinates, including RTL, before hit-testing a chip.
                 val scroll = tagsListState.layoutInfo.viewportStartOffset
                 val relCenter =
                     if (isRtl) draggedCenter.copy(x = tagsListState.layoutInfo.viewportSize.width - draggedCenter.x)

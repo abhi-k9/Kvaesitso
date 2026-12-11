@@ -1,6 +1,8 @@
 # Contributing
 
-See https://kvaesitso.mm20.de/docs/contributor-guide/ to get started.
+Start with the [fork build and test guide](docs/docs/developer-guide/setup.md).
+To find the code behind a launcher action, follow the [module walkthrough](docs/docs/developer-guide/project-structure/modules.md).
+The [upstream contributor guide](https://kvaesitso.mm20.de/docs/contributor-guide/) also covers translations and contributions to the original project.
 
 By submitting a contribution to this project, you agree that:
 

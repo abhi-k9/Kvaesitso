@@ -21,6 +21,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
+/**
+ * Lists built-in widgets alongside Android widget providers available to launcher profiles.
+ * Built-in configuration and page order are saved through WidgetRepository.
+ */
 class WidgetsService(
     private val context: Context,
     private val widgetRepository: WidgetRepository,

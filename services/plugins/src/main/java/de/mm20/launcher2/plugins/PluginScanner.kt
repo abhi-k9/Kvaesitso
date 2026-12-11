@@ -7,6 +7,10 @@ import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.plugin.Plugin
 import de.mm20.launcher2.plugin.PluginType
 
+/**
+ * Discovers content providers advertising the launcher plugin action. Each authority reports
+ * its own type. Newly discovered entries start disabled until the user enables the plugin.
+ */
 class PluginScanner(
     private val context: Context,
 ) {

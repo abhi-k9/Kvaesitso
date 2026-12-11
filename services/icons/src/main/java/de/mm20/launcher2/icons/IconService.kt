@@ -60,6 +60,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/**
+ * Resolves a saved item through the selected icon providers, then applies the configured
+ * transformations. Package updates and system color changes can invalidate a displayed icon
+ * even when the item keeps its key.
+ */
 class IconService(
     val context: Context,
     private val iconPackManager: IconPackManager,

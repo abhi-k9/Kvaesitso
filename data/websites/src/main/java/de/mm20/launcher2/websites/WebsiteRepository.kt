@@ -30,6 +30,10 @@ import java.net.URISyntaxException
 import java.net.URL
 
 
+/**
+ * Looks up page metadata for address-shaped queries when network search is enabled. The
+ * address check keeps ordinary launcher queries from triggering a website request.
+ */
 internal class WebsiteRepository(
     val context: Context,
     val settings: WebsiteSearchSettings,

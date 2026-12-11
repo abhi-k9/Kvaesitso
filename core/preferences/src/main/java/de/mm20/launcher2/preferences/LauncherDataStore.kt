@@ -9,6 +9,10 @@ import de.mm20.launcher2.preferences.migrations.Migration5
 import de.mm20.launcher2.preferences.migrations.Migration6
 import de.mm20.launcher2.settings.BaseSettings
 
+/**
+ * All feature-specific settings views share this JSON DataStore. Register format migrations
+ * here. The same serializer also reads settings restored from a launcher backup.
+ */
 internal class LauncherDataStore(
     private val context: Context,
 ): BaseSettings<LauncherSettingsData>(

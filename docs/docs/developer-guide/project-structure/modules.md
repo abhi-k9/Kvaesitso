@@ -23,6 +23,40 @@ sidebar_position: 3
   its component within one window. A launcher on a second display gets its own
   scroll and edit state. The widget repository uses the target's stable ID to
   share the saved widget configuration across both windows.
+- **Refreshing weather.** `WeatherRepositoryImpl` enqueues periodic work and
+  requests immediate work when settings or permissions change. `WeatherUpdateWorker`
+  checks the saved timestamp, resolves a provider through `:data:weather`, then
+  replaces the forecast rows in Room. Widgets observe those rows. For an automatic
+  location, follow `DevicePoseProvider` in `:core:devicepose`. It compares fixes
+  from the available providers, and the worker bounds how long it waits for an
+  improvement. `WeatherSettingsTest` covers settings changes during a fetch.
+- **Restoring a pin.** The Room row stores a stable key, a domain and the
+  serialized item. `SavableSearchableRepositoryImpl` uses the domain to find
+  the Koin deserializer. In `:data:applications`, for example, the deserializer
+  resolves the component within its Android user profile. Report temporary loss
+  of access as an exception. Returning null tells the repository it can remove
+  the row. `BackupManager` uses named `Backupable` bindings to collect the
+  repositories and settings stores that participate in a launcher backup.
+- **Finding a plugin.** `PluginScanner` in `:services:plugins` discovers Android
+  content providers and asks each one for its type. `:data:plugins` stores the
+  authority and enabled state. The launcher and the separately installed APK
+  exchange data using the contracts in `:core:shared`. `CalendarFeedsProvider`
+  in `:plugins:calendarfeeds` is a working example.
+
+## Where to register a change
+
+`settings.gradle.kts` lists the Gradle modules. `LauncherApplication.onCreate`
+loads their Koin definitions into the launcher process. To follow a dependency
+injected by interface, open the owning module’s `Module.kt`. For a searchable
+item, compare the two bindings in `:data:applications`. The result type selects
+the live search repository, and the stored domain selects the deserializer when
+the launcher reopens a saved item.
+
+A new preference usually starts in `LauncherSettingsData` in `:core:preferences`.
+Its default is what an older settings file sees when the field is absent.
+The feature’s settings class exposes the value to callers. For a change to
+persisted Room rows, start with the entity, its DAO, and the migration list in
+`AppDatabase`. The two stores have independent formats and migrations.
 
 ## Gradle modules
 

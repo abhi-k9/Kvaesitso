@@ -19,6 +19,10 @@ import de.mm20.launcher2.crashreporter.CrashReporter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+/**
+ * Connects one activity window to an external feed overlay. The connection forwards activity
+ * lifecycle and swipe progress to the provider and receives content availability over Binder.
+ */
 interface FeedConnection {
     val available: StateFlow<Boolean>
     val ready: StateFlow<Boolean>

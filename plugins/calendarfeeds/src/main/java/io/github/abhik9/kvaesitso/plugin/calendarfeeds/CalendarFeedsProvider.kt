@@ -14,6 +14,10 @@ import de.mm20.launcher2.search.calendar.CalendarListType
 import de.mm20.launcher2.search.calendar.CalendarQuery
 import java.time.ZoneId
 
+/**
+ * Maps each subscribed feed to a launcher calendar. Search expands recurring events only for
+ * the requested window and combines occurrences across feeds before applying the result limit.
+ */
 class CalendarFeedsProvider : CalendarProvider(
     QueryPluginConfig(storageStrategy = StorageStrategy.StoreCopy)
 ) {

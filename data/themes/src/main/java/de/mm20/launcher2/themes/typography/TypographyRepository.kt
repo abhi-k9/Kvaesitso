@@ -30,6 +30,8 @@ class TypographyRepository(
     }
 
     fun get(id: UUID): Flow<Typography?> {
+        // Built-in choices have stable IDs but no Room row. Resolve those first so a backed-up
+        // selection works on a fresh installation.
         if (id == DefaultThemeId) return flowOf(default)
         if (id == RoundedTypographyId) return flowOf(defaultRound)
         if (id == SystemFontId) return flowOf(systemFont)

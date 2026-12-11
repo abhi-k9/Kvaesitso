@@ -26,6 +26,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 
+/**
+ * Combines the badges that apply to one result. Provider settings and notification state can
+ * change while the result itself stays on screen.
+ */
 interface BadgeService {
     fun getBadge(searchable: Searchable): Flow<Badge?>
 }

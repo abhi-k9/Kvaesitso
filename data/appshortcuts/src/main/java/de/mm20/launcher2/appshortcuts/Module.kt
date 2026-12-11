@@ -8,6 +8,10 @@ import org.koin.android.ext.koin.androidContext
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
+/**
+ * Current LauncherApps shortcuts and legacy intent shortcuts have distinct stored domains.
+ * Keep both decoders registered so pins restored from older backups can still open.
+ */
 val appShortcutsModule = module {
     single<AppShortcutRepository> {
         AppShortcutRepositoryImpl(androidContext(), get(), get(), get(), get(), get<SearchUiSettings>().keyboardLayout)

@@ -11,6 +11,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+/**
+ * Persists the plugin inventory discovered by PluginScanner. Launcher features query enabled
+ * providers by type and use their content authority to contact the installed APK.
+ */
 internal class PluginRepositoryImpl(
     private val dao: PluginDao,
 ) : PluginRepository {

@@ -31,6 +31,10 @@ class CurrencyRepository(
         }
     }
 
+    /**
+     * Several currencies share a symbol. Prefer the device locale’s currency when it uses that
+     * symbol, then fall back to the default for the symbol.
+     */
     private val currencySymbolAliases = buildMap {
         val ownCurrency = getOwnCurrency()
 

@@ -21,6 +21,10 @@ import kotlinx.serialization.SerializationException
 import java.io.File
 import java.io.IOException
 
+/**
+ * Stores the four independently selectable parts of a theme. Backups include imported font
+ * files along with the typography definitions that refer to them.
+ */
 class ThemeRepository(
     private val context: Context,
     private val database: AppDatabase,

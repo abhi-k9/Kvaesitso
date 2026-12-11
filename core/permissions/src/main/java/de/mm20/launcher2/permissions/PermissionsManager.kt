@@ -23,6 +23,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.core.net.toUri
 
+/**
+ * Exposes access by launcher feature. Some groups depend on an Android role, a connected
+ * service, or a setting changed outside the activity. Callers can observe hasPermission to
+ * react when access changes.
+ */
 interface PermissionsManager {
     fun requestPermission(context: AppCompatActivity, permissionGroup: PermissionGroup)
 

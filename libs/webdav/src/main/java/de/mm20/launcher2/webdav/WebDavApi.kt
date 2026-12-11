@@ -18,6 +18,11 @@ import kotlinx.coroutines.withContext
 import org.w3c.dom.Element
 import javax.xml.parsers.DocumentBuilderFactory
 
+/**
+ * Shared file search for the Nextcloud and ownCloud clients. The caller supplies an
+ * authenticated client and its user’s file root. DAV properties supply file identity and
+ * display metadata.
+ */
 object WebDavApi {
     suspend fun search(
         webDavUrl: String,

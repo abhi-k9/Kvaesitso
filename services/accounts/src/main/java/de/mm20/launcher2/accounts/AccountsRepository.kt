@@ -10,6 +10,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/**
+ * Entry point for cloud account settings. Sign-in and credential storage are implemented by
+ * the Nextcloud and ownCloud clients that file search also uses.
+ */
 interface AccountsRepository {
     fun signin(context: Activity, accountType: AccountType)
     fun signout(accountType: AccountType)

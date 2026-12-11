@@ -286,9 +286,8 @@ class WeatherUpdateWorker(
             Log.w("WeatherUpdateWorker", "Weather update failed")
             Result.retry()
         } else {
-            // If the weather settings changed or "Clear weather data" was used while this update ran,
-            // its result is for the old settings. Don't save it: the update requested for the new
-            // settings is waiting for the lock and would otherwise see a fresh lastUpdate and skip.
+            // Settings can change during the network request. Leave the cache alone when the
+            // replacement worker is already waiting to fetch for the new settings.
             val currentSettings = settings.first()
             if (currentSettings.withoutUpdateState() != settingsData.withoutUpdateState() ||
                 currentSettings.lastUpdate != settingsData.lastUpdate

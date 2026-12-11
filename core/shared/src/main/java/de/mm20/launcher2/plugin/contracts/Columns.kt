@@ -7,6 +7,10 @@ import de.mm20.launcher2.plugin.data.RowBuilderScope
 import de.mm20.launcher2.serialization.Json
 import kotlinx.serialization.encodeToString
 
+/**
+ * Defines the cursor columns shared by the launcher and plugin APKs. A column’s name and wire
+ * type must remain readable when the two apps run different SDK versions.
+ */
 abstract class Columns {
     internal val columns = mutableSetOf<String>()
 }
