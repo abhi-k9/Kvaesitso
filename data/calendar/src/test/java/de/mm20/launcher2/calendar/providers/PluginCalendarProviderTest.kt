@@ -64,8 +64,8 @@ class PluginCalendarProviderTest {
     @Test
     fun refreshDistinguishesAnUpdateNoChangeAndRemoval() = runBlocking {
         val saved = host.get("event-1").getOrThrow()!!
-        plugin.response = { events(0) }
-        assertEquals("Event 0", (host.refresh(saved, 0) as UpdateResult.Success).result.label)
+        plugin.response = { events(1, title = "Updated") }
+        assertEquals("Updated", (host.refresh(saved, 0) as UpdateResult.Success).result.label)
 
         plugin.response = { events().apply {
             extras = Bundle().apply { putBoolean(SearchPluginContract.Extras.NotUpdated, true) }
@@ -97,10 +97,10 @@ class PluginCalendarProviderTest {
     }
 
     companion object {
-        private fun events(vararg includeTime: Int): MatrixCursor =
+        private fun events(vararg includeTime: Int, title: String? = null): MatrixCursor =
             MatrixCursor(arrayOf("id", "title", "uri", "end_time", "include_time")).apply {
                 for (flag in includeTime) {
-                    addRow(arrayOf("event-$flag", "Event $flag", "content://calendar/$flag", 100L, flag))
+                    addRow(arrayOf<Any>("event-$flag", title ?: "Event $flag", "content://calendar/$flag", 100L, flag))
                 }
             }
     }
