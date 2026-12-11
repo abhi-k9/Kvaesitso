@@ -1,6 +1,5 @@
 package de.mm20.launcher2.plugins
 
-import PluginScanner
 import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
@@ -25,7 +24,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -87,38 +85,20 @@ internal class PluginServiceImpl(
     }
 
     override fun enablePluginPackage(plugin: PluginPackage) {
-        repository.updateMany(
-            plugin.plugins.map {
-                it.copy(enabled = true)
-            }
-        )
+        scope.launch { repository.setPackageEnabled(plugin.packageName, true) }
     }
 
     override fun disablePluginPackage(plugin: PluginPackage) {
-        repository.updateMany(
-            plugin.plugins.map {
-                it.copy(enabled = false)
-            }
-        )
+        scope.launch { repository.setPackageEnabled(plugin.packageName, false) }
     }
 
     private fun refreshPlugins() {
         Log.d("PluginService", "Refreshing plugins")
         scope.launch {
             mutex.withLock {
-                val enabledPluginPackages =
-                    repository.findMany(enabled = true).first().map { it.packageName }.distinct()
-                val scanner = PluginScanner(context)
-                val plugins = scanner.findPlugins().map {
-                    if (it.packageName in enabledPluginPackages) {
-                        it.copy(enabled = true)
-                    } else {
-                        it
-                    }
-                }
-                repository.deleteMany().join()
-                repository.insertMany(plugins).join()
-                Log.d("PluginService", "${plugins.size} plugins found.")
+                val scan = PluginScanner(context).findPlugins()
+                repository.reconcile(scan.plugins, scan.unavailableOwners)
+                Log.d("PluginService", "${scan.plugins.size} plugins found.")
             }
             Log.d("PluginService", "done.")
         }

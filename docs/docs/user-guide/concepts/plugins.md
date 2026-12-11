@@ -60,16 +60,22 @@ Other providers include the following plugins.
   search [[GitHub]](https://github.com/Kvaesitso/Plugin-OneDrive) [[Download]](https://fdroid.mm20.de/app/de.mm20.launcher2.plugin.onedrive)
 - **OpenWeatherMap plugin**: adds OpenWeatherMap weather
   provider [[GitHub]](https://github.com/Kvaesitso/Plugin-OpenWeatherMap) [[Download]](https://fdroid.mm20.de/app/de.mm20.launcher2.plugin.openweathermap)
-- **Breezy Weather plugin**: forwards weather data from Breezy Weather to
-  Kvaesitso [[GitHub]](https://github.com/Kvaesitso/Plugin-BreezyWeather) [[Download]](https://fdroid.mm20.de/app/de.mm20.launcher2.plugin.breezyweather)
 - **HERE plugin**: weather data, places, and departure times from
   HERE [[GitHub]](https://github.com/Kvaesitso/Plugin-HERE) [[Download]](https://fdroid.mm20.de/app/de.mm20.launcher2.plugin.here)
-- **Foursquare plugin**: weather data, places, and departure times from
+- **Foursquare plugin** searches for places on
   Foursquare [[GitHub]](https://github.com/Kvaesitso/Plugin-Foursquare) [[Download]](https://fdroid.mm20.de/app/de.mm20.launcher2.plugin.foursquare)
-- **Tasks.org plugin**: tasks from the Tasks.org app [[GitHub]](https://github.com/Kvaesitso/Plugin-TasksOrg) [[Download]](https://fdroid.mm20.de/app/de.mm20.launcher2.plugin.tasks)
-- **Public transport plugin**: public transport data from several sources, based on
-  [schildbach/public-transport-enabler](https://github.com/schildbach/public-transport-enabler) [[GitHub]](https://github.com/shtrophic/KvaesitsoPlugin-PublicTransport) [[Download]](https://github.com/shtrophic/KvaesitsoPlugin-PublicTransport/releases)
+- **Public Transport** adds nearby stops and departures to places search. Select a regional
+  provider in the plugin settings and enable location search in the launcher.
+  [GitHub](https://github.com/shtrophic/KvaesitsoPublicTransport) · [Download](https://github.com/shtrophic/KvaesitsoPublicTransport/releases)
 - **Meteo.lt**: weather data from [meteo.lt](https://meteo.lt), for Lithuania [[GitHub]](https://github.com/leekleak/KvaesitsoMeteoLT) [[Download]](https://github.com/leekleak/KvaesitsoMeteoLT/releases)
+
+### Built-in integrations
+
+Kvaesitso integrates with Breezy Weather and Tasks.org directly. Choose Breezy Weather in the
+launcher’s weather settings. For Tasks.org, grant task access and select the task lists you want
+in search or the calendar widget. These integrations supersede the standalone
+[Breezy Weather plugin](https://github.com/Kvaesitso/Plugin-BreezyWeather) and
+[Tasks.org plugin](https://github.com/Kvaesitso/Plugin-TasksOrg).
 
 ## Plugin development
 

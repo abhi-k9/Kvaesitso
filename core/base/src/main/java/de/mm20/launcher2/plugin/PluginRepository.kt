@@ -1,7 +1,5 @@
 package de.mm20.launcher2.plugin
 
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 
 interface PluginRepository {
@@ -12,9 +10,6 @@ interface PluginRepository {
     ): Flow<List<Plugin>>
     fun get(authority: String): Flow<Plugin?>
 
-    fun insertMany(plugins: List<Plugin>): Job
-    fun insert(plugin: Plugin): Job
-    fun update(plugin: Plugin): Job
-    fun updateMany(plugins: List<Plugin>): Job
-    fun deleteMany(): Job
+    suspend fun reconcile(discovered: List<Plugin>, unavailableOwners: Map<String, String>)
+    suspend fun setPackageEnabled(packageName: String, enabled: Boolean)
 }

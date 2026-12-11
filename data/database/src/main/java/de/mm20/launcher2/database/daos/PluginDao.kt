@@ -5,7 +5,7 @@ import androidx.room3.Delete
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
-import androidx.room3.Update
+import androidx.room3.Transaction
 import de.mm20.launcher2.database.entities.PluginEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -27,18 +27,29 @@ interface PluginDao {
     @Query("SELECT * FROM Plugins WHERE authority = :authority")
     fun get(authority: String): Flow<PluginEntity?>
 
+    @Query("SELECT * FROM Plugins")
+    suspend fun getInventory(): List<PluginEntity>
+
+    @Query("UPDATE Plugins SET enabled = :enabled WHERE packageName = :packageName")
+    suspend fun setPackageEnabled(packageName: String, enabled: Boolean)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertMany(plugins: List<PluginEntity>)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(plugin: PluginEntity)
+    @Delete
+    suspend fun delete(plugins: List<PluginEntity>)
 
-    @Update
-    suspend fun update(plugin: PluginEntity)
+    @Transaction
+    suspend fun reconcile(discovered: List<PluginEntity>, unavailableOwners: Map<String, String>) {
+        val previous = getInventory().associateBy { it.authority }
+        val enabledPackages = previous.values.filter { it.enabled }.mapTo(mutableSetOf()) { it.packageName }
+        val authorities = discovered.mapTo(mutableSetOf()) { it.authority }
 
-    @Update
-    suspend fun updateMany(plugins: List<PluginEntity>)
-
-    @Query("DELETE FROM Plugins")
-    suspend fun deleteMany()
+        // A provider that is still installed may temporarily fail to answer getType.
+        delete(previous.values.filter {
+            it.authority !in authorities && unavailableOwners[it.authority] != it.packageName
+        })
+        val updated = discovered.map { it.copy(enabled = it.packageName in enabledPackages) }
+        insertMany(updated.filter { it != previous[it.authority] })
+    }
 }

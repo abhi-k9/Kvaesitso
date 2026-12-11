@@ -15,7 +15,6 @@ import de.mm20.launcher2.plugin.data.set
 import de.mm20.launcher2.plugin.data.withColumns
 import de.mm20.launcher2.search.FileMetaType
 import de.mm20.launcher2.search.UpdateResult
-import de.mm20.launcher2.search.asUpdateResult
 import kotlinx.collections.immutable.toPersistentMap
 
 class PluginFileProvider(
@@ -35,7 +34,6 @@ class PluginFileProvider(
 
         if (config == null) {
             Log.e("MM20", "Plugin ${pluginAuthority} returned null config")
-            cursor.close()
             return null
         }
 
@@ -92,13 +90,12 @@ class PluginFileProvider(
                         timestamp = timestamp,
                         updatedSelf = {
                             if (it !is PluginFile) UpdateResult.TemporarilyUnavailable()
-                            else refresh(it, timestamp).asUpdateResult()
+                            else refresh(it, timestamp)
                         }
                     )
                 )
             }
         }
-        cursor.close()
         return results
     }
 

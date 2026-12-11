@@ -18,7 +18,6 @@ import de.mm20.launcher2.search.SavableSearchable
 import de.mm20.launcher2.search.SearchableDeserializer
 import de.mm20.launcher2.search.SearchableSerializer
 import de.mm20.launcher2.search.UpdateResult
-import de.mm20.launcher2.search.asUpdateResult
 import de.mm20.launcher2.serialization.Json
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
@@ -167,7 +166,7 @@ class PluginCalendarEventDeserializer(
                     timestamp = timestamp,
                     updatedSelf = {
                         if (it !is PluginCalendarEvent) UpdateResult.TemporarilyUnavailable()
-                        else PluginCalendarProvider(context, authority).refresh(it, timestamp).asUpdateResult()
+                        else PluginCalendarProvider(context, authority).refresh(it, timestamp)
                     }
                 )
             }

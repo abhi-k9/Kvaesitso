@@ -14,7 +14,6 @@ import de.mm20.launcher2.plugin.data.set
 import de.mm20.launcher2.plugin.data.withColumns
 import de.mm20.launcher2.search.CalendarEvent
 import de.mm20.launcher2.search.UpdateResult
-import de.mm20.launcher2.search.asUpdateResult
 import de.mm20.launcher2.search.calendar.CalendarQuery
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -35,7 +34,7 @@ class PluginCalendarProvider(
         excludeAllDayEvents: Boolean,
         allowNetwork: Boolean
     ): List<CalendarEvent> {
-        return search(
+        val events = search(
             CalendarQuery(
                 query = query,
                 start = from,
@@ -44,6 +43,7 @@ class PluginCalendarProvider(
             ),
             allowNetwork,
         )
+        return if (excludeAllDayEvents) events.filterNot { it.allDay } else events
     }
 
     override fun Uri.Builder.appendQueryParameters(query: CalendarQuery): Uri.Builder {
@@ -82,7 +82,6 @@ class PluginCalendarProvider(
 
         if (config == null) {
             Log.e("MM20", "Plugin ${pluginAuthority} returned null config")
-            cursor.close()
             return null
         }
 
@@ -106,14 +105,13 @@ class PluginCalendarProvider(
                     isCompleted = cursor[EventColumns.IsCompleted],
                     updatedSelf = {
                         if (it !is PluginCalendarEvent) UpdateResult.TemporarilyUnavailable()
-                        else refresh(it, timestamp).asUpdateResult()
+                        else refresh(it, timestamp)
                     },
                     storageStrategy = config.storageStrategy,
                     timestamp = timestamp,
                 )
             }
         }
-        cursor.close()
         return results
     }
 

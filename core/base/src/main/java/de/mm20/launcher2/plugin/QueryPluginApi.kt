@@ -7,15 +7,14 @@ import android.os.Bundle
 import android.os.CancellationSignal
 import android.util.Log
 import de.mm20.launcher2.plugin.config.QueryPluginConfig
-import de.mm20.launcher2.plugin.contracts.LocationPluginContract
 import de.mm20.launcher2.plugin.contracts.PluginContract
 import de.mm20.launcher2.plugin.contracts.SearchPluginContract
+import de.mm20.launcher2.search.UpdateResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
-
-private class NotUpdated : Exception("Not updated")
 
 /**
  * Launcher side of the search plugin protocol. Each subclass maps its result type to a cursor
@@ -45,145 +44,67 @@ abstract class QueryPluginApi<TQuery, TResult>(
         return QueryPluginConfig(configBundle)
     }
 
-    suspend fun search(query: TQuery, allowNetwork: Boolean): List<TResult> = withContext(Dispatchers.IO) {
-            val lang = getLanguage()
-            val uri = Uri.Builder()
-                .scheme("content")
-                .authority(pluginAuthority)
-                .path(SearchPluginContract.Paths.Search)
-                .appendQueryParameters(query)
-                .appendQueryParameter(
-                    SearchPluginContract.Params.AllowNetwork,
-                    allowNetwork.toString()
-                )
-                .appendQueryParameter(
-                    SearchPluginContract.Params.Lang,
-                    lang
-                )
-                .build()
-            val cancellationSignal = CancellationSignal()
+    private fun uri(path: String): Uri.Builder = Uri.Builder()
+        .scheme("content")
+        .authority(pluginAuthority)
+        .path(path)
+        .appendQueryParameter(SearchPluginContract.Params.Lang, getLanguage())
 
-            return@withContext suspendCancellableCoroutine {
-                it.invokeOnCancellation {
-                    cancellationSignal.cancel()
-                }
-                val cursor = try {
-                    context.contentResolver.query(
-                        uri,
-                        null,
-                        null,
-                        cancellationSignal
-                    )
-                } catch (e: Exception) {
-                    Log.e("MM20", "Plugin $pluginAuthority threw exception", e)
-                    it.resume(emptyList())
-                    return@suspendCancellableCoroutine
-                }
-
-                if (cursor == null) {
-                    Log.e("MM20", "Plugin $pluginAuthority returned null cursor")
-                    it.resume(emptyList())
-                    return@suspendCancellableCoroutine
-                }
-
-                val results = cursor.getData() ?: emptyList()
-                it.resume(results)
-            }
-        }
-
-    suspend fun get(id: String): Result<TResult?> = withContext(Dispatchers.IO) {
-        val uri = Uri.Builder()
-            .scheme("content")
-            .authority(pluginAuthority)
-            .path(SearchPluginContract.Paths.Root)
-            .appendPath(id)
-            .appendQueryParameter(SearchPluginContract.Params.Lang, getLanguage())
+    suspend fun search(query: TQuery, allowNetwork: Boolean): List<TResult> {
+        val uri = uri(SearchPluginContract.Paths.Search)
+            .appendQueryParameters(query)
+            .appendQueryParameter(SearchPluginContract.Params.AllowNetwork, allowNetwork.toString())
             .build()
-
-        val cancellationSignal = CancellationSignal()
-
-        return@withContext suspendCancellableCoroutine {
-            it.invokeOnCancellation {
-                cancellationSignal.cancel()
-            }
-            val cursor = try {
-                context.contentResolver.query(
-                    uri,
-                    null,
-                    null,
-                    cancellationSignal
-                )
-            } catch (e: Exception) {
-                Log.e("MM20", "Plugin $pluginAuthority threw exception", e)
-                it.resume(Result.failure(e))
-                return@suspendCancellableCoroutine
-            }
-
-            if (cursor == null) {
-                Log.e("MM20", "Plugin $pluginAuthority returned null cursor")
-                it.resume(Result.success(null))
-                return@suspendCancellableCoroutine
-            }
-
-            val result = cursor.getData()?.firstOrNull()
-
-            if (result == null) {
-                it.resume(Result.success(null))
-                return@suspendCancellableCoroutine
-            }
-
-            it.resume(Result.success(result))
-        }
+        return queryProvider(uri) { getData().orEmpty() }.getOrDefault(emptyList())
     }
 
-    suspend fun refresh(item: TResult, lastUpdate: Long): Result<TResult?> = withContext(Dispatchers.IO) {
-        val uri = Uri.Builder()
-            .scheme("content")
-            .authority(pluginAuthority)
-            .path(SearchPluginContract.Paths.Refresh)
-            .appendQueryParameter(SearchPluginContract.Params.Lang, getLanguage())
+    suspend fun get(id: String): Result<TResult?> {
+        val uri = uri(SearchPluginContract.Paths.Root).appendPath(id).build()
+        return queryProvider(uri) { readItem() }
+    }
+
+    suspend fun refresh(item: TResult, lastUpdate: Long): UpdateResult<TResult> {
+        val uri = uri(SearchPluginContract.Paths.Refresh)
             .appendQueryParameter(SearchPluginContract.Params.UpdatedAt, lastUpdate.toString())
             .build()
-
-        val cancellationSignal = CancellationSignal()
-
-        return@withContext suspendCancellableCoroutine {
-            it.invokeOnCancellation {
-                cancellationSignal.cancel()
+        return queryProvider<UpdateResult<TResult>>(uri, item.toBundle()) {
+            if (extras?.getBoolean(SearchPluginContract.Extras.NotUpdated) == true) {
+                UpdateResult.Unchanged
+            } else {
+                val refreshed = readItem()
+                if (refreshed == null) UpdateResult.PermanentlyUnavailable()
+                else UpdateResult.Success(refreshed)
             }
-            val cursor = try {
-                context.contentResolver.query(
-                    uri,
-                    null,
-                    item.toBundle(),
-                    cancellationSignal
-                )
+        }.getOrElse { UpdateResult.TemporarilyUnavailable(it) }
+    }
+
+    // The SDK returns an empty cursor when the item no longer exists. A row we cannot
+    // decode (including an unavailable plugin config) is a failed read and can be retried.
+    private fun Cursor.readItem(): TResult? {
+        if (count == 0) return null
+        return checkNotNull(getData()?.firstOrNull()) { "Invalid item from $pluginAuthority" }
+    }
+
+    private suspend fun <T> queryProvider(
+        uri: Uri,
+        args: Bundle? = null,
+        read: Cursor.() -> T,
+    ): Result<T> = withContext(Dispatchers.IO) {
+        suspendCancellableCoroutine { continuation ->
+            val signal = CancellationSignal()
+            continuation.invokeOnCancellation { signal.cancel() }
+            val result = try {
+                val cursor = checkNotNull(context.contentResolver.query(uri, null, args, signal)) {
+                    "Plugin $pluginAuthority returned a null cursor"
+                }
+                Result.success(cursor.use { it.read() })
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Log.e("MM20", "Plugin $pluginAuthority threw exception", e)
-                it.resume(Result.failure(e))
-                return@suspendCancellableCoroutine
+                Log.e("MM20", "Could not read from plugin $pluginAuthority", e)
+                Result.failure(e)
             }
-
-            if (cursor == null) {
-                Log.e("MM20", "Plugin $pluginAuthority returned null cursor")
-                it.resume(Result.failure(IllegalArgumentException()))
-                return@suspendCancellableCoroutine
-            }
-
-            if (cursor.extras?.getBoolean(SearchPluginContract.Extras.NotUpdated) == true) {
-                cursor.close()
-                it.resume(Result.failure(NotUpdated()))
-                return@suspendCancellableCoroutine
-            }
-
-            val result = cursor.getData()?.firstOrNull()
-
-            if (result == null) {
-                it.resume(Result.success(null))
-                return@suspendCancellableCoroutine
-            }
-
-            it.resume(Result.success(result))
+            continuation.resume(result)
         }
     }
 

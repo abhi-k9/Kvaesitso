@@ -20,7 +20,6 @@ import de.mm20.launcher2.search.SavableSearchable
 import de.mm20.launcher2.search.SearchableDeserializer
 import de.mm20.launcher2.search.SearchableSerializer
 import de.mm20.launcher2.search.UpdateResult
-import de.mm20.launcher2.search.asUpdateResult
 import de.mm20.launcher2.serialization.Json
 import java.io.IOException
 import kotlinx.collections.immutable.persistentMapOf
@@ -294,7 +293,7 @@ internal class PluginFileDeserializer(
                     timestamp = timestamp,
                     updatedSelf = {
                         if (it !is PluginFile) UpdateResult.TemporarilyUnavailable()
-                        else PluginFileProvider(context, authority).refresh(it, timestamp).asUpdateResult()
+                        else PluginFileProvider(context, authority).refresh(it, timestamp)
                     }
                 )
             }

@@ -13,7 +13,6 @@ import de.mm20.launcher2.plugin.data.set
 import de.mm20.launcher2.plugin.data.withColumns
 import de.mm20.launcher2.search.Location
 import de.mm20.launcher2.search.UpdateResult
-import de.mm20.launcher2.search.asUpdateResult
 
 internal class PluginLocationProvider(
     context: Context,
@@ -57,7 +56,6 @@ internal class PluginLocationProvider(
 
         if (config == null) {
             Log.e("MM20", "Plugin ${pluginAuthority} returned null config")
-            cursor.close()
             return null
         }
 
@@ -88,7 +86,7 @@ internal class PluginLocationProvider(
                         authority = pluginAuthority,
                         updatedSelf = {
                             if (it !is PluginLocation) UpdateResult.TemporarilyUnavailable()
-                            else refresh(it, timestamp).asUpdateResult()
+                            else refresh(it, timestamp)
                         },
                         timestamp = timestamp,
                         storageStrategy = config.storageStrategy,
@@ -96,7 +94,6 @@ internal class PluginLocationProvider(
                 )
             }
         }
-        cursor.close()
         return results
     }
 
