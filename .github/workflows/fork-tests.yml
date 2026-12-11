@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       plugin_device_tests:
-        description: Test calendar and note settings and file access on an Android emulator
+        description: Test weather localization, calendar settings and note access on an Android emulator
         type: boolean
         default: false
 
@@ -79,7 +79,7 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
-          script: ./gradlew :plugins:calendarfeeds:connectedDebugAndroidTest :plugins:markdownnotes:connectedDebugAndroidTest --continue
+          script: ./gradlew :plugins:openmeteo:connectedDebugAndroidTest :plugins:calendarfeeds:connectedDebugAndroidTest :plugins:markdownnotes:connectedDebugAndroidTest --continue
       - uses: actions/upload-artifact@v6
         if: failure()
         with:

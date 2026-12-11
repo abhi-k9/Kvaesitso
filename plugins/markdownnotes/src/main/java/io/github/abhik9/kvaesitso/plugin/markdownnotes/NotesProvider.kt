@@ -21,10 +21,12 @@ class NotesProvider : FileProvider(QueryPluginConfig(storageStrategy = StorageSt
 
     override suspend fun search(query: String, params: SearchParams): List<File> {
         val context = context ?: return emptyList()
+        // Binder caller identity is available before the first suspension.
         val caller = callingPackage ?: return emptyList()
-        if (query.isBlank()) return emptyList()
+        val words = queryWords(query)
+        if (words.isEmpty()) return emptyList()
         return NotesIndex.read(context).values.mapNotNull { note ->
-            note.metadata.rank(query, note.filename)?.let { it to note }
+            note.metadata.rank(words, note.filename)?.let { it to note }
         }.sortedWith(compareBy({ it.first }, { it.second.metadata.title }, { it.second.uri.toString() }))
             .take(50).map { (_, note) -> result(context, caller, note) }
     }

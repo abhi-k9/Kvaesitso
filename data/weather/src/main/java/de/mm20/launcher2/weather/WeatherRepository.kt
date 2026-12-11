@@ -190,20 +190,6 @@ internal class WeatherRepositoryImpl(
     }
 }
 
-internal fun groupForecastsPerDay(
-    forecasts: List<Forecast>,
-    zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
-): List<DailyForecast> = forecasts.groupBy {
-    java.time.Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate()
-}.values.map { hours ->
-    DailyForecast(
-        timestamp = hours.first().timestamp,
-        minTemp = hours.minOf { minOf(it.temperature, it.minTemp?.takeIf { t -> t >= 0 } ?: it.temperature) },
-        maxTemp = hours.maxOf { maxOf(it.temperature, it.maxTemp ?: it.temperature) },
-        hourlyForecasts = hours,
-    )
-}
-
 // The settings that decide what weather is fetched, without the values the update worker writes.
 private fun WeatherSettingsData.withoutUpdateState() = copy(lastLocation = null, lastUpdate = 0L)
 

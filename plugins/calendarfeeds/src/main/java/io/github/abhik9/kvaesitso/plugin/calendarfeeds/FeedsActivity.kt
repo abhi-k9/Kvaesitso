@@ -35,6 +35,7 @@ class FeedsActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var store: FeedStore
     private lateinit var feedList: LinearLayout
+    private var updatingAll = false
     private val retrying = mutableSetOf<String>()
     private val statusChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> showFeeds() }
     private lateinit var updateButton: Button
@@ -120,7 +121,7 @@ class FeedsActivity : Activity() {
     private fun showFeeds() {
         feedList.removeAllViews()
         val feeds = store.getFeeds()
-        updateButton.isEnabled = feeds.isNotEmpty()
+        updateButton.isEnabled = feeds.isNotEmpty() && !updatingAll && retrying.isEmpty()
         if (feeds.isEmpty()) {
             feedList.addView(TextView(this).apply {
                 text = getString(R.string.no_feeds)
@@ -177,9 +178,10 @@ class FeedsActivity : Activity() {
             row.addView(Button(this).apply {
                 text = getString(R.string.retry)
                 contentDescription = getString(R.string.retry_feed, feed.name)
-                isEnabled = feed.id !in retrying
+                isEnabled = !updatingAll && feed.id !in retrying
                 setOnClickListener {
                     retrying.add(feed.id)
+                    updateButton.isEnabled = false
                     isEnabled = false
                     scope.launch {
                         try {
@@ -308,11 +310,12 @@ class FeedsActivity : Activity() {
 
     private fun updateAll() {
         val feeds = store.getFeeds()
-        if (feeds.isEmpty()) return
-        updateButton.isEnabled = false
+        if (feeds.isEmpty() || updatingAll || retrying.isNotEmpty()) return
+        updatingAll = true
+        showFeeds()
         scope.launch {
             val failed = feeds.filter { FeedRepository.refresh(this@FeedsActivity, it) != null }
-            updateButton.isEnabled = true
+            updatingAll = false
             showFeeds()
             val message = if (failed.isEmpty()) getString(R.string.feeds_updated)
             else getString(R.string.feeds_not_updated, failed.joinToString(", ") { it.name.ifEmpty { it.url } })

@@ -2,9 +2,11 @@ package de.mm20.launcher2.files.providers
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Process
 import coil.imageLoader
 import coil.request.ImageRequest
 import de.mm20.launcher2.files.PluginFileSerializer
@@ -51,20 +53,26 @@ data class PluginFile(
 
     override fun launch(context: Context, options: Bundle?): Boolean {
         val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (uri.scheme == "content" && context.checkUriPermission(uri, android.os.Process.myPid(),
-                android.os.Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            // Only forward a grant to content owned by the plugin that supplied this result.
-            val pm = context.packageManager
-            val pluginPackage = pm.resolveContentProvider(authority, 0)?.packageName
-            if (pluginPackage != null && uri.authority?.let { pm.resolveContentProvider(it, 0)?.packageName } == pluginPackage) {
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                intent.setDataAndType(uri, mimeType)
-                if (mimeType == "text/markdown" && intent.resolveActivity(pm) == null) {
-                    intent.setDataAndType(uri, "text/plain")
-                }
+        if (canShareContent(context)) {
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            intent.setDataAndType(uri, mimeType)
+            if (mimeType == "text/markdown" && intent.resolveActivity(context.packageManager) == null) {
+                intent.setDataAndType(uri, "text/plain")
             }
         }
         return context.tryStartActivity(intent, options)
+    }
+
+    private fun canShareContent(context: Context): Boolean {
+        if (uri.scheme != "content") return false
+        val contentAuthority = uri.authority ?: return false
+        val grant = context.checkUriPermission(uri, Process.myPid(), Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (grant != PackageManager.PERMISSION_GRANTED) return false
+        // A plugin can delegate access to its own files. Never forward the launcher's authority
+        // over another app's content based on a URI supplied in search results.
+        val pm = context.packageManager
+        val owner = pm.resolveContentProvider(authority, 0)?.packageName ?: return false
+        return pm.resolveContentProvider(contentAuthority, 0)?.packageName == owner
     }
 
     override fun getSerializer(): SearchableSerializer {

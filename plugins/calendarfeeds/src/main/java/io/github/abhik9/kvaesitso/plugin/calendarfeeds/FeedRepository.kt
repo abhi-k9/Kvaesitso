@@ -2,6 +2,7 @@ package io.github.abhik9.kvaesitso.plugin.calendarfeeds
 
 import android.content.Context
 import android.util.Log
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -63,15 +64,23 @@ internal object FeedRepository {
                     val file = fileOf(context, feed)
                     file.parentFile?.mkdirs()
                     val temp = File(file.path + ".tmp")
-                    temp.writeText(text)
-                    if (!temp.renameTo(file)) {
-                        temp.copyTo(file, overwrite = true)
+                    try {
+                        temp.writeText(text)
+                        java.nio.file.Files.move(temp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                    } finally {
                         temp.delete()
                     }
                     parsed[feed.id] = file.lastModified() to calendar
                     null
-                } catch (e: kotlinx.coroutines.CancellationException) {
+                } catch (e: CancellationException) {
                     throw e
+                } catch (e: HttpFailure) {
+                    when (e.status) {
+                        401, 403 -> FeedError.Access
+                        404, 410 -> FeedError.Missing
+                        else -> FeedError.Network
+                    }
                 } catch (e: IOException) {
                     FeedError.Network
                 } catch (e: IllegalArgumentException) {
@@ -89,10 +98,16 @@ internal object FeedRepository {
         }
     }
 
+    private class HttpFailure(val status: Int) : IOException()
+
     private class InvalidCalendar : RuntimeException()
 
     private enum class FeedError(val messageId: Int) {
-        Network(R.string.error_network), Address(R.string.error_invalid_url), Calendar(R.string.error_not_a_calendar)
+        Network(R.string.error_network),
+        Access(R.string.error_feed_access),
+        Missing(R.string.error_feed_missing),
+        Address(R.string.error_invalid_url),
+        Calendar(R.string.error_not_a_calendar)
     }
 
     fun status(context: Context) = context.getSharedPreferences("feed_status", Context.MODE_PRIVATE)
@@ -198,7 +213,7 @@ internal object FeedRepository {
                         location = URL(location, next)
                     }
 
-                    else -> throw IOException("HTTP $code")
+                    else -> throw HttpFailure(code)
                 }
             } finally {
                 connection.disconnect()

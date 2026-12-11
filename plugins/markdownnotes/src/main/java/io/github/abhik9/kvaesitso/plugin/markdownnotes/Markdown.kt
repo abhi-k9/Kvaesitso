@@ -2,8 +2,7 @@ package io.github.abhik9.kvaesitso.plugin.markdownnotes
 
 internal data class Markdown(val title: String, val headings: List<String>, val tags: Set<String>) {
     /** Lower ranks appear first. Every word must match somewhere in the note's metadata. */
-    fun rank(query: String, filename: String): Int? {
-        val words = query.trim().split(Whitespace).filter(String::isNotEmpty)
+    fun rank(words: List<String>, filename: String): Int? {
         if (words.isEmpty()) return null
         var rank = 0
         for (word in words) {
@@ -22,8 +21,10 @@ internal data class Markdown(val title: String, val headings: List<String>, val 
     }
 }
 
+internal fun queryWords(query: String) = query.trim().split(Whitespace).filter(String::isNotEmpty)
+
 private val Whitespace = Regex("""\s+""")
-private val Heading = Regex("""^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$""")
+private val Heading = Regex("""^ {0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$""")
 private val Tag = Regex("""(?<![\p{L}\p{N}_/])#([\p{L}\p{N}_][\p{L}\p{N}_/-]*)""")
 private val Fence = Regex("""^ {0,3}(\x60{3,}|~{3,})(.*)$""")
 
@@ -35,6 +36,7 @@ internal fun readMarkdown(lines: Sequence<String>, filename: String): Markdown {
     var inFrontMatter = false
     var tagList = false
     var fence = ""
+    var previousText = ""
     fun addTag(value: String) {
         value.trim().trim('"', '\'').removePrefix("#").takeIf(String::isNotBlank)?.let(tags::add)
     }
@@ -61,13 +63,23 @@ internal fun readMarkdown(lines: Sequence<String>, filename: String): Markdown {
         }
         val marker = Fence.matchEntire(line)
         if (marker != null) {
+            previousText = ""
             val run = marker.groupValues[1]
             if (fence.isEmpty()) fence = run
             else if (run.first() == fence.first() && run.length >= fence.length && marker.groupValues[2].isBlank()) fence = ""
             continue
         }
         if (fence.isNotEmpty()) continue
+        val setext = previousText.isNotEmpty() && (trimmed.all { it == '=' } || trimmed.all { it == '-' }) && trimmed.isNotEmpty()
+        if (setext) {
+            headings += previousText
+            if (firstHeading == null && trimmed.startsWith('=')) firstHeading = previousText
+            previousText = ""
+            continue
+        }
+        previousText = trimmed
         Heading.matchEntire(line)?.let {
+            previousText = ""
             val heading = it.groupValues[2]
             headings += heading
             if (firstHeading == null && it.groupValues[1] == "#") firstHeading = heading

@@ -26,6 +26,7 @@ internal data class Note(
 internal object NotesIndex {
     private const val FolderKey = "tree"
     private const val MaxAge = 60_000L
+    // Reuse metadata for unchanged documents when checking for edits after a minute.
     private val scanLock = Mutex()
     private data class Snapshot(val tree: Uri, val time: Long, val notes: Map<Uri, Note>)
     @Volatile private var snapshot: Snapshot? = null
@@ -42,6 +43,11 @@ internal object NotesIndex {
         if (tree != null) context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         prefs(context).edit().putString(FolderKey, tree?.toString()).apply()
         snapshot = null
+        if (previous != null && previous != tree) {
+            val sharedNotes = Uri.Builder().scheme("content").authority(context.packageName + ".documents")
+                .appendPath("note").build()
+            context.revokeUriPermission(sharedNotes, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
         if (previous != null && previous != tree && accessible(context, previous)) {
             context.contentResolver.releasePersistableUriPermission(previous, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

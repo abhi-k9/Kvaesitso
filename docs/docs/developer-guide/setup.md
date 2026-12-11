@@ -64,3 +64,9 @@ next `v1.41.0-fork.N` tag and release notes. Use the current upstream version
 prefix if it has changed. The workflow also accepts an existing release tag
 through a tag push. Open the resulting GitHub release and check that all three
 downloads are present.
+
+
+To test plugin interactions on a connected Android device or emulator, run
+`./gradlew :plugins:openmeteo:connectedDebugAndroidTest :plugins:calendarfeeds:connectedDebugAndroidTest :plugins:markdownnotes:connectedDebugAndroidTest`.
+The manual **Smoke tests (fork)** workflow can also run these on Android 15. They exercise forecast
+language selection, feed setup and retry, the system folder picker, and individual note read grants.

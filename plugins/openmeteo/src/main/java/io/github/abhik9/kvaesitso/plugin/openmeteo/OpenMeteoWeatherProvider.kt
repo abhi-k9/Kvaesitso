@@ -1,5 +1,7 @@
 package io.github.abhik9.kvaesitso.plugin.openmeteo
 
+import android.content.Context
+import android.content.res.Configuration
 import android.util.Log
 import de.mm20.launcher2.plugin.config.WeatherPluginConfig
 import de.mm20.launcher2.sdk.PluginState
@@ -13,6 +15,7 @@ import de.mm20.launcher2.sdk.weather.mm
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -80,11 +83,7 @@ class OpenMeteoWeatherProvider : WeatherProvider(
         } ?: return null
 
         val now = System.currentTimeMillis()
-        val localized = lang?.takeIf { it.isNotBlank() }?.let { tag ->
-            val config = android.content.res.Configuration(context.resources.configuration)
-            config.setLocale(java.util.Locale.forLanguageTag(tag))
-            context.createConfigurationContext(config)
-        } ?: context
+        val localized = context.forForecastLanguage(lang)
         val provider = localized.getString(R.string.plugin_label)
         return hours
             // The forecast starts at midnight, the hours before the current one aren't needed
@@ -118,4 +117,11 @@ class OpenMeteoWeatherProvider : WeatherProvider(
     companion object {
         private const val Tag = "OpenMeteoProvider"
     }
+}
+
+internal fun Context.forForecastLanguage(lang: String?): Context {
+    if (lang.isNullOrBlank()) return this
+    val config = Configuration(resources.configuration)
+    config.setLocale(Locale.forLanguageTag(lang))
+    return createConfigurationContext(config)
 }

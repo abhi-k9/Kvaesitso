@@ -170,7 +170,8 @@ internal class PluginWeatherProvider(
     }
 
     private fun getLang(): String {
-        return context.resources.configuration.locales[0].language
+        return (androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]
+            ?: context.resources.configuration.locales[0]).language
     }
 
     override suspend fun findLocation(query: String): List<WeatherLocation> = withContext(Dispatchers.IO) {
