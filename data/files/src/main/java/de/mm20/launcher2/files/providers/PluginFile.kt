@@ -50,10 +50,21 @@ data class PluginFile(
     }
 
     override fun launch(context: Context, options: Bundle?): Boolean {
-        return context.tryStartActivity(Intent(Intent.ACTION_VIEW).apply {
-            data = uri
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }, options)
+        val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (uri.scheme == "content" && context.checkUriPermission(uri, android.os.Process.myPid(),
+                android.os.Process.myUid(), Intent.FLAG_GRANT_READ_URI_PERMISSION) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            // Only forward a grant to content owned by the plugin that supplied this result.
+            val pm = context.packageManager
+            val pluginPackage = pm.resolveContentProvider(authority, 0)?.packageName
+            if (pluginPackage != null && uri.authority?.let { pm.resolveContentProvider(it, 0)?.packageName } == pluginPackage) {
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                intent.setDataAndType(uri, mimeType)
+                if (mimeType == "text/markdown" && intent.resolveActivity(pm) == null) {
+                    intent.setDataAndType(uri, "text/plain")
+                }
+            }
+        }
+        return context.tryStartActivity(intent, options)
     }
 
     override fun getSerializer(): SearchableSerializer {

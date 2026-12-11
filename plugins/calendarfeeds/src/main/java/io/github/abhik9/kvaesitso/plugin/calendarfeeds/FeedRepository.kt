@@ -50,14 +50,14 @@ internal object FeedRepository {
      * Downloads [feed] now
      * @return null if it worked, the error otherwise
      */
-    suspend fun refresh(context: Context, feed: Feed): String? {
+    suspend fun refresh(context: Context, feed: Feed, validating: Boolean = false): String? {
         val lock = locks.getOrPut(feed.id) { Mutex() }
         return lock.withLock {
             withContext(Dispatchers.IO) {
-                try {
+                val error = try {
                     val text = download(feed.url)
                     if (!text.contains("BEGIN:VCALENDAR", ignoreCase = true)) {
-                        return@withContext context.getString(R.string.error_not_a_calendar)
+                        throw InvalidCalendar()
                     }
                     val calendar = IcsParser.parse(text)
                     val file = fileOf(context, feed)
@@ -70,20 +70,36 @@ internal object FeedRepository {
                     }
                     parsed[feed.id] = file.lastModified() to calendar
                     null
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
                 } catch (e: IOException) {
-                    Log.w(Tag, "Couldn't download ${feed.url}", e)
-                    e.message ?: context.getString(R.string.error_network)
+                    FeedError.Network
                 } catch (e: IllegalArgumentException) {
-                    // An invalid URL
-                    Log.w(Tag, "Couldn't download ${feed.url}", e)
-                    context.getString(R.string.error_invalid_url)
+                    FeedError.Address
                 } catch (e: RuntimeException) {
-                    // A file that the parser can't handle must not crash the launcher's queries
-                    Log.e(Tag, "Couldn't read ${feed.url}", e)
-                    context.getString(R.string.error_not_a_calendar)
+                    FeedError.Calendar
                 }
+                // Subscription URLs can contain bearer tokens, including in exception messages.
+                if (error != null) Log.w(Tag, "Feed ${feed.id}: ${error.name}")
+                if (!validating || error == null) {
+                    status(context).edit().putString(feed.id, error?.name).apply()
+                }
+                error?.let { context.getString(it.messageId) }
             }
         }
+    }
+
+    private class InvalidCalendar : RuntimeException()
+
+    private enum class FeedError(val messageId: Int) {
+        Network(R.string.error_network), Address(R.string.error_invalid_url), Calendar(R.string.error_not_a_calendar)
+    }
+
+    fun status(context: Context) = context.getSharedPreferences("feed_status", Context.MODE_PRIVATE)
+
+    fun lastError(context: Context, feed: Feed): String? {
+        val code = status(context).getString(feed.id, null)
+        return FeedError.entries.firstOrNull { it.name == code }?.let { context.getString(it.messageId) }
     }
 
     fun refreshInBackground(context: Context, feed: Feed) {
@@ -110,6 +126,7 @@ internal object FeedRepository {
      * Forgets the copy of a feed that was removed
      */
     fun delete(context: Context, feed: Feed) {
+        status(context).edit().remove(feed.id).apply()
         parsed.remove(feed.id)
         fileOf(context, feed).delete()
     }
@@ -123,10 +140,10 @@ internal object FeedRepository {
         val calendar = try {
             IcsParser.parse(file.readText())
         } catch (e: IOException) {
-            Log.w(Tag, "Couldn't read the copy of ${feed.url}", e)
+            Log.w(Tag, "Couldn't read the copy of feed ${feed.id}")
             return null
         } catch (e: RuntimeException) {
-            Log.e(Tag, "Couldn't read the copy of ${feed.url}", e)
+            Log.e(Tag, "Couldn't read the copy of feed ${feed.id}")
             return null
         }
         parsed[feed.id] = modified to calendar

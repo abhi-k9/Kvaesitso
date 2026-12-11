@@ -125,4 +125,13 @@ class OpenMeteoApiTest {
         assertEquals(WeatherIcon.Unknown, weatherIcon(null))
         assertEquals(WeatherIcon.Unknown, weatherIcon(42))
     }
+
+    @Test
+    fun dailyRangesUseReturnedMidnightsAcrossShortDays() {
+        val hours = parseHourlyForecast("""{"hourly":{"time":[82000,82800,90000],"temperature_2m":[18,15,16]},
+            "daily":{"time":[0,82800],"temperature_2m_min":[2,8],"temperature_2m_max":[24,null]}}""")
+        assertEquals(listOf(2.0, 8.0, 8.0), hours.map { it.dayMin })
+        assertEquals(listOf(24.0, null, null), hours.map { it.dayMax })
+        assertNull(parseHourlyForecast(forecast).first().dayMin)
+    }
 }

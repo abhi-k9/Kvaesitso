@@ -115,30 +115,45 @@ internal data class RecurrenceRule(
      * The start times of the occurrences, beginning with [start] (the event's start), in order,
      * until [end] (exclusive), the rule's COUNT or UNTIL, whichever comes first.
      */
-    fun occurrences(start: LocalDateTime, end: LocalDateTime): Sequence<LocalDateTime> = sequence {
-        var produced = 0
-        val time = start.toLocalTime()
-        // Rules that never match (e.g. BYMONTHDAY=30 with BYMONTH=2) must not loop forever
-        var emptyPeriods = 0
-        var period = 0L
-        while (emptyPeriods < 1000) {
-            val dates = datesOfPeriod(start.toLocalDate(), period)
-            period++
-            if (dates.isEmpty()) {
-                emptyPeriods++
-                continue
-            }
-            emptyPeriods = 0
-            for (date in dates) {
-                val occurrence = date.atTime(time)
+    fun occurrences(
+        start: LocalDateTime,
+        end: LocalDateTime,
+        from: LocalDateTime = start,
+    ): Sequence<LocalDateTime> = sequence {
+        val last = minOf(end, until ?: end)
+        if (last < start || last < from) return@sequence
+        val startDate = start.toLocalDate()
+        val firstPeriod = periodIndex(startDate, from.toLocalDate()).coerceAtLeast(0)
+        val lastPeriod = periodIndex(startDate, last.toLocalDate())
+        // With COUNT, skipped matches still count. A plain daily rule has one match per period.
+        val onePerPeriod = frequency == Frequency.Daily &&
+                byDay.isEmpty() && byMonthDay.isEmpty() && byMonth.isEmpty()
+        val first = if (count == null || onePerPeriod) firstPeriod else 0L
+        var produced = if (onePerPeriod) first else 0L
+        for (period in first..lastPeriod) {
+            if (count != null && produced >= count) break
+            for (date in datesOfPeriod(startDate, period)) {
+                val occurrence = date.atTime(start.toLocalTime())
                 if (occurrence < start) continue
-                if (occurrence >= end) return@sequence
-                if (until != null && occurrence > until) return@sequence
+                if (occurrence >= end || occurrence > last) return@sequence
                 if (count != null && produced >= count) return@sequence
                 produced++
-                yield(occurrence)
+                if (occurrence >= from) yield(occurrence)
             }
         }
+    }
+
+    private fun periodIndex(start: LocalDate, date: LocalDate): Long {
+        val distance = when (frequency) {
+            Frequency.Daily -> ChronoUnit.DAYS.between(start, date)
+            Frequency.Weekly -> {
+                val week = TemporalAdjusters.previousOrSame(weekStart)
+                ChronoUnit.WEEKS.between(start.with(week), date.with(week))
+            }
+            Frequency.Monthly -> ChronoUnit.MONTHS.between(start.withDayOfMonth(1), date.withDayOfMonth(1))
+            Frequency.Yearly -> (date.year - start.year).toLong()
+        }
+        return distance / interval
     }
 
     /**
@@ -198,11 +213,15 @@ internal data class RecurrenceRule(
     }
 
     private fun datesInYear(firstOfYear: LocalDate, start: LocalDate): List<LocalDate> {
-        if (byMonth.isEmpty() && byMonthDay.isEmpty() && byDay.isNotEmpty()) {
-            // E.g. the 20th Monday of the year
-            return byDay.flatMap { weekdaysInYear(firstOfYear, it) }
+        if (byMonth.isEmpty() && byDay.isNotEmpty()) {
+            // Without BYMONTH an ordinal weekday is relative to the entire year.
+            return byDay.flatMap { weekdaysInYear(firstOfYear, it) }.filter { date ->
+                byMonthDay.isEmpty() || byMonthDay.any { monthDay(date.withDayOfMonth(1), it) == date }
+            }
         }
-        val months = byMonth.ifEmpty { listOf(start.monthValue) }
+        val months = byMonth.ifEmpty {
+            if (byMonthDay.isEmpty()) listOf(start.monthValue) else (1..12).toList()
+        }
         return months.flatMap { month ->
             val firstOfMonth = firstOfYear.withMonth(month)
             if (byMonthDay.isEmpty() && byDay.isEmpty()) {

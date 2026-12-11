@@ -58,7 +58,7 @@ above to check the other modules.
 ## Publish a fork release
 
 The `Release APK (fork)` GitHub Actions workflow tests the source, builds the
-launcher and optional plugins, signs all three APKs with the repository's release
+launcher and optional plugins, signs all four APKs with the repository's release
 key and verifies their signatures. Dispatch it on the commit to release using the
 next `v1.41.0-fork.N` tag and release notes. Use the current upstream version
 prefix if it has changed. The workflow also accepts an existing release tag

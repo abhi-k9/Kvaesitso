@@ -35,6 +35,8 @@ class FeedsActivity : Activity() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private lateinit var store: FeedStore
     private lateinit var feedList: LinearLayout
+    private val retrying = mutableSetOf<String>()
+    private val statusChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> showFeeds() }
     private lateinit var updateButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,6 +101,17 @@ class FeedsActivity : Activity() {
         showFeeds()
     }
 
+    override fun onStart() {
+        super.onStart()
+        FeedRepository.status(this).registerOnSharedPreferenceChangeListener(statusChanged)
+        showFeeds()
+    }
+
+    override fun onStop() {
+        FeedRepository.status(this).unregisterOnSharedPreferenceChangeListener(statusChanged)
+        super.onStop()
+    }
+
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
@@ -159,6 +172,26 @@ class FeedsActivity : Activity() {
             alpha = 0.7f
         })
         row.addView(texts)
+        FeedRepository.lastError(this, feed)?.let { error ->
+            texts.addView(TextView(this).apply { text = error })
+            row.addView(Button(this).apply {
+                text = getString(R.string.retry)
+                contentDescription = getString(R.string.retry_feed, feed.name)
+                isEnabled = feed.id !in retrying
+                setOnClickListener {
+                    retrying.add(feed.id)
+                    isEnabled = false
+                    scope.launch {
+                        try {
+                            FeedRepository.refresh(this@FeedsActivity, feed)
+                        } finally {
+                            retrying.remove(feed.id)
+                        }
+                        showFeeds()
+                    }
+                }
+            })
+        }
         return row
     }
 
@@ -226,13 +259,14 @@ class FeedsActivity : Activity() {
             color = old?.color ?: store.nextColor(),
         )
         scope.launch {
-            val error = FeedRepository.refresh(this@FeedsActivity, feed)
+            val error = FeedRepository.refresh(this@FeedsActivity, feed, validating = true)
             if (error != null) {
                 onDone(error)
                 return@launch
             }
             // Without a name, the one that the publisher gave the calendar, or the site's
-            val defaultName = FeedRepository.getCalendar(this@FeedsActivity, feed)?.name
+            val calendar = FeedRepository.getCalendar(this@FeedsActivity, feed)
+            val defaultName = calendar?.name
                 ?: Uri.parse(normalized).host
                 ?: normalized
             val saved = feed.copy(name = name.ifEmpty { defaultName })
@@ -243,6 +277,20 @@ class FeedsActivity : Activity() {
             )
             showFeeds()
             onDone(null)
+            if (old == null && calendar != null) {
+                val now = System.currentTimeMillis()
+                val next = kotlinx.coroutines.withContext(Dispatchers.Default) {
+                    occurrences(calendar, now, now + 365L * DateUtils.DAY_IN_MILLIS, java.time.ZoneId.systemDefault())
+                        .firstOrNull()
+                }
+                val preview = next?.let {
+                    val flags = DateUtils.FORMAT_SHOW_DATE or if (it.allDay) 0 else DateUtils.FORMAT_SHOW_TIME
+                    getString(R.string.next_event, it.event.summary.ifBlank { getString(R.string.untitled_event) },
+                        DateUtils.formatDateTime(this@FeedsActivity, it.start, flags))
+                } ?: getString(R.string.no_upcoming_event)
+                AlertDialog.Builder(this@FeedsActivity).setTitle(saved.name).setMessage(preview)
+                    .setPositiveButton(android.R.string.ok, null).show()
+            }
         }
     }
 

@@ -321,4 +321,30 @@ class IcsTest {
         assertNull(RecurrenceRule.parse("FREQ=DAILY;BYHOUR=9,17") { null })
         assertNull(RecurrenceRule.parse("FREQ=WEEKLY;BYDAY=XX") { null })
     }
+
+    @Test
+    fun cancellationCanUseOnlyTheOriginalOccurrenceId() {
+        val ics = calendar(
+            "UID:club\nDTSTART;VALUE=DATE:20260105\nRRULE:FREQ=WEEKLY;COUNT=3",
+            "UID:club\nRECURRENCE-ID;VALUE=DATE:20260112\nSTATUS:CANCELLED",
+        )
+        assertEquals(listOf("2026-01-05T00:00", "2026-01-19T00:00").map { millis(it) },
+            expand(ics, "2026-01-01T00:00", "2026-02-01T00:00").map { it.start })
+    }
+
+    @Test
+    fun yearlyMonthDayWithoutMonthAppliesToAllMonths() {
+        val starts = dates("FREQ=YEARLY;BYMONTHDAY=1", "2026-01-01", "2027-01-01")
+        assertEquals((1..12).map { LocalDate.of(2026, it, 1) }, starts)
+    }
+
+    @Test
+    fun lateWindowPreservesCountsExceptionsAndOverlappingEvents() {
+        val ics = calendar("UID:week\nDTSTART:20160104T120000\nDURATION:P2D\nRRULE:FREQ=WEEKLY;BYDAY=MO;COUNT=10")
+        assertEquals(1, expand(ics, "2016-03-08T00:00", "2016-03-09T00:00").size)
+        assertTrue(expand(ics, "2026-03-10T00:00", "2026-03-11T00:00").isEmpty())
+        val daily = calendar("UID:d\nDTSTART:20160104T120000\nRRULE:FREQ=DAILY;COUNT=10")
+        assertTrue(expand(daily, "2026-01-04T00:00", "2026-01-05T00:00").isEmpty())
+    }
+
 }

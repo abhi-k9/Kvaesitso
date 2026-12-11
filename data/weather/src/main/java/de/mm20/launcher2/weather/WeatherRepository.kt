@@ -116,47 +116,6 @@ internal class WeatherRepositoryImpl(
         }
     }
 
-    private fun groupForecastsPerDay(forecasts: List<Forecast>): List<DailyForecast> {
-        val dailyForecasts = mutableListOf<DailyForecast>()
-        val calendar = Calendar.getInstance()
-        var currentDay = 0
-        var currentDayForecasts: MutableList<Forecast> = mutableListOf()
-        for (fc in forecasts) {
-            calendar.timeInMillis = fc.timestamp
-            if (currentDay != calendar.get(Calendar.DAY_OF_YEAR)) {
-                if (currentDayForecasts.isNotEmpty()) {
-                    dailyForecasts.add(
-                        DailyForecast(
-                            timestamp = currentDayForecasts.first().timestamp,
-                            minTemp = currentDayForecasts.minByOrNull { it.temperature }?.temperature
-                                ?: 0.0,
-                            maxTemp = currentDayForecasts.maxByOrNull { it.temperature }?.temperature
-                                ?: 0.0,
-                            hourlyForecasts = currentDayForecasts
-                        )
-                    )
-                    currentDayForecasts = mutableListOf()
-                }
-                currentDay = calendar.get(Calendar.DAY_OF_YEAR)
-            }
-            currentDayForecasts.add(fc)
-        }
-        if (currentDayForecasts.isNotEmpty()) {
-            dailyForecasts.add(
-                DailyForecast(
-                    timestamp = currentDayForecasts.first().timestamp,
-                    minTemp = currentDayForecasts.minByOrNull { it.temperature }?.temperature
-                        ?: 0.0,
-                    maxTemp = currentDayForecasts.maxByOrNull { it.temperature }?.temperature
-                        ?: 0.0,
-                    hourlyForecasts = currentDayForecasts
-                )
-            )
-        }
-        return dailyForecasts
-    }
-
-
     private fun requestUpdate() {
         val weatherRequest = OneTimeWorkRequestBuilder<WeatherUpdateWorker>()
             .addTag("weather")
@@ -229,6 +188,20 @@ internal class WeatherRepositoryImpl(
             }
         }
     }
+}
+
+internal fun groupForecastsPerDay(
+    forecasts: List<Forecast>,
+    zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+): List<DailyForecast> = forecasts.groupBy {
+    java.time.Instant.ofEpochMilli(it.timestamp).atZone(zone).toLocalDate()
+}.values.map { hours ->
+    DailyForecast(
+        timestamp = hours.first().timestamp,
+        minTemp = hours.minOf { minOf(it.temperature, it.minTemp?.takeIf { t -> t >= 0 } ?: it.temperature) },
+        maxTemp = hours.maxOf { maxOf(it.temperature, it.maxTemp ?: it.temperature) },
+        hourlyForecasts = hours,
+    )
 }
 
 // The settings that decide what weather is fetched, without the values the update worker writes.

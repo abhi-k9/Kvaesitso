@@ -34,4 +34,8 @@
     <string name="error_could_not_load">Couldn\'t load the calendar: %s</string>
     <string name="error_not_a_calendar">This address doesn\'t have a calendar</string>
     <string name="error_network">Network error</string>
+    <string name="retry">Retry</string>
+    <string name="retry_feed">Retry %s</string>
+    <string name="next_event">Next event\n%1$s\n%2$s</string>
+    <string name="no_upcoming_event">No events in the next 365 days.</string>
 </resources>
