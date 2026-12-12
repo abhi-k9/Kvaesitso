@@ -16,7 +16,7 @@ val locationsModule = module {
         OsmLocationProvider(androidContext(), get(), get<SearchUiSettings>().keyboardLayout)
     }
     single<LocationsRepository> {
-        LocationsRepository(androidContext(), get(), get(), get(), get<SearchUiSettings>().keyboardLayout)
+        LocationsRepository(androidContext(), get(), get(), get(), get(), get())
     }
     factory<SearchableRepository<Location>>(named<Location>()) { get<LocationsRepository>() }
     factory<SearchableDeserializer>(named(OsmLocation.DOMAIN)) { OsmLocationDeserializer(get()) }

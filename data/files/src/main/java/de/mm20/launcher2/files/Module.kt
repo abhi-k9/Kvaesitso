@@ -16,6 +16,7 @@ val filesModule = module {
         FileRepository(
             androidContext(),
             get(),
+            get(),
             get()
         )
     }
@@ -23,9 +24,6 @@ val filesModule = module {
     factory<SearchableDeserializer>(named(OwncloudFile.Domain)) { OwncloudFileDeserializer() }
     factory<SearchableDeserializer>(named(NextcloudFile.Domain)) { NextcloudFileDeserializer() }
     factory<SearchableDeserializer>(named(PluginFile.Domain)) {
-        PluginFileDeserializer(
-            androidContext(),
-            get()
-        )
+        PluginFileDeserializer(androidContext(), get())
     }
 }

@@ -75,44 +75,46 @@ internal class WeatherRepositoryImpl(
             }
     }
 
+    private val activeSettings = combine(settings, pluginRepository.enabledWeatherIds()) { current, ids ->
+        current.takeIf { it.provider in ids }
+    }.distinctUntilChanged()
+
     override fun searchLocations(query: String): Flow<List<WeatherLocation>> {
-        return settings.map {
-            val provider = WeatherProvider.getInstance(it.provider)
-            provider.findLocation(query)
+        return activeSettings.map { it?.provider }.distinctUntilChanged().mapLatest { provider ->
+            if (provider == null) emptyList() else WeatherProvider.getInstance(provider).findLocation(query)
         }
     }
 
     init {
-
         scope.launch {
-            hasLocationPermission.collectLatest {
-                if (it) requestUpdate()
-            }
-        }
-        scope.launch {
-            // The worker itself writes lastLocation and lastUpdate. Ignore those here, so a finished
-            // update doesn't immediately schedule another one (lastUpdate resets are handled below).
-            settings.distinctUntilChanged { old, new ->
-                old.withoutUpdateState() == new.withoutUpdateState()
-            }.collectLatest {
-                val provider = WeatherProvider.getInstance(it.provider)
-                val weatherRequest =
-                    PeriodicWorkRequestBuilder<WeatherUpdateWorker>(Duration.ofMillis(provider.getUpdateInterval()))
-                        .build()
-                WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                    "weather",
-                    ExistingPeriodicWorkPolicy.UPDATE, weatherRequest
-                )
-                requestUpdate()
-            }
-        }
-        scope.launch {
-            // Settings changes and "Clear weather data" reset lastUpdate to 0 to force an update, even
-            // when nothing else changed (e.g. the same location picked again). The worker only writes
-            // real timestamps, so this doesn't re-trigger itself. drop(1): startup is handled above.
-            settings.lastUpdate.drop(1).filter { it == 0L }.collect {
-                requestUpdate()
-            }
+            // A provider change can also reset lastUpdate. Consume both in the same snapshot
+            // so they cannot start two workers that immediately cancel one another.
+            val work = WorkManager.getInstance(context)
+            var previous: WeatherSettingsData? = null
+            var hadPermission = false
+            combine(activeSettings, hasLocationPermission) { current, granted -> current to granted }
+                .collect { (current, granted) ->
+                    val old = previous
+                    val gainedLocation = granted && !hadPermission
+                    previous = current
+                    hadPermission = granted
+                    if (current == null) {
+                        work.cancelUniqueWork("weather_update")
+                        work.cancelUniqueWork("weather")
+                        return@collect
+                    }
+                    val changed = old?.withoutUpdateState() != current.withoutUpdateState()
+                    if (old?.provider != current.provider) {
+                        val provider = WeatherProvider.getInstance(current.provider)
+                        val interval = Duration.ofMillis(provider.getUpdateInterval())
+                        work.enqueueUniquePeriodicWork(
+                            "weather", ExistingPeriodicWorkPolicy.UPDATE,
+                            PeriodicWorkRequestBuilder<WeatherUpdateWorker>(interval).build()
+                        )
+                    }
+                    val reset = current.lastUpdate == 0L && old?.lastUpdate != 0L
+                    if (changed || reset || (current.autoLocation && gainedLocation)) requestUpdate()
+                }
         }
     }
 
@@ -133,8 +135,9 @@ internal class WeatherRepositoryImpl(
             // Serialize clearing with a fetch so its completion cannot mark deleted data fresh.
             weatherUpdateLock.withLock {
                 database.weatherDao().deleteAll()
+                val alreadyStale = activeSettings.first()?.lastUpdate == 0L
                 settings.clearLastUpdate()
-                requestUpdate() // Clearing an already-empty cache emits no timestamp change.
+                if (alreadyStale) requestUpdate() // No timestamp change to observe.
             }
         }
     }
@@ -190,6 +193,14 @@ internal class WeatherRepositoryImpl(
     }
 }
 
+// WorkManager can wake a fresh process before a settings screen or widget has been opened.
+internal fun PluginRepository.enabledWeatherIds(): Flow<Set<String>> =
+    findMany(type = PluginType.Weather, enabled = true).map { plugins ->
+        plugins.mapTo(mutableSetOf(
+            BrightSkyProvider.Id, OpenWeatherMapProvider.Id, MetNoProvider.Id, BreezyWeatherProvider.Id
+        )) { it.authority }
+    }.distinctUntilChanged()
+
 // The settings that decide what weather is fetched, without the values the update worker writes.
 private fun WeatherSettingsData.withoutUpdateState() = copy(lastLocation = null, lastUpdate = 0L)
 
@@ -205,12 +216,20 @@ class WeatherUpdateWorker(
     private val appDatabase: AppDatabase by inject()
     private val settings: WeatherSettings by inject()
     private val locationProvider: DevicePoseProvider by inject()
+    private val plugins: PluginRepository by inject()
 
     override suspend fun doWork(): Result = weatherUpdateLock.withLock { update() }
+
+    private suspend fun stillSelected(request: WeatherSettingsData): Boolean {
+        val current = settings.first()
+        return current.withoutUpdateState() == request.withoutUpdateState() &&
+            current.lastUpdate == request.lastUpdate && request.provider in plugins.enabledWeatherIds().first()
+    }
 
     private suspend fun update(): Result {
         Log.d("WeatherUpdateWorker", "Requesting weather data")
         val settingsData = settings.first()
+        if (settingsData.provider !in plugins.enabledWeatherIds().first()) return Result.success()
         val provider = WeatherProvider.getInstance(settingsData.provider)
 
         val updateInterval = provider.getUpdateInterval()
@@ -230,6 +249,8 @@ class WeatherUpdateWorker(
                 Log.e("WeatherUpdateWorker", "Could not get location")
                 return Result.failure()
             }
+            // A location fix may have taken minutes. Check authorization again before sharing it.
+            if (!stillSelected(settingsData)) return Result.success()
             settings.setLastLocation(latLon)
             provider.getWeatherData(latLon.lat, latLon.lon)
         } else {
@@ -238,6 +259,7 @@ class WeatherUpdateWorker(
                 Log.e("WeatherUpdateWorker", "Location not set")
                 return Result.failure()
             }
+            if (!stillSelected(settingsData)) return Result.success()
             provider.getWeatherData(location)
         }
 
@@ -247,10 +269,7 @@ class WeatherUpdateWorker(
         } else {
             // Settings can change during the network request. Leave the cache alone when the
             // replacement worker is already waiting to fetch for the new settings.
-            val currentSettings = settings.first()
-            if (currentSettings.withoutUpdateState() != settingsData.withoutUpdateState() ||
-                currentSettings.lastUpdate != settingsData.lastUpdate
-            ) {
+            if (!stillSelected(settingsData)) {
                 Log.i("WeatherUpdateWorker", "Weather settings changed during the update, discarding the result")
                 return Result.success()
             }
