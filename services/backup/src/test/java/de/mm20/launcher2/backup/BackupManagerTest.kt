@@ -58,7 +58,7 @@ class BackupManagerTest {
         return uri
     }
 
-    private suspend fun createBackup(file: File): Boolean =
+    private suspend fun createBackup(file: File): BackupResult =
         BackupManager(context, listOf(FakeComponent("a"), FakeComponent("b"))).backup(document(file))
 
     private fun zip(vararg entries: Pair<String, ByteArray>): ByteArray {
@@ -81,7 +81,7 @@ class BackupManagerTest {
     @Test
     fun restoresABackup() = runBlocking {
         val file = tmp.newFile("backup.kvaesitso")
-        assertTrue(createBackup(file))
+        assertEquals(BackupResult.Complete, createBackup(file))
 
         val a = FakeComponent("a")
         val b = FakeComponent("b")
@@ -90,7 +90,7 @@ class BackupManagerTest {
         assertNotNull(meta)
         assertEquals(BackupCompatibility.Compatible, manager.checkCompatibility(meta!!))
 
-        assertTrue(manager.restore(document(file)))
+        assertEquals(BackupResult.Complete, manager.restore(document(file)))
         assertEquals("data of a", a.restored)
         assertEquals("data of b", b.restored)
     }
@@ -106,7 +106,7 @@ class BackupManagerTest {
         val a = FakeComponent("a")
         val manager = BackupManager(context, listOf(a))
         assertNotNull(manager.readBackupMeta(document(file)))
-        assertFalse(manager.restore(document(file)))
+        assertEquals(BackupResult.Failed, manager.restore(document(file)))
         assertNull(a.restored)
     }
 
@@ -137,6 +137,44 @@ class BackupManagerTest {
                 throw IOException("No space left on device")
             }
         })
-        assertFalse(BackupManager(context, listOf(FakeComponent("a"))).backup(uri))
+        assertEquals(BackupResult.Failed, BackupManager(context, listOf(FakeComponent("a"))).backup(uri))
+    }
+
+    @Test fun partialExportDiscardsBrokenFilesAndReportsPartialRestore() = runBlocking {
+        val broken = object : Backupable {
+            override suspend fun backup(toDir: File) {
+                File(toDir, "unfinished").writeText("partial")
+                throw IOException("component export failed")
+            }
+            override suspend fun restore(fromDir: File) { throw IOException("component import failed") }
+        }
+        val file = tmp.newFile("partial.kvaesitso")
+        val good = FakeComponent("a")
+        val manager = BackupManager(context, listOf(broken, good))
+        val written = manager.backup(document(file))
+        val restored = manager.restore(document(file))
+        val entries = java.util.zip.ZipFile(file).use { zip -> zip.entries().asSequence().map { it.name }.toList() }
+        assertEquals(BackupResult.Partial, written)
+        assertEquals(BackupResult.Partial, restored)
+        assertEquals("data of a", good.restored)
+        assertEquals(listOf("meta", "a"), entries)
+        assertTrue(manager.readBackupMeta(document(file))!!.partial)
+    }
+
+    @Test fun missingComponentsAndBadMetadataAreRejectedBeforeRestore() = runBlocking {
+        val file = tmp.newFile()
+        val good = FakeComponent("a")
+        val manager = BackupManager(context, listOf(good))
+        for (metadata in listOf(
+            "{}", """{"format":"2.0"}""",
+            """{"format":"1.9","partial":false,"components":["a","b"]}""",
+        )) {
+            file.writeBytes(zip("meta" to metadata.toByteArray(), "a" to byteArrayOf(1)))
+            assertEquals(BackupResult.Failed, manager.restore(document(file)))
+            assertNull(good.restored)
+        }
+        file.writeBytes(zip(metaEntry(), "a" to "legacy".toByteArray()))
+        assertEquals(BackupResult.Complete, manager.restore(document(file)))
+        assertEquals("legacy", good.restored)
     }
 }

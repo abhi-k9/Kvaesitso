@@ -17,6 +17,9 @@ data class BackupMetadata(
      * Backup schema version in format x.y.
      */
     val format: String,
+    val partial: Boolean = false,
+    // Old writers emitted an empty "components" array even for a full backup.
+    internal val files: Set<String>? = null,
 ) {
 
     internal suspend fun writeToFile(file: File) {
@@ -25,7 +28,8 @@ data class BackupMetadata(
             "timestamp" to timestamp,
             "format" to format,
             "versionName" to appVersionName,
-            "components" to JSONArray()
+            "components" to JSONArray(files.orEmpty().toList()),
+            "partial" to partial
         )
         withContext(Dispatchers.IO) {
             file.outputStream().bufferedWriter().use {
@@ -40,7 +44,12 @@ data class BackupMetadata(
                 val text = inputStream.reader().readText()
                 try {
                     val json = JSONObject(text)
+                    val entries = if (json.has("partial")) json.getJSONArray("components") else null
                     return@withContext BackupMetadata(
+                        partial = json.optBoolean("partial"),
+                        files = entries?.let { names ->
+                            (0 until names.length()).map { names.getString(it) }.toSet()
+                        },
                         deviceName = json.optString("device"),
                         timestamp = json.optLong("timestamp"),
                         format = json.optString("format"),

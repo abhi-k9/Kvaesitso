@@ -3,7 +3,6 @@ package io.github.abhik9.kvaesitso.plugin.calendarfeeds
 import android.app.Activity
 import android.app.AlertDialog
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
@@ -37,7 +36,9 @@ class FeedsActivity : Activity() {
     private lateinit var feedList: LinearLayout
     private var updatingAll = false
     private val retrying = mutableSetOf<String>()
-    private val statusChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> showFeeds() }
+    private val statusChanged = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key != null && ':' !in key) showFeeds()
+    }
     private lateinit var updateButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -261,25 +262,16 @@ class FeedsActivity : Activity() {
             color = old?.color ?: store.nextColor(),
         )
         scope.launch {
-            val error = FeedRepository.refresh(this@FeedsActivity, feed, validating = true)
+            val error = FeedRepository.save(this@FeedsActivity, feed, old)
             if (error != null) {
                 onDone(error)
                 return@launch
             }
-            // Without a name, the one that the publisher gave the calendar, or the site's
-            val calendar = FeedRepository.getCalendar(this@FeedsActivity, feed)
-            val defaultName = calendar?.name
-                ?: Uri.parse(normalized).host
-                ?: normalized
-            val saved = feed.copy(name = name.ifEmpty { defaultName })
-            val feeds = store.getFeeds()
-            store.setFeeds(
-                if (feeds.any { it.id == saved.id }) feeds.map { if (it.id == saved.id) saved else it }
-                else feeds + saved
-            )
             showFeeds()
             onDone(null)
-            if (old == null && calendar != null) {
+            if (old == null) {
+                val saved = store.getFeeds().find { it.id == feed.id } ?: return@launch
+                val calendar = FeedRepository.getCalendar(this@FeedsActivity, saved) ?: return@launch
                 val now = System.currentTimeMillis()
                 val next = kotlinx.coroutines.withContext(Dispatchers.Default) {
                     occurrences(calendar, now, now + 365L * DateUtils.DAY_IN_MILLIS, java.time.ZoneId.systemDefault())
@@ -300,7 +292,6 @@ class FeedsActivity : Activity() {
         AlertDialog.Builder(this)
             .setMessage(getString(R.string.delete_feed_message, feed.name.ifEmpty { feed.url }))
             .setPositiveButton(R.string.delete) { _, _ ->
-                store.setFeeds(store.getFeeds().filter { it.id != feed.id })
                 FeedRepository.delete(this, feed)
                 showFeeds()
             }

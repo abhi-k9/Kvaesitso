@@ -1,20 +1,22 @@
 package de.mm20.launcher2.wikipedia
 
 import de.mm20.launcher2.plugin.Plugin
+import de.mm20.launcher2.plugin.queryProviders
 import de.mm20.launcher2.search.Article
 import de.mm20.launcher2.search.SearchableRepository
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 
 private const val PluginTypingDelayMillis = 150L
 private const val WikipediaTypingDelayMillis = 750L
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class ArticleRepository(
     private val wikipedia: SearchableRepository<Article>,
     installed: Flow<List<Plugin>>,
@@ -28,16 +30,10 @@ internal class ArticleRepository(
     override fun search(query: String, allowNetwork: Boolean): Flow<List<Article>> {
         if (query.isBlank()) return flowOf(emptyList())
         val plugins = authorities.flatMapLatest { providers ->
-            if (providers.isEmpty()) return@flatMapLatest flowOf(emptyList())
-
-            val searches = providers.map { authority ->
-                flow {
-                    emit(emptyList())
-                    delay(PluginTypingDelayMillis)
-                    emit(searchPlugin(authority, query, allowNetwork))
-                }
+            providers.queryProviders { authority ->
+                delay(PluginTypingDelayMillis)
+                searchPlugin(authority, query, allowNetwork)
             }
-            combine(searches) { groups -> groups.flatMap { it } }
         }
         if (!allowNetwork) return plugins
 

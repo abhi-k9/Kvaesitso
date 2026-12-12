@@ -60,18 +60,14 @@ class PluginSettingsScreenVM : ViewModel(), KoinComponent {
             it?.let { pluginService.getPluginPackageIcon(it) }
         }
 
-    val types: Flow<List<PluginType>> = pluginPackage.map {
-        it?.plugins?.map { it.type }?.distinct() ?: emptyList()
-    }
-
-    val states = pluginPackage
+    private val states = pluginPackage
         .map {
             it?.plugins?.map {
                 val state = pluginService.getPluginState(it)
                 PluginWithState(it, state)
             } ?: emptyList()
         }
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed())
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
 
     val hasPermission = states
         .map {
@@ -79,34 +75,21 @@ class PluginSettingsScreenVM : ViewModel(), KoinComponent {
         }
 
     private val articleSettings by inject<WikipediaSearchSettings>()
-    val articlePlugins = states.map { providers -> providers.filter { it.plugin.type == PluginType.ArticleSearch } }
+    private fun providers(type: PluginType) = states.map { list -> list.filter { it.plugin.type == type } }
+
+    val articlePlugins = providers(PluginType.ArticleSearch)
     val enabledArticlePlugins = articleSettings.enabledPlugins
     fun setArticlePluginEnabled(authority: String, enabled: Boolean) = articleSettings.setPluginEnabled(authority, enabled)
 
-    val filePlugins = states
-        .map {
-            it.filter { it.plugin.type == PluginType.FileSearch }
-        }
+    val filePlugins = providers(PluginType.FileSearch)
 
-    val locationPlugins = states
-        .map {
-            it.filter { it.plugin.type == PluginType.LocationSearch }
-        }
+    val locationPlugins = providers(PluginType.LocationSearch)
 
-    val calendarPlugins = states
-        .map {
-            it.filter { it.plugin.type == PluginType.Calendar }
-        }
+    val calendarPlugins = providers(PluginType.Calendar)
 
-    val contactPlugins = states
-        .map {
-            it.filter { it.plugin.type == PluginType.ContactSearch }
-        }
+    val contactPlugins = providers(PluginType.ContactSearch)
 
-    val weatherPlugins = states
-        .map {
-            it.filter { it.plugin.type == PluginType.Weather }
-        }
+    val weatherPlugins = providers(PluginType.Weather)
 
 
     fun init(pluginId: String) {

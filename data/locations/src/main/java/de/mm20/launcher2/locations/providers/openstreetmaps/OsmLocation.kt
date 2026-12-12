@@ -31,6 +31,8 @@ import de.westnordost.osm_opening_hours.model.StartingAtYear
 import de.westnordost.osm_opening_hours.model.TimeSpan
 import de.westnordost.osm_opening_hours.model.TimesSelector
 import de.westnordost.osm_opening_hours.model.TwentyFourSeven
+import de.westnordost.osm_opening_hours.model.Week
+import de.westnordost.osm_opening_hours.model.WeekRange
 import de.westnordost.osm_opening_hours.model.Weekday
 import de.westnordost.osm_opening_hours.model.WeekdayRange
 import de.westnordost.osm_opening_hours.model.WeekdaysSelector
@@ -45,6 +47,7 @@ import java.time.Duration
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
+import java.time.temporal.IsoFields
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.min
@@ -376,7 +379,17 @@ internal fun parseOpeningSchedule(
         Weekday.Sunday to mutableListOf()
     )
 
+    // OSM numbers weeks using ISO 8601. Late December can already belong to week 1.
+    // A step is relative to the first week of the range, so 2-52/2 selects even weeks.
+    val week = localTime.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)
     for (rule in rangeRules) {
+        if (!rule.weeks.isNullOrEmpty() && rule.weeks.orEmpty().none {
+                when (it) {
+                    is Week -> week == it.week
+                    is WeekRange -> week in it.start..it.end &&
+                            (week - it.start) % (it.step ?: 1).coerceAtLeast(1) == 0
+                }
+            }) continue
         if (rule.weekdays != null) {
             for (selector in rule.weekdays!!) {
                 when (selector) {
@@ -402,7 +415,7 @@ internal fun parseOpeningSchedule(
         }
     }
 
-    // Filter out rules that are not valid for the current year, month, and week.
+    // Apply calendar dates and ordinal weekdays after grouping the matching rules.
     val applicableRules = rulesMap.flatMap { (day, rules) ->
         rules.filterYears(localTime)
             .filterMonths(localTime)

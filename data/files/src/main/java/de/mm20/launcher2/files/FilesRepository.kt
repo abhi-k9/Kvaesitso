@@ -9,30 +9,31 @@ import de.mm20.launcher2.nextcloud.NextcloudApiHelper
 import de.mm20.launcher2.owncloud.OwncloudClient
 import de.mm20.launcher2.permissions.PermissionGroup
 import de.mm20.launcher2.permissions.PermissionsManager
+import de.mm20.launcher2.plugin.PluginRepository
+import de.mm20.launcher2.plugin.PluginType
+import de.mm20.launcher2.plugin.queryProviders
+import de.mm20.launcher2.plugin.selectedProviders
 import de.mm20.launcher2.preferences.search.FileSearchSettings
 import de.mm20.launcher2.search.File
-import de.mm20.launcher2.search.Location
 import de.mm20.launcher2.search.SearchableRepository
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combineTransform
-import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.flow.map
 
 /**
  * Combines partial results from enabled file providers. The local provider needs storage
  * access. Each remote or plugin provider receives the per-query network setting.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class FileRepository(
     private val context: Context,
+    private val plugins: PluginRepository,
     private val permissionsManager: PermissionsManager,
     private val settings: FileSearchSettings,
 ) : SearchableRepository<File> {
@@ -52,49 +53,24 @@ internal class FileRepository(
             return flowOf(persistentListOf())
         }
 
-        val hasPermission = permissionsManager.hasPermission(PermissionGroup.ExternalStorage)
-
-
-        return combineTransform(
-            settings.enabledProviders,
-            hasPermission,
+        val selected = plugins.selectedProviders(
+            PluginType.FileSearch, settings.enabledProviders, "local", "nextcloud", "owncloud"
+        )
+        return combine(
+            selected,
+            permissionsManager.hasPermission(PermissionGroup.ExternalStorage),
             settings.skipNoMediaFolders,
-        ) { providerIds, permission, skipNoMediaFolders ->
-            emit(persistentListOf())
-            if (providerIds.isEmpty()) {
-                return@combineTransform
-            }
-            val providers = providerIds.mapNotNull {
-                when (it) {
-                    "local" -> if (permission) LocalFileProvider(
-                        context,
-                        permissionsManager,
-                        skipNoMediaFolders,
-                    ) else null
-
+        ) { ids, permission, skipNoMedia ->
+            ids.mapNotNull { id ->
+                when (id) {
+                    "local" -> if (permission) LocalFileProvider(context, permissionsManager, skipNoMedia) else null
                     "nextcloud" -> NextcloudFileProvider(nextcloudClient)
                     "owncloud" -> OwncloudFileProvider(owncloudClient)
-                    else -> PluginFileProvider(context, it)
+                    else -> PluginFileProvider(context, id)
                 }
             }
-
-            supervisorScope {
-                val result = MutableStateFlow(persistentListOf<File>())
-
-                for (provider in providers) {
-                    launch {
-                        val r = provider.search(
-                            query,
-                            allowNetwork,
-                        )
-                        result.update {
-                            (it + r).toPersistentList()
-                        }
-                    }
-                }
-                emitAll(result)
-            }
-
-        }
+        }.flatMapLatest { providers ->
+            providers.queryProviders { it.search(query, allowNetwork) }
+        }.map { it.toPersistentList() }
     }
 }

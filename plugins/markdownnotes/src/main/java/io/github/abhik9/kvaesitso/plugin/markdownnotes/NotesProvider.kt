@@ -3,6 +3,9 @@ package io.github.abhik9.kvaesitso.plugin.markdownnotes
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import java.util.PriorityQueue
 import de.mm20.launcher2.plugin.config.QueryPluginConfig
 import de.mm20.launcher2.plugin.config.StorageStrategy
 import de.mm20.launcher2.sdk.PluginState
@@ -25,16 +28,13 @@ class NotesProvider : FileProvider(QueryPluginConfig(storageStrategy = StorageSt
         val caller = callingPackage ?: return emptyList()
         val words = queryWords(query)
         if (words.isEmpty()) return emptyList()
-        return NotesIndex.read(context).values.mapNotNull { note ->
-            note.metadata.rank(words, note.filename)?.let { it to note }
-        }.sortedWith(compareBy({ it.first }, { it.second.metadata.title }, { it.second.uri.toString() }))
-            .take(50).map { (_, note) -> result(context, caller, note) }
+        return bestNotes(NotesIndex.read(context).values, words).map { result(context, caller, it) }
     }
 
     override suspend fun get(id: String, params: GetParams): File? {
         val context = context ?: return null
         val caller = callingPackage ?: return null
-        return NotesIndex.read(context)[Uri.parse(id)]?.let { result(context, caller, it) }
+        return NotesIndex.lookup(context, Uri.parse(id))?.let { result(context, caller, it) }
     }
 
     private fun result(context: Context, caller: String, note: Note): File {
@@ -46,4 +46,19 @@ class NotesProvider : FileProvider(QueryPluginConfig(storageStrategy = StorageSt
             mimeType = "text/markdown", size = note.size, path = listOf(note.folder, note.filename)
                 .filter(String::isNotEmpty).joinToString("/"), isDirectory = false)
     }
+}
+
+/** Bound the sort and URI grants to the best 50 matches, even for a very common tag. */
+internal suspend fun bestNotes(notes: Collection<Note>, words: List<String>): List<Note> {
+    val order = compareBy<Pair<Int, Note>>({ it.first }, { it.second.metadata.title }, { it.second.uri.toString() })
+    val best = PriorityQueue(50, order.reversed())
+    val job = currentCoroutineContext()
+    for (note in notes) {
+        job.ensureActive()
+        val rank = note.metadata.rank(words, note.filename) ?: continue
+        if (best.size == 50 && rank > best.peek().first) continue
+        best.add(rank to note)
+        if (best.size > 50) best.remove()
+    }
+    return best.sortedWith(order).map { it.second }
 }

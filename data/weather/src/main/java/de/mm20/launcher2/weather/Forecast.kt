@@ -27,9 +27,9 @@ data class Forecast(
     val minTemp: Double? = null,
     /** The max temperature, in Kelvin **/
     val maxTemp: Double? = null,
-    /** The temperature, in hPa **/
+    /** Atmospheric pressure in hPa **/
     val pressure: Double? = null,
-    /** The temperature, in percent **/
+    /** Relative humidity in percent **/
     val humidity: Double? = null,
     /** The icon, one of [UNKNOWN], [CLEAR], [OVERCAST], [EXTREME_COLD], [LIGHT_RAIN], [HAZE],
      * [FOG], [HAIL], [EXTREME_HEAT], [PARTLY_CLOUDY], [RAIN], [HEAVY_RAIN] [SLEET], [SNOW],

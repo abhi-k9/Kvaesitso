@@ -64,19 +64,11 @@ class CalendarFeedsProvider : CalendarProvider(
 
         return feeds.flatMap { feed ->
             val calendar = FeedRepository.getCalendar(context, feed) ?: return@flatMap emptyList()
-            occurrences(calendar, from, to, zone)
-                .filter { text == null || it.event.matches(text) }
-                .map { it.toCalendarEvent(context, feed) }
-        }
-            .sortedBy { it.startTime ?: it.endTime }
-            // Daily events would otherwise fill the search results for two years
+            // A single feed cannot contribute more than the global limit.
+            occurrences(calendar, from, to, zone, text).take(MaxResults).map { it to feed }
+        }.sortedBy { it.first.start }
             .take(MaxResults)
-    }
-
-    private fun IcsEvent.matches(text: String): Boolean {
-        return summary.contains(text, ignoreCase = true) ||
-                location?.contains(text, ignoreCase = true) == true ||
-                description?.contains(text, ignoreCase = true) == true
+            .map { (occurrence, feed) -> occurrence.toCalendarEvent(context, feed) }
     }
 
     private fun Occurrence.toCalendarEvent(context: Context, feed: Feed): CalendarEvent {

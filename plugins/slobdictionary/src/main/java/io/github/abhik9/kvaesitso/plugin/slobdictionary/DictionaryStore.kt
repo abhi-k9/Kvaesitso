@@ -18,8 +18,15 @@ internal object DictionaryStore {
 
     fun installed(context: Context) = file(context).isFile
 
-    fun <T> read(context: Context, block: (SlobReader) -> T): T =
-        RandomAccessFile(file(context), "r").use { block(SlobReader(it)) }
+    // Pair the file descriptor and cache under the same lock as rename. A query that outlives
+    // a replacement can only populate the old cache, even if both files use the same UUID.
+    private val publication = Any()
+    private var cache = BinCache()
+
+    fun <T> read(context: Context, block: (SlobReader) -> T): T {
+        val (file, bins) = synchronized(publication) { RandomAccessFile(file(context), "r") to cache }
+        return file.use { block(SlobReader(it, bins)) }
+    }
 
     suspend fun importFile(context: Context, input: InputStream) = withContext(Dispatchers.IO) {
         changes.withLock {
@@ -37,7 +44,10 @@ internal object DictionaryStore {
                 }
                 RandomAccessFile(temp, "r").use { SlobReader(it) }
                 currentCoroutineContext().ensureActive()
-                Os.rename(temp.path, file(context).path)
+                synchronized(publication) {
+                    Os.rename(temp.path, file(context).path)
+                    cache = BinCache()
+                }
             } finally {
                 temp.delete()
             }
@@ -46,6 +56,9 @@ internal object DictionaryStore {
 
     suspend fun remove(context: Context) = changes.withLock {
         val file = file(context)
-        if (file.exists()) Os.remove(file.path)
+        synchronized(publication) {
+            if (file.exists()) Os.remove(file.path)
+            cache = BinCache()
+        }
     }
 }

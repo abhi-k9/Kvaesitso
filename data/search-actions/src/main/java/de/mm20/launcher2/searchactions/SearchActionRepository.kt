@@ -1,15 +1,14 @@
 package de.mm20.launcher2.searchactions
 
+import androidx.room3.withWriteTransaction
 import android.content.Context
 import de.mm20.launcher2.backup.Backupable
-import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.database.AppDatabase
 import de.mm20.launcher2.database.entities.SearchActionEntity
 import de.mm20.launcher2.ktx.jsonObjectOf
 import de.mm20.launcher2.searchactions.builders.AddTaskActionBuilder
 import de.mm20.launcher2.searchactions.builders.CallActionBuilder
 import de.mm20.launcher2.searchactions.builders.CreateContactActionBuilder
-import de.mm20.launcher2.searchactions.builders.PrivateSpaceLockActionBuilder
 import de.mm20.launcher2.searchactions.builders.EmailActionBuilder
 import de.mm20.launcher2.searchactions.builders.MessageActionBuilder
 import de.mm20.launcher2.searchactions.builders.OpenUrlActionBuilder
@@ -28,7 +27,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
-import org.json.JSONException
 import java.io.File
 import java.util.UUID
 
@@ -130,14 +128,16 @@ internal class SearchActionRepositoryImpl(
 
     override suspend fun restore(fromDir: File) = withContext(Dispatchers.IO) {
         val dao = database.backupDao()
-        dao.wipeSearchActions()
 
         val files =
             fromDir.listFiles { _, name -> name.startsWith("searchactions.") } ?: return@withContext
+        if (files.isEmpty()) return@withContext
 
-        for (file in files) {
-            val searchActions = mutableListOf<SearchActionEntity>()
-            try {
+        // A malformed later page must roll back the wipe and all earlier inserts.
+        database.withWriteTransaction {
+            dao.wipeSearchActions()
+            for (file in files.sortedBy { it.name }) {
+                val searchActions = mutableListOf<SearchActionEntity>()
                 val jsonArray = JSONArray(file.readText())
 
                 for (i in 0 until jsonArray.length()) {
@@ -147,7 +147,10 @@ internal class SearchActionRepositoryImpl(
 
                     var iconFile: File? = null
 
-                    val asset = customIcon?.let { File(fromDir, it) }
+                    val asset = customIcon?.let {
+                        require(it == File(it).name && it.startsWith("asset.searchaction."))
+                        File(fromDir, it)
+                    }
                     if (asset != null && asset.exists()) {
                         iconFile = File(context.filesDir, UUID.randomUUID().toString())
                         asset.inputStream().use { inStream ->
@@ -171,9 +174,6 @@ internal class SearchActionRepositoryImpl(
                 }
 
                 dao.importSearchActions(searchActions)
-
-            } catch (e: JSONException) {
-                CrashReporter.logException(e)
             }
         }
     }

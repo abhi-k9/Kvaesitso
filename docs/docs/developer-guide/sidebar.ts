@@ -31,6 +31,10 @@ export const DeveloperGuideSidebar: DefaultTheme.SidebarItem[] = [
     text: 'Project Structure',
     items: [
       {
+        text: 'Search, backups and fork releases',
+        link: '/docs/developer-guide/project-structure/fork-maintenance',
+      },
+      {
         text: 'Modules',
         link: '/docs/developer-guide/project-structure/modules',
       },

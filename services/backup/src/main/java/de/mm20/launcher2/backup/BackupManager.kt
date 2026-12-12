@@ -5,124 +5,114 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.io.OutputStream
+import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
+enum class BackupResult { Complete, Partial, Failed }
+
 /**
- * Coordinates the Backupable components registered in Koin. Restore extracts the archive
- * before handing the staging directory to components. A readable archive can contain a
- * component that fails to restore.
+ * A component owns a set of flat files. Stage each export independently so a failure halfway
+ * through a page never leaks into a usable archive. Validate the entire archive before calling
+ * any restorer. Individual restorers are responsible for their own database transactions.
  */
 class BackupManager(
     private val context: Context,
     private val components: List<Backupable>,
 ) {
-    private val scope = CoroutineScope(Dispatchers.Default + Job())
+    private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val operations = Mutex()
 
-    /**
-     * Create a backup
-     * @return false if the backup couldn't be written
-     */
-    suspend fun backup(
-        uri: Uri
-    ): Boolean {
-
-        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-
-        val meta = BackupMetadata(
-            appVersionName = packageInfo.versionName ?: "",
-            timestamp = System.currentTimeMillis(),
-            deviceName = Build.MODEL,
-            format = BackupFormat,
-        )
-
-        return withContext(Dispatchers.IO) {
-            // Writing can fail, e.g. if the storage is full or the target app (e.g. a cloud
-            // storage provider) throws.
+    private suspend fun staged(block: suspend (File) -> BackupResult): BackupResult = operations.withLock {
+        try {
+            val dir = Files.createTempDirectory(context.cacheDir.toPath(), "backup-").toFile()
             try {
-                val outputStream = context.contentResolver.openOutputStream(uri)
-                    ?: return@withContext false
-                outputStream.use {
-                    val backupDir = File(context.cacheDir, "backup")
-                    if (backupDir.exists()) {
-                        backupDir.deleteRecursively()
-                    }
-                    backupDir.mkdirs()
-
-                    val metaFile = File(backupDir, "meta")
-                    meta.writeToFile(metaFile)
-
-                    for (component in components) {
-                        try {
-                            component.backup(backupDir)
-                        } catch (e: Exception) {
-                            if (e is CancellationException) throw e
-                            Log.e("BackupManager", "Failed to back up ${component::class.java.name}", e)
-                        }
-                    }
-
-                    createArchive(backupDir, it)
-                }
-                true
-            } catch (e: IOException) {
-                Log.e("BackupManager", "Failed to create backup", e)
-                false
-            } catch (e: SecurityException) {
-                Log.e("BackupManager", "Failed to create backup", e)
-                false
+                block(dir)
+            } finally {
+                dir.deleteRecursively()
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("BackupManager", "Backup operation failed", e)
+            BackupResult.Failed
         }
     }
 
-    /**
-     * Restore a backup
-     * @return false if the backup couldn't be read (e.g. because it is corrupt); nothing has been
-     * restored then
-     */
-    suspend fun restore(
-        uri: Uri,
-    ): Boolean {
-        var success = false
-        val job = scope.launch {
-            withContext(Dispatchers.IO) {
-                val restoreDir = File(context.cacheDir, "restore")
-                if (restoreDir.exists()) {
-                    restoreDir.deleteRecursively()
-                }
-                restoreDir.mkdirs()
-                try {
-                    val inputStream = context.contentResolver.openInputStream(uri)
-                        ?: return@withContext
-                    inputStream.use { extractArchive(it, restoreDir) }
-                } catch (e: IOException) {
-                    // e.g. a truncated archive, whose meta entry could still be read
-                    Log.e("BackupManager", "Failed to read backup", e)
-                    return@withContext
-                } catch (e: SecurityException) {
-                    Log.e("BackupManager", "Failed to read backup", e)
-                    return@withContext
-                }
-
-                for (component in components) {
-                    // Don't let a single broken component abort the restore (or crash the app)
-                    try {
-                        component.restore(restoreDir)
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        Log.e("BackupManager", "Failed to restore ${component::class.java.name}", e)
-                    }
-                }
-                success = true
-            }
+    private suspend fun runComponent(component: Backupable, action: suspend () -> Unit): Boolean =
+        try {
+            action()
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("BackupManager", "Failed to process ${component::class.java.name}", e)
+            false
         }
-        job.join()
-        return success
+
+    suspend fun backup(uri: Uri): BackupResult = withContext(Dispatchers.IO) {
+        staged { dir ->
+            val files = linkedMapOf<String, File>()
+            var partial = false
+            for ((index, component) in components.withIndex()) {
+                val part = File(dir, index.toString())
+                check(part.mkdir())
+                if (!runComponent(component) { component.backup(part) }) {
+                    partial = true
+                    continue
+                }
+                for (file in checkNotNull(part.listFiles())) {
+                    check(file.isFile && file.name != "meta" && files.put(file.name, file) == null)
+                }
+            }
+            if (files.isEmpty()) return@staged BackupResult.Failed
+            val meta = File(dir, "meta")
+            BackupMetadata(
+                appVersionName = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
+                timestamp = System.currentTimeMillis(),
+                deviceName = Build.MODEL,
+                format = BackupFormat,
+                partial = partial,
+                files = files.keys,
+            ).writeToFile(meta)
+            val output = context.contentResolver.openOutputStream(uri) ?: return@staged BackupResult.Failed
+            ZipOutputStream(output).use { zip ->
+                for (file in listOf(meta) + files.values) {
+                    zip.putNextEntry(ZipEntry(file.name))
+                    file.inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
+                }
+            }
+            if (partial) BackupResult.Partial else BackupResult.Complete
+        }
     }
+
+    // Restoring launcher preferences can recreate the activity. Finish the operation even if
+    // the sheet's view model is destroyed while it waits for the result.
+    suspend fun restore(uri: Uri): BackupResult = scope.async {
+        staged { dir ->
+            val input = context.contentResolver.openInputStream(uri) ?: return@staged BackupResult.Failed
+            val files = input.use { extractArchive(it, dir) }
+            if ("meta" !in files || files.size < 2) return@staged BackupResult.Failed
+            val meta = File(dir, "meta").inputStream().use { BackupMetadata.fromInputStream(it) }
+                ?: return@staged BackupResult.Failed
+            if (checkCompatibility(meta) == BackupCompatibility.Incompatible ||
+                (meta.files != null && meta.files != files - "meta")
+            ) return@staged BackupResult.Failed
+
+            var partial = meta.partial
+            for (component in components) {
+                if (!runComponent(component) { component.restore(dir) }) partial = true
+            }
+            if (partial) BackupResult.Partial else BackupResult.Complete
+        }
+    }.await()
 
     suspend fun readBackupMeta(uri: Uri): BackupMetadata? {
         return withContext(Dispatchers.IO) {
@@ -150,45 +140,26 @@ class BackupManager(
         }
     }
 
-    private suspend fun createArchive(dir: File, outputStream: OutputStream) = withContext(Dispatchers.IO){
-        val zipStream = ZipOutputStream(outputStream)
-
-        val fileList = dir.listFiles()
-
-        for (file in fileList) {
-            zipStream.putNextEntry(ZipEntry(file.name))
-            file.inputStream().use {
-                it.copyTo(zipStream)
+    private fun extractArchive(input: InputStream, dir: File): Set<String> {
+        val names = mutableSetOf<String>()
+        ZipInputStream(input).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                val name = entry.name
+                require(!entry.isDirectory && name !in listOf("", ".", "..") &&
+                    name == File(name).name && names.add(name)) { "Invalid or duplicate backup entry" }
+                File(dir, name).outputStream().use { zip.copyTo(it) }
+                zip.closeEntry()
             }
-            zipStream.closeEntry()
         }
-        zipStream.close()
-    }
-
-    private suspend fun extractArchive(inputStream: InputStream, outDir: File) = withContext(Dispatchers.IO) {
-        val zipStream = ZipInputStream(inputStream)
-        val canonicalOutDir = outDir.canonicalFile
-        var entry = zipStream.nextEntry
-        while(entry != null) {
-            val file = File(outDir, entry.name)
-            // Backups are flat archives. Skip everything else, in particular entries like
-            // "../foo" that would be written outside of outDir (zip path traversal).
-            if (!entry.isDirectory && file.canonicalFile.parentFile == canonicalOutDir) {
-                file.outputStream().use {
-                    zipStream.copyTo(it)
-                }
-            }
-            zipStream.closeEntry()
-
-            entry = zipStream.nextEntry
-        }
+        return names
     }
 
     fun checkCompatibility(meta: BackupMetadata): BackupCompatibility {
         val format = meta.format.split(".")
         val x = format.getOrNull(0)?.toIntOrNull() ?: return BackupCompatibility.Incompatible
         val y = format.getOrNull(1)?.toIntOrNull() ?: return BackupCompatibility.Incompatible
-        if (x != BackupFormatMajor) return BackupCompatibility.Incompatible
+        if (format.size != 2 || x != BackupFormatMajor || y < 0) return BackupCompatibility.Incompatible
         if (y != BackupFormatMinor) return BackupCompatibility.PartiallyCompatible
         return BackupCompatibility.Compatible
     }

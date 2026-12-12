@@ -137,6 +137,12 @@ fun RestoreBackupSheet(
                                         )
                                     )
                                 } else {
+                                    if (metadata?.partial == true) {
+                                        SmallMessage(
+                                            icon = R.drawable.warning_24px,
+                                            text = stringResource(R.string.restore_partial_warning)
+                                        )
+                                    }
                                     if (compatibility == BackupCompatibility.PartiallyCompatible) {
                                         SmallMessage(
                                             color = MaterialTheme.colorScheme.secondary,
@@ -154,6 +160,14 @@ fun RestoreBackupSheet(
                                 }
                             }
                         }
+                    }
+
+                    RestoreBackupState.Partial -> {
+                        LargeMessage(
+                            modifier = Modifier.navigationBarsPadding(),
+                            icon = R.drawable.warning_24px,
+                            text = stringResource(R.string.restore_partial)
+                        )
                     }
 
                     RestoreBackupState.Restored -> {

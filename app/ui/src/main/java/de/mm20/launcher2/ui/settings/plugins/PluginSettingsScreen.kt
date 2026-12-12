@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -65,6 +66,11 @@ data class PluginSettingsRoute(val pluginId: String) : NavKey
 fun PluginSettingsScreen(pluginId: String) {
     val backStack = LocalBackStack.current
     val activity = LocalActivity.current
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    fun navigateBack() {
+        if (backStack.size <= 1) backDispatcher?.onBackPressed()
+        else backStack.removeLastOrNull()
+    }
     val context = LocalContext.current
     val viewModel: PluginSettingsScreenVM = viewModel()
     LaunchedEffect(pluginId) {
@@ -73,7 +79,6 @@ fun PluginSettingsScreen(pluginId: String) {
 
     val pluginPackage by viewModel.pluginPackage.collectAsStateWithLifecycle(null)
     val icon by viewModel.icon.collectAsStateWithLifecycle(null)
-    val types by viewModel.types.collectAsStateWithLifecycle(emptyList())
 
     val hasPermission by viewModel.hasPermission.collectAsStateWithLifecycle(
         null,
@@ -147,11 +152,7 @@ fun PluginSettingsScreen(pluginId: String) {
                 ),
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (backStack.size <= 1) {
-                            activity?.onBackPressed()
-                        } else {
-                            backStack.removeLastOrNull()
-                        }
+                        navigateBack()
                     }) {
                         Icon(
                             painterResource(R.drawable.arrow_back_24px),
@@ -182,11 +183,7 @@ fun PluginSettingsScreen(pluginId: String) {
                     }
                     IconButton(onClick = {
                         viewModel.uninstall(context)
-                        if (backStack.size <= 1) {
-                            activity?.onBackPressed()
-                        } else {
-                            backStack.removeLastOrNull()
-                        }
+                        navigateBack()
                     }) {
                         Icon(
                             painterResource(R.drawable.delete_24px),
@@ -325,47 +322,13 @@ fun PluginSettingsScreen(pluginId: String) {
                                         null,
                                         minActiveState = Lifecycle.State.RESUMED
                                     )
-                                    val selectedCalendars =
-                                        remember(excludedCalendars, calendarLists) {
-                                            calendarLists?.size?.minus(excludedCalendars.count {
-                                                it.startsWith(
-                                                    plugin.plugin.authority
-                                                )
-                                            })
-                                        }
-                                    GuardedPreference(
-                                        locked = state is PluginState.Error || state is PluginState.SetupRequired,
-                                        icon = if (state is PluginState.Error) R.drawable.error_24px else R.drawable.info_24px,
-                                        description = when (state) {
-                                            is PluginState.Error -> {
-                                                stringResource(R.string.plugin_state_error)
-                                            }
-
-                                            is PluginState.SetupRequired -> {
-                                                state.message
-                                                    ?: stringResource(R.string.plugin_state_setup_required)
-                                            }
-
-                                            else -> ""
-                                        },
-                                        onUnlock = if (state is PluginState.SetupRequired) {
-                                            {
-
-                                                try {
-                                                    state.setupActivity.sendWithBackgroundPermission(
-                                                        context
-                                                    )
-                                                } catch (e: PendingIntent.CanceledException) {
-                                                    CrashReporter.logException(e)
-                                                }
-                                            }
-                                        } else null
-                                    ) {
+                                    val selectedCalendars = calendarLists?.count { it.id !in excludedCalendars }
+                                    ProviderGuard(state) {
                                         PreferenceWithSwitch(
                                             title = plugin.plugin.label,
                                             enabled = enabledCalendarSearchPlugins != null && state is PluginState.Ready,
                                             summary = (state as? PluginState.SetupRequired)?.message
-                                                ?: if (selectedCalendars != null && calendarLists != null) {
+                                                ?: if (selectedCalendars != null) {
                                                     pluralStringResource(
                                                         R.plurals.calendar_search_enabled_lists,
                                                         selectedCalendars,
@@ -402,34 +365,7 @@ fun PluginSettingsScreen(pluginId: String) {
                             ) {
                                 for (plugin in weatherPlugins) {
                                     val state = plugin.state
-                                    GuardedPreference(
-                                        locked = state is PluginState.Error || state is PluginState.SetupRequired,
-                                        icon = if (state is PluginState.Error) R.drawable.error_24px else R.drawable.info_24px,
-                                        description = when (state) {
-                                            is PluginState.Error -> {
-                                                stringResource(R.string.plugin_state_error)
-                                            }
-
-                                            is PluginState.SetupRequired -> {
-                                                state.message
-                                                    ?: stringResource(R.string.plugin_state_setup_required)
-                                            }
-
-                                            else -> ""
-                                        },
-                                        onUnlock = if (state is PluginState.SetupRequired) {
-                                            {
-
-                                                try {
-                                                    state.setupActivity.sendWithBackgroundPermission(
-                                                        context
-                                                    )
-                                                } catch (e: PendingIntent.CanceledException) {
-                                                    CrashReporter.logException(e)
-                                                }
-                                            }
-                                        } else null
-                                    ) {
+                                    ProviderGuard(state) {
                                         Preference(
                                             title = plugin.plugin.label,
                                             enabled = state is PluginState.Ready && weatherProviderId != plugin.plugin.authority,
@@ -469,29 +405,11 @@ private fun SearchProviderCategory(
     onToggle: (String, Boolean) -> Unit,
 ) {
     if (providers.isEmpty()) return
-    val context = LocalContext.current
     PreferenceCategory(title, iconPadding = false) {
         for ((plugin, state) in providers) {
             val setup = state as? PluginState.SetupRequired
             val ready = state as? PluginState.Ready
-            GuardedPreference(
-                locked = state is PluginState.Error || setup != null,
-                icon = if (state is PluginState.Error) R.drawable.error_24px else R.drawable.info_24px,
-                description = when {
-                    state is PluginState.Error -> stringResource(R.string.plugin_state_error)
-                    setup != null -> setup.message ?: stringResource(R.string.plugin_state_setup_required)
-                    else -> ""
-                },
-                onUnlock = setup?.let {
-                    {
-                        try {
-                            it.setupActivity.sendWithBackgroundPermission(context)
-                        } catch (e: PendingIntent.CanceledException) {
-                            CrashReporter.logException(e)
-                        }
-                    }
-                },
-            ) {
+            ProviderGuard(state) {
                 SwitchPreference(
                     title = plugin.label,
                     enabled = enabled != null && ready != null,
@@ -503,4 +421,29 @@ private fun SearchProviderCategory(
             }
         }
     }
+}
+
+@Composable
+private fun ProviderGuard(state: PluginState?, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val setup = state as? PluginState.SetupRequired
+    GuardedPreference(
+        locked = state is PluginState.Error || setup != null,
+        icon = if (state is PluginState.Error) R.drawable.error_24px else R.drawable.info_24px,
+        description = when {
+            state is PluginState.Error -> stringResource(R.string.plugin_state_error)
+            setup != null -> setup.message ?: stringResource(R.string.plugin_state_setup_required)
+            else -> ""
+        },
+        onUnlock = setup?.let {
+            {
+                try {
+                    it.setupActivity.sendWithBackgroundPermission(context)
+                } catch (e: PendingIntent.CanceledException) {
+                    CrashReporter.logException(e)
+                }
+            }
+        },
+        preference = content,
+    )
 }

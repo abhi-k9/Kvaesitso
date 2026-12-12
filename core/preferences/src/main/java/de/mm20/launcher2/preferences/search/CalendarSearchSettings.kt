@@ -9,9 +9,6 @@ class CalendarSearchSettings internal constructor(
     val providers
         get() = dataStore.data.map { it.calendarSearchProviders }
 
-    val enabledProviders
-        get() = dataStore.data.map { it.calendarSearchProviders }
-
     fun isProviderEnabled(provider: String) = dataStore.data.map { it.calendarSearchProviders.contains(provider) }
 
     fun setProviderEnabled(provider: String, enabled: Boolean) {

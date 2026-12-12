@@ -30,6 +30,26 @@ class IcsTest {
         return occurrences(IcsParser.parse(ics), start, end, zone)
     }
 
+    @Test
+    fun daylightSavingGapDoesNotConsumeCount() {
+        val ics = calendar("DTSTART;TZID=America/New_York:20260307T023000\nRRULE:FREQ=DAILY;COUNT=3")
+        val days = expand(ics, "2026-03-07T00:00", "2026-03-12T00:00")
+        assertEquals(listOf(7, 9, 10).map { millis("2026-03-%02dT02:30".format(java.util.Locale.ROOT, it)) },
+            days.map { it.start })
+    }
+
+    @Test
+    fun searchRespectsNonMatchingOverridesAndMatchingReplacements() {
+        val calendar = IcsParser.parse(calendar(
+            "UID:a\nSUMMARY:Coffee\nDTSTART:20260303T090000\nRRULE:FREQ=DAILY;COUNT=2",
+            "UID:a\nSUMMARY:Tea\nRECURRENCE-ID:20260304T090000\nDTSTART:20260304T110000",
+        ))
+        val (from, to) = window("2026-03-01T00:00", "2026-03-06T00:00")
+        fun find(query: String) = occurrences(calendar, from, to, newYork, query).single().start
+        assertEquals(millis("2026-03-03T09:00"), find("coffee"))
+        assertEquals(millis("2026-03-04T11:00"), find("TEA"))
+    }
+
     // Parsing
 
     @Test

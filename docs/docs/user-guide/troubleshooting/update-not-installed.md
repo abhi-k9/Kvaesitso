@@ -36,3 +36,12 @@ correctly, it is recommended to install the previous version first, restore the 
 the latest version. For example, if you want to upgrade from `1.34.2-fdroid` to `1.35.0` (GitHub), install
 `1.34.2` (GitHub) first, restore the backup, then update to `1.35.0` (GitHub).
 :::
+
+## Check the backup before switching builds
+
+Keep your previous complete backup until you have verified the new one. If the launcher
+reports an incomplete backup, keep the original installation and retry before uninstalling.
+The restore screen warns when a backup was saved with missing components. Restoring can also
+report a partial result if an individual component fails. Check your favorites, widgets and
+settings afterwards. Plugin files and Android folder grants belong to their respective apps
+and may need to be set up separately.

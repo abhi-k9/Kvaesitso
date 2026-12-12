@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.mm20.launcher2.backup.BackupCompatibility
 import de.mm20.launcher2.backup.BackupManager
+import de.mm20.launcher2.backup.BackupResult
 import de.mm20.launcher2.backup.BackupMetadata
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
@@ -41,11 +42,10 @@ class RestoreBackupSheetVM : ViewModel(), KoinComponent {
 
         viewModelScope.launch {
             state.value = RestoreBackupState.Restoring
-            state.value = if (backupManager.restore(uri)) {
-                RestoreBackupState.Restored
-            } else {
-                // e.g. a corrupt archive
-                RestoreBackupState.InvalidFile
+            state.value = when (backupManager.restore(uri)) {
+                BackupResult.Complete -> RestoreBackupState.Restored
+                BackupResult.Partial -> RestoreBackupState.Partial
+                BackupResult.Failed -> RestoreBackupState.InvalidFile
             }
         }
     }
@@ -56,5 +56,6 @@ enum class RestoreBackupState {
     InvalidFile,
     Ready,
     Restoring,
+    Partial,
     Restored,
 }

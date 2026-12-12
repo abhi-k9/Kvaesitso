@@ -3,7 +3,6 @@ package de.mm20.launcher2.ui.launcher.search
 import android.content.Context
 import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
@@ -403,49 +402,25 @@ class SearchVM : ViewModel(), KoinComponent {
                         privateSpaceAppResults.clear()
                         appFolders.updateItems(folders)
 
-                        appResults.updateItems(
-                            results.apps
-                            ?.filterNot { hiddenKeySet.contains(it.key) }
-                            ?.applyRanking(query)
-                        )
-                        appShortcutResults.updateItems(
-                            results.shortcuts
-                            ?.filterNot { hiddenKeySet.contains(it.key) }
-                            ?.applyRanking(query)
-                        )
-                        fileResults.updateItems(
-                            results.files
-                            ?.filterNot { hiddenKeySet.contains(it.key) }
-                            ?.applyRanking(query)
-                        )
+                        // Share query preparation and learned ranks across all result categories.
+                        val ranking = QueryRanking(query)
+                        suspend fun <T : SavableSearchable> List<T>?.visibleRanked() =
+                            this?.filterNot { it.key in hiddenKeySet }?.applyRanking(ranking)
 
-                        contactResults.updateItems(
-                            results.contacts?.filterNot { hiddenKeySet.contains(it.key) }
-                                ?.applyRanking(query)
-                        )
-                        calendarResults.updateItems(
-                            results.calendars?.filterNot { hiddenKeySet.contains(it.key) }
-                                ?.applyRanking(query)
-                        )
+                        appResults.updateItems(results.apps.visibleRanked())
+                        appShortcutResults.updateItems(results.shortcuts.visibleRanked())
+                        fileResults.updateItems(results.files.visibleRanked())
+                        contactResults.updateItems(results.contacts.visibleRanked())
+                        calendarResults.updateItems(results.calendars.visibleRanked())
+                        val fix = devicePoseProvider.lastCachedLocation
                         locationResults.updateItems(
-                            results.locations?.filterNot { hiddenKeySet.contains(it.key) }
-                                ?.let { locations ->
-                                    devicePoseProvider.lastCachedLocation?.let {
-                                        locations.asSequence()
-                                            .sortedWith { a, b ->
-                                                a.distanceTo(it).compareTo(b.distanceTo(it))
-                                            }
-                                            .distinctBy { it.key }
-                                            .toList()
-                                    } ?: locations.applyRanking(query)
-                                }
+                            if (fix == null) results.locations.visibleRanked()
+                            else results.locations?.filterNot { it.key in hiddenKeySet }
+                                ?.sortedBy { it.distanceTo(fix) }
+                                ?.distinctBy { it.key }
                         )
-                        articleResults.updateItems(
-                            results.wikipedia?.applyRanking(query)
-                        )
-                        websiteResults.updateItems(
-                            results.websites?.applyRanking(query)
-                        )
+                        articleResults.updateItems(results.wikipedia.visibleRanked())
+                        websiteResults.updateItems(results.websites.visibleRanked())
                         calculatorResults.updateItems(results.calculators)
                         unitConverterResults.updateItems(results.unitConverters)
 
@@ -557,17 +532,21 @@ class SearchVM : ViewModel(), KoinComponent {
         expandedCategory.value = category
     }
 
-    private suspend fun <T : SavableSearchable> List<T>.applyRanking(query: String): List<T> {
+    private inner class QueryRanking(private val query: String) {
+        val scorer by lazy { ResultScore.prepare(stringNormalizer.normalize(query), keyboardLayout) }
+        private var learned: Map<String, Int>? = null
+
+        suspend fun ranks(): Map<String, Int> =
+            learned ?: learnedSearchRepository.getRanks(query).also { learned = it }
+    }
+
+    private suspend fun <T : SavableSearchable> List<T>.applyRanking(ranking: QueryRanking): List<T> {
         if (size <= 1) return this
         val weights = searchableRepository.getWeights(map { it.key }).first()
-        val learned = learnedSearchRepository.getRanks(query)
-        // Not every repository scores its results: score those here, once per result, with the
-        // same normalization (case, accents, transliteration) as the scored ones.
-        val normalizedQuery = stringNormalizer.normalize(query)
-        val scorer = ResultScore.prepare(normalizedQuery, keyboardLayout)
+        val learned = ranking.ranks()
         val scores = map { item ->
             if (item.score.isUnspecified) {
-                scorer.score(
+                ranking.scorer.score(
                     primaryFields = listOf(stringNormalizer.normalize(item.labelOverride ?: item.label)),
                 ).score
             } else {

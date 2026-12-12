@@ -9,6 +9,19 @@ import android.os.Bundle
 import de.mm20.launcher2.plugin.contracts.PluginContract
 import de.mm20.launcher2.plugin.contracts.SearchPluginContract
 import de.mm20.launcher2.search.UpdateResult
+import de.mm20.launcher2.calendar.CalendarRepositoryImpl
+import de.mm20.launcher2.permissions.PermissionsManager
+import de.mm20.launcher2.preferences.search.CalendarSearchSettings
+import de.mm20.launcher2.plugin.Plugin
+import de.mm20.launcher2.plugin.PluginType
+import de.mm20.launcher2.plugin.PluginRepository
+import io.mockk.mockk
+import io.mockk.every
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -94,6 +107,42 @@ class PluginCalendarProviderTest {
         assertTrue(host.get(saved.id).isFailure)
         plugin.response = { throw IllegalStateException("Provider unavailable") }
         assertTrue(host.refresh(saved, 0) is UpdateResult.TemporarilyUnavailable)
+    }
+
+    @Test
+    fun packageAndSearchSwitchesControlAnActiveQuery() = runBlocking {
+        val authority = "calendar.test"
+        val permissions = mockk<PermissionsManager> { every { hasPermission(any()) } returns flowOf(false) }
+        val selected = MutableStateFlow(setOf(authority))
+        val settings = mockk<CalendarSearchSettings> {
+            every { providers } returns selected
+            every { excludedCalendars } returns flowOf(emptySet())
+        }
+        val enabled = MutableStateFlow(emptyList<Plugin>())
+        val inventory = mockk<PluginRepository> {
+            every { findMany(PluginType.Calendar, true, null) } returns enabled
+        }
+        val repo = CalendarRepositoryImpl(RuntimeEnvironment.getApplication(), permissions, inventory, settings)
+        var queries = 0
+        plugin.response = {
+            queries++
+            events(1)
+        }
+        var received = false
+        withTimeout(5000) {
+            repo.search("any", false).onEach { results ->
+                if (enabled.value.isEmpty()) {
+                    assertTrue(results.isEmpty())
+                    assertEquals(0, queries)
+                    enabled.value = listOf(Plugin(true, "Calendar", packageName = "calendar",
+                        className = "CalendarPlugin", type = PluginType.Calendar, authority = authority))
+                } else if (results.isNotEmpty()) {
+                    received = true
+                    selected.value = emptySet()
+                }
+            }.first { received && it.isEmpty() }
+        }
+        assertEquals(1, queries)
     }
 
     companion object {

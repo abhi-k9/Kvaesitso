@@ -1,6 +1,7 @@
 package io.github.abhik9.kvaesitso.plugin.calendarfeeds
 
 import java.time.DayOfWeek
+import java.time.ZoneId
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
@@ -119,14 +120,17 @@ internal data class RecurrenceRule(
         start: LocalDateTime,
         end: LocalDateTime,
         from: LocalDateTime = start,
+        zone: ZoneId? = null,
     ): Sequence<LocalDateTime> = sequence {
         val last = minOf(end, until ?: end)
         if (last < start || last < from) return@sequence
         val startDate = start.toLocalDate()
         val firstPeriod = periodIndex(startDate, from.toLocalDate()).coerceAtLeast(0)
         val lastPeriod = periodIndex(startDate, last.toLocalDate())
-        // With COUNT, skipped matches still count. A plain daily rule has one match per period.
-        val onePerPeriod = frequency == Frequency.Daily &&
+        // RFC 5545 3.3.10 excludes nonexistent local times even from COUNT. Only use the
+        // constant-time COUNT shortcut when every skipped period must yield an occurrence.
+        val rules = zone?.rules?.takeUnless { it.isFixedOffset }
+        val onePerPeriod = rules == null && bySetPos.isEmpty() && frequency == Frequency.Daily &&
                 byDay.isEmpty() && byMonthDay.isEmpty() && byMonth.isEmpty()
         val first = if (count == null || onePerPeriod) firstPeriod else 0L
         var produced = if (onePerPeriod) first else 0L
@@ -137,6 +141,7 @@ internal data class RecurrenceRule(
                 if (occurrence < start) continue
                 if (occurrence >= end || occurrence > last) return@sequence
                 if (count != null && produced >= count) return@sequence
+                if (rules != null && rules.getValidOffsets(occurrence).isEmpty()) continue
                 produced++
                 if (occurrence >= from) yield(occurrence)
             }

@@ -35,6 +35,7 @@ internal fun occurrences(
     from: Long,
     to: Long,
     defaultZone: ZoneId,
+    text: String? = null,
 ): List<Occurrence> {
     val floatingZone = calendar.timeZone ?: defaultZone
     val (overrides, masters) = calendar.events.partition { it.recurrenceId != null }
@@ -48,13 +49,19 @@ internal fun occurrences(
         occurrenceKey(uid, override.recurrenceId!!, masterZone)
     }
 
+    // Filter after collecting ALL override keys. A renamed exception must still suppress
+    // the original occurrence even when the new title no longer matches the query.
+    fun IcsEvent.matches() = text == null || summary.contains(text, ignoreCase = true) ||
+            location?.contains(text, ignoreCase = true) == true ||
+            description?.contains(text, ignoreCase = true) == true
+
     val result = mutableListOf<Occurrence>()
     for (event in masters) {
-        if (event.cancelled) continue
+        if (event.cancelled || !event.matches()) continue
         result += occurrencesOf(event, from, to, floatingZone, defaultZone, overrideKeys)
     }
     for (override in overrides) {
-        if (override.cancelled) continue
+        if (override.cancelled || !override.matches()) continue
         val single = override.copy(rrule = null, rdates = emptyList(), exdates = emptyList())
         result += occurrencesOf(single, from, to, floatingZone, defaultZone, emptySet())
     }
@@ -110,7 +117,7 @@ private fun occurrencesOf(
         // covers a repeated or skipped local hour at a time-zone transition.
         val earliest = LocalDateTime.ofInstant(Instant.ofEpochMilli(from).minus(length), zone)
             .minusDays(lengthDays + 1)
-        starts += rule.occurrences(localStart, windowEnd, earliest)
+        starts += rule.occurrences(localStart, windowEnd, earliest, if (allDay) null else zone)
     } else {
         // Without a (supported) rule, there's just the first occurrence
         starts += localStart

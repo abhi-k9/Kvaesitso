@@ -786,6 +786,9 @@
     </plurals>
     <!-- Remaining charge time of an hour or more. %1$s: hours and minutes, e.g. "2 hours, 40 minutes" -->
     <string name="battery_part_remaining_charge_time_long">Full in %1$s</string>
+    <string name="backup_partial">Some data could not be saved. Keep your previous backup and try again.</string>
+    <string name="restore_partial_warning">This backup is incomplete. Missing settings and data will stay as they are.</string>
+    <string name="restore_partial">Some data could not be restored. Check your settings and favorites.</string>
     <string name="backup_complete">The backup has been completed.</string>
     <!-- Shown if writing a backup failed, e.g. because the storage is full -->
     <string name="backup_failed">The backup could not be saved.</string>

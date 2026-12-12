@@ -13,34 +13,31 @@ import de.mm20.launcher2.permissions.PermissionGroup
 import de.mm20.launcher2.permissions.PermissionsManager
 import de.mm20.launcher2.plugin.PluginRepository
 import de.mm20.launcher2.plugin.PluginType
+import de.mm20.launcher2.plugin.queryProviders
+import de.mm20.launcher2.plugin.selectedProviders
 import de.mm20.launcher2.preferences.search.CalendarSearchSettings
 import de.mm20.launcher2.search.CalendarEvent
 import de.mm20.launcher2.search.SearchableRepository
 import de.mm20.launcher2.tasks.TasksApp
+import kotlin.time.Duration.Companion.days
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.combineTransform
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.transform
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration.Companion.days
 
 interface CalendarRepository : SearchableRepository<CalendarEvent> {
     fun findMany(
@@ -81,6 +78,7 @@ enum class TaskChangeResult {
     Failed,
 }
 
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 internal class CalendarRepositoryImpl(
     private val context: Context,
     private val permissionsManager: PermissionsManager,
@@ -90,17 +88,17 @@ internal class CalendarRepositoryImpl(
 
     override fun search(query: String, allowNetwork: Boolean): Flow<ImmutableList<CalendarEvent>> {
         if (query.isBlank() || query.length < 2) {
-            return flow {
-                emit(persistentListOf())
-            }
+            return flowOf(persistentListOf())
         }
 
         val hasCalendarPermission = permissionsManager.hasPermission(PermissionGroup.Calendar)
         val hasTasksPermission = permissionsManager.hasPermission(PermissionGroup.Tasks)
-        val providerIds = settings.providers
-        val excludedCalendars = settings.excludedCalendars
+        val providerIds = pluginRepository.selectedProviders(
+            PluginType.Calendar, settings.providers, "local", "tasks.org"
+        )
+        val excludedCalendars = settings.excludedCalendars.distinctUntilChanged()
 
-        return combineTransform(
+        return combine(
             hasCalendarPermission,
             hasTasksPermission,
             providerIds,
@@ -119,18 +117,16 @@ internal class CalendarRepositoryImpl(
             }
 
             val now = System.currentTimeMillis()
-            emitAll(
-                queryCalendarEvents(
-                    query = query,
-                    excludeAllDayEvents = false,
-                    excludeCalendars = excludedCalendars.toList(),
-                    providers = providers,
-                    intervalStart = now,
-                    intervalEnd = now + 730.days.inWholeMilliseconds,
-                    allowNetwork = allowNetwork,
-                )
+            queryCalendarEvents(
+                query = query,
+                excludeAllDayEvents = false,
+                excludeCalendars = excludedCalendars.toList(),
+                providers = providers,
+                intervalStart = now,
+                intervalEnd = now + 730.days.inWholeMilliseconds,
+                allowNetwork = allowNetwork,
             )
-        }
+        }.flatMapLatest { it }
     }
 
     override fun findMany(
@@ -147,21 +143,21 @@ internal class CalendarRepositoryImpl(
             type = PluginType.Calendar,
             enabled = true,
         )
-        return combineTransform(
+        return combine(
             hasCalendarPermission,
             hasTasksPermission,
             plugins,
             tasksChanges(),
         ) { calPerm, taskPerm, plugins, _ ->
             val providers = buildList {
-                if (calPerm) add(AndroidCalendarProvider(context)) else null
+                if (calPerm) add(AndroidCalendarProvider(context))
                 if (taskPerm) add(
                     TasksCalendarProvider(
                         context,
                         includeOverdue = includeOverdueTasks,
                         includeUndated = includeUndatedTasks,
                     )
-                ) else null
+                )
                 addAll(
                     plugins.map {
                         PluginCalendarProvider(context, it.authority)
@@ -169,25 +165,22 @@ internal class CalendarRepositoryImpl(
                 )
             }
 
-            emitAll(
-                queryCalendarEvents(
-                    query = null,
-                    intervalStart = from,
-                    intervalEnd = to,
-                    excludeAllDayEvents = excludeAllDayEvents,
-                    excludeCalendars = excludeCalendars,
-                    providers = providers,
-                    allowNetwork = false,
-                ).debounce(500)
-            )
-        }
+            queryCalendarEvents(
+                query = null,
+                intervalStart = from,
+                intervalEnd = to,
+                excludeAllDayEvents = excludeAllDayEvents,
+                excludeCalendars = excludeCalendars,
+                providers = providers,
+                allowNetwork = false,
+            ).debounce(500)
+        }.flatMapLatest { it }
     }
 
     /**
      * Emits once, and again whenever a task changes in the Tasks app. Only versions of Tasks that
      * can change tasks for other apps tell about changes; for older versions, this emits once.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
     private fun tasksChanges(): Flow<Unit> {
         return permissionsManager.hasPermission(PermissionGroup.Tasks).flatMapLatest { granted ->
             if (!granted || !TasksApp.hasApi(context)) return@flatMapLatest flowOf(Unit)
@@ -235,33 +228,20 @@ internal class CalendarRepositoryImpl(
         excludeCalendars: List<String> = emptyList(),
         allowNetwork: Boolean = false,
         providers: List<CalendarProvider>,
-    ): Flow<ImmutableList<CalendarEvent>> = flow {
-        supervisorScope {
-            val result = MutableStateFlow(persistentListOf<CalendarEvent>())
-
-            for (provider in providers) {
-                launch {
-                    val r = provider.search(
-                        query,
-                        from = intervalStart,
-                        to = intervalEnd,
-                        excludedCalendars = excludeCalendars.mapNotNull {
-                            // Plugin calendar IDs may contain ':' themselves, only split once
-                            val (namespace, id) = it.split(":", limit = 2)
-                                .takeIf { it.size == 2 } ?: return@mapNotNull null
-                            if (namespace == provider.namespace) id else null
-                        },
-                        excludeAllDayEvents = excludeAllDayEvents,
-                        allowNetwork = allowNetwork,
-                    )
-                    result.update {
-                        (it + r).toPersistentList()
-                    }
-                }
-            }
-            emitAll(result)
-        }
-    }
+    ): Flow<ImmutableList<CalendarEvent>> = providers.queryProviders { provider ->
+        provider.search(
+            query,
+            from = intervalStart,
+            to = intervalEnd,
+            excludedCalendars = excludeCalendars.mapNotNull { key ->
+                // Only split the namespace. A provider-local ID can contain colons.
+                val prefix = provider.namespace + ":"
+                if (key.startsWith(prefix)) key.removePrefix(prefix) else null
+            },
+            excludeAllDayEvents = excludeAllDayEvents,
+            allowNetwork = allowNetwork,
+        )
+    }.map { it.toPersistentList() }
 
     override fun getCalendars(providerId: String?): Flow<List<CalendarList>> {
         val hasCalendarPermission = permissionsManager.hasPermission(PermissionGroup.Calendar)
@@ -279,7 +259,7 @@ internal class CalendarRepositoryImpl(
 
                 "tasks.org" -> hasTaskPermission.map { if (it) listOf(TasksCalendarProvider(context)) else emptyList() }
                 else -> pluginRepository.get(providerId).map {
-                    if (it?.enabled == true) listOf(
+                    if (it?.enabled == true && it.type == PluginType.Calendar) listOf(
                         PluginCalendarProvider(
                             context,
                             providerId
@@ -305,19 +285,8 @@ internal class CalendarRepositoryImpl(
             }
         }
 
-        return providers.transform { providers ->
-            supervisorScope {
-                val result = MutableStateFlow(emptyList<CalendarList>())
-                for (provider in providers) {
-                    launch {
-                        val r = provider.getCalendarLists()
-                        result.update { it + r }
-                    }
-                }
-                emitAll(result)
-            }
+        return providers.flatMapLatest { sources ->
+            sources.queryProviders { it.getCalendarLists() }
         }
-
-
     }
 }

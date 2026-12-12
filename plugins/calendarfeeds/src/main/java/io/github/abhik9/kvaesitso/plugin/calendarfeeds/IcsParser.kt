@@ -59,7 +59,9 @@ internal data class IcsCalendar(
  */
 internal object IcsParser {
 
-    fun parse(text: String): IcsCalendar {
+    /** Be tolerant of unknown event properties, but never publish a truncated subscription. */
+    fun parse(text: String, requireComplete: Boolean = false): IcsCalendar {
+        var hasCalendar = false
         var calendarName: String? = null
         var calendarZone: ZoneId? = null
         val events = mutableListOf<IcsEvent>()
@@ -73,6 +75,10 @@ internal object IcsParser {
             when (contentLine.name) {
                 "BEGIN" -> {
                     val component = contentLine.value.uppercase()
+                    if (requireComplete) {
+                        check(components.isEmpty() == (component == "VCALENDAR"))
+                        if (component == "VCALENDAR") hasCalendar = true
+                    }
                     components.addLast(component)
                     if (component == "VEVENT" && components.size == 2) {
                         event = mutableMapOf()
@@ -81,6 +87,7 @@ internal object IcsParser {
 
                 "END" -> {
                     val component = components.removeLastOrNull()
+                    if (requireComplete) check(component == contentLine.value.uppercase())
                     if (component == "VEVENT" && components.size == 1) {
                         event?.let { toEvent(it) }?.let { events += it }
                         event = null
@@ -102,6 +109,7 @@ internal object IcsParser {
                 }
             }
         }
+        if (requireComplete) check(hasCalendar && components.isEmpty())
         return IcsCalendar(name = calendarName, timeZone = calendarZone, events = events)
     }
 
