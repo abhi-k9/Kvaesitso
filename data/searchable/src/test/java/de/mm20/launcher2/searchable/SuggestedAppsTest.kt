@@ -182,6 +182,24 @@ class SuggestedAppsTest {
     }
 
     @Test
+    fun missingOrBrokenFavoritePagesLeaveExistingFavoritesIntact() = runBlocking {
+        val original = app("kept", excluded = true)
+        dao.upsert(original)
+        val repository = SavableSearchableRepositoryImpl(database, mockk())
+        val directory = File(context.cacheDir, "partial-favorites").apply { mkdirs() }
+        try {
+            repository.restore(directory)
+            assertEquals(original, dao.getByKey("kept").first())
+            File(directory, "favorites.0000").writeText("[]")
+            File(directory, "favorites.0001").writeText("[")
+            assertTrue(runCatching { repository.restore(directory) }.isFailure)
+            assertEquals(original, dao.getByKey("kept").first())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun backupsRetainExclusionsAndOldBackupsDefaultToAllowed() = runBlocking {
         val original = app("excluded", excluded = true).copy(lastLaunchedAt = 1234L)
         dao.upsert(original)

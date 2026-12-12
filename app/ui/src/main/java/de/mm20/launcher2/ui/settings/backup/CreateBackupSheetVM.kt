@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.mm20.launcher2.backup.BackupManager
+import de.mm20.launcher2.backup.BackupResult
 import kotlinx.coroutines.launch
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -22,10 +23,10 @@ class CreateBackupSheetVM : ViewModel(), KoinComponent {
     fun createBackup(uri: Uri) {
         viewModelScope.launch {
             state.value = CreateBackupState.BackingUp
-            state.value = if (backupManager.backup(uri)) {
-                CreateBackupState.BackedUp
-            } else {
-                CreateBackupState.Failed
+            state.value = when (backupManager.backup(uri)) {
+                BackupResult.Complete -> CreateBackupState.BackedUp
+                BackupResult.Partial -> CreateBackupState.Partial
+                BackupResult.Failed -> CreateBackupState.Failed
             }
         }
     }
@@ -34,6 +35,7 @@ class CreateBackupSheetVM : ViewModel(), KoinComponent {
 enum class CreateBackupState {
     Ready,
     BackingUp,
+    Partial,
     BackedUp,
     Failed,
 }

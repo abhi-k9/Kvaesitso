@@ -131,14 +131,8 @@ interface SavableSearchableRepository : Backupable {
     )
 
     /**
-     * Returns the given keys sorted by relevance.
-     * The first item in the list is the most relevant.
-     * Unknown keys will not be included in the result.
+     * Stored ranking weights by stable key. Unknown keys get the default weight in search.
      */
-    fun sortByRelevance(keys: List<String>): Flow<List<String>>
-
-    fun sortByWeight(keys: List<String>): Flow<List<String>>
-
     fun getWeights(keys: List<String>): Flow<Map<String, Double>>
 
     /**
@@ -496,16 +490,6 @@ internal class SavableSearchableRepositoryImpl(
         }
     }
 
-    override fun sortByRelevance(keys: List<String>): Flow<List<String>> {
-        if (keys.size > 999) return flowOf(emptyList())
-        return database.searchableDao().sortByRelevance(keys)
-    }
-
-    override fun sortByWeight(keys: List<String>): Flow<List<String>> {
-        if (keys.size > 999) return flowOf(emptyList())
-        return database.searchableDao().sortByWeight(keys)
-    }
-
     override fun getWeights(keys: List<String>): Flow<Map<String, Double>> {
         if (keys.size > 999) return flowOf(emptyMap())
         return database.searchableDao().getWeights(keys)
@@ -614,14 +598,16 @@ internal class SavableSearchableRepositoryImpl(
 
     override suspend fun restore(fromDir: File) = withContext(Dispatchers.IO) {
         val dao = database.backupDao()
-        dao.wipeFavorites()
 
         val files =
             fromDir.listFiles { _, name -> name.startsWith("favorites.") } ?: return@withContext
+        if (files.isEmpty()) return@withContext
 
-        for (file in files) {
-            val favorites = mutableListOf<SavedSearchableEntity>()
-            try {
+        // A malformed later page must roll back the wipe and all earlier inserts.
+        database.withWriteTransaction {
+            dao.wipeFavorites()
+            for (file in files.sortedBy { it.name }) {
+                val favorites = mutableListOf<SavedSearchableEntity>()
                 val jsonArray = JSONArray(file.readText())
 
                 for (i in 0 until jsonArray.length()) {
@@ -641,9 +627,6 @@ internal class SavableSearchableRepositoryImpl(
                 }
 
                 dao.importFavorites(favorites)
-
-            } catch (e: JSONException) {
-                CrashReporter.logException(e)
             }
         }
     }

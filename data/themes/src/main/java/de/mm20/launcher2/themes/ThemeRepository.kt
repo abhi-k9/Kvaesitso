@@ -1,8 +1,8 @@
 package de.mm20.launcher2.themes
 
+import androidx.room3.withWriteTransaction
 import android.content.Context
 import de.mm20.launcher2.backup.Backupable
-import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.database.AppDatabase
 import de.mm20.launcher2.database.entities.ColorsEntity
 import de.mm20.launcher2.database.entities.ShapesEntity
@@ -17,9 +17,7 @@ import de.mm20.launcher2.themes.typography.TypographyRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.SerializationException
 import java.io.File
-import java.io.IOException
 
 /**
  * Stores the four independently selectable parts of a theme. Backups include imported font
@@ -79,90 +77,43 @@ class ThemeRepository(
             if (name != File(name).name ||
                 name.substringAfterLast('.', "").lowercase() !in FontManager.FontExtensions
             ) continue
-            try {
-                fontsDir.mkdirs()
-                file.copyTo(File(fontsDir, name), overwrite = true)
-            } catch (e: IOException) {
-                CrashReporter.logException(e)
-            }
+            fontsDir.mkdirs()
+            file.copyTo(File(fontsDir, name), overwrite = true)
         }
 
+        // Each theme collection is optional in older archives. Preserve any absent collection.
         val dao = database.themeDao()
-        dao.deleteAllColors()
-
-        val colorFiles =
-            fromDir.listFiles { _, name -> name.startsWith("colors.") }
-                ?: return@withContext
-
-        for (file in colorFiles) {
-            val data = file.readText()
-            val colors: List<ColorsEntity> = try {
-                Json.Lenient.decodeFromString(data)
-            } catch (e: SerializationException) {
-                CrashReporter.logException(e)
-                continue
-            } catch (e: IllegalArgumentException) {
-                CrashReporter.logException(e)
-                continue
+        val files = checkNotNull(fromDir.listFiles()).sortedBy { it.name }
+        database.withWriteTransaction {
+            val colors = files.filter { it.name.startsWith("colors.") }
+            if (colors.isNotEmpty()) {
+                dao.deleteAllColors()
+                for (page in colors) {
+                    dao.insertAllColors(Json.Lenient.decodeFromString<List<ColorsEntity>>(page.readText()))
+                }
             }
-            dao.insertAllColors(colors)
-        }
-
-        dao.deleteAllShapes()
-        val shapeFiles =
-            fromDir.listFiles { _, name -> name.startsWith("shapes.") }
-                ?: return@withContext
-        for (file in shapeFiles) {
-            val data = file.readText()
-            val shapes: List<ShapesEntity> = try {
-                Json.Lenient.decodeFromString(data)
-            } catch (e: SerializationException) {
-                CrashReporter.logException(e)
-                continue
-            } catch (e: IllegalArgumentException) {
-                CrashReporter.logException(e)
-                continue
+            val shapes = files.filter { it.name.startsWith("shapes.") }
+            if (shapes.isNotEmpty()) {
+                dao.deleteAllShapes()
+                for (page in shapes) {
+                    dao.insertAllShapes(Json.Lenient.decodeFromString<List<ShapesEntity>>(page.readText()))
+                }
             }
-            dao.insertAllShapes(shapes)
-        }
-
-        dao.deleteAllTransparencies()
-        val transparencyFiles =
-            fromDir.listFiles { _, name -> name.startsWith("transparencies.") }
-                ?: return@withContext
-        for (file in transparencyFiles) {
-            val data = file.readText()
-            val transparencies: List<TransparenciesEntity>  = try {
-                Json.Lenient.decodeFromString(data)
-            } catch (e: SerializationException) {
-                CrashReporter.logException(e)
-                continue
-            } catch (e: IllegalArgumentException) {
-                CrashReporter.logException(e)
-                continue
+            val transparencies = files.filter { it.name.startsWith("transparencies.") }
+            if (transparencies.isNotEmpty()) {
+                dao.deleteAllTransparencies()
+                for (page in transparencies) {
+                    dao.insertAllTransparencies(Json.Lenient.decodeFromString<List<TransparenciesEntity>>(page.readText()))
+                }
             }
-            dao.insertAllTransparencies(transparencies)
-        }
-
-        dao.deleteAllTypographies()
-        val typographyFiles =
-            fromDir.listFiles { _, name -> name.startsWith("typographies.") }
-                ?: return@withContext
-        for (file in typographyFiles) {
-            val data = file.readText()
-            val typographies: List<TypographyEntity> = try {
-                Json.Lenient.decodeFromString(data)
-            } catch (e: SerializationException) {
-                CrashReporter.logException(e)
-                continue
-            } catch (e: IllegalArgumentException) {
-                CrashReporter.logException(e)
-                continue
+            val typographies = files.filter { it.name.startsWith("typographies.") }
+            if (typographies.isNotEmpty()) {
+                dao.deleteAllTypographies()
+                for (page in typographies) {
+                    dao.insertAllTypographies(Json.Lenient.decodeFromString<List<TypographyEntity>>(page.readText()))
+                }
             }
-            dao.insertAllTypographies(typographies)
         }
-
-
     }
 
     companion object {

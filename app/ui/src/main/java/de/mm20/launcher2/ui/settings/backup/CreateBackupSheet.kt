@@ -77,12 +77,12 @@ fun CreateBackupSheet(
                         id = R.string.backup_complete
                     )
                 )
-            } else if (it == CreateBackupState.Failed) {
+            } else if (it == CreateBackupState.Failed || it == CreateBackupState.Partial) {
                 LargeMessage(
                     modifier = Modifier.aspectRatio(1f),
                     icon = R.drawable.error_48px,
                     text = stringResource(
-                        id = R.string.backup_failed
+                        id = if (it == CreateBackupState.Partial) R.string.backup_partial else R.string.backup_failed
                     )
                 )
             }

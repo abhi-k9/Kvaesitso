@@ -2,7 +2,6 @@ package de.mm20.launcher2.data.customattrs
 
 import androidx.room3.withWriteTransaction
 import de.mm20.launcher2.backup.Backupable
-import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.database.AppDatabase
 import de.mm20.launcher2.database.entities.CustomAttributeEntity
 import de.mm20.launcher2.searchable.SavableSearchableRepository
@@ -27,7 +26,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import org.json.JSONArray
-import org.json.JSONException
 import java.io.File
 import java.text.Collator
 import java.util.concurrent.ConcurrentHashMap
@@ -302,15 +300,17 @@ internal class CustomAttributesRepositoryImpl(
 
     override suspend fun restore(fromDir: File) = withContext(Dispatchers.IO) {
         val dao = appDatabase.backupDao()
-        dao.wipeCustomAttributes()
 
         val files =
             fromDir.listFiles { _, name -> name.startsWith("customizations.") }
                 ?: return@withContext
+        if (files.isEmpty()) return@withContext
 
-        for (file in files) {
-            val customAttrs = mutableListOf<CustomAttributeEntity>()
-            try {
+        // A malformed later page must roll back the wipe and all earlier inserts.
+        appDatabase.withWriteTransaction {
+            dao.wipeCustomAttributes()
+            for (file in files.sortedBy { it.name }) {
+                val customAttrs = mutableListOf<CustomAttributeEntity>()
                 val jsonArray = JSONArray(file.readText())
 
                 for (i in 0 until jsonArray.length()) {
@@ -326,9 +326,6 @@ internal class CustomAttributesRepositoryImpl(
                 }
 
                 dao.importCustomAttributes(customAttrs)
-
-            } catch (e: JSONException) {
-                CrashReporter.logException(e)
             }
         }
     }

@@ -1,7 +1,6 @@
 package de.mm20.launcher2.settings
 
 import android.content.Context
-import android.util.Log
 import androidx.datastore.core.DataMigration
 import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -12,9 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.serialization.SerializationException
 import java.io.File
-import java.io.IOException
 
 abstract class BaseSettings<T>(
     internal val context: Context,
@@ -54,20 +51,8 @@ abstract class BaseSettings<T>(
         if (!file.exists()) {
             return
         }
-        try {
-            file.inputStream().use {
-                val data = serializer.readFrom(it)
-                context.dataStore.updateData {
-                    data
-                }
-            }
-        } catch (e: SerializationException) {
-            Log.e("MM20", "Cannot restore $fileName", e)
-        } catch (e: IllegalArgumentException) {
-            Log.e("MM20", "Cannot restore $fileName", e)
-        } catch (e: IOException) {
-            // Serializers usually wrap parsing errors in a CorruptionException (an IOException)
-            Log.e("MM20", "Cannot restore $fileName", e)
-        }
+        // Let BackupManager report an unreadable component and continue with the others.
+        val data = file.inputStream().use { serializer.readFrom(it) }
+        context.dataStore.updateData { data }
     }
 }
