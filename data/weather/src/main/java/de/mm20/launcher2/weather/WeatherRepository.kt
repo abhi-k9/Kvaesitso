@@ -49,6 +49,7 @@ interface WeatherRepository {
     fun deleteForecasts()
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class WeatherRepositoryImpl(
     private val context: Context,
     private val database: AppDatabase,

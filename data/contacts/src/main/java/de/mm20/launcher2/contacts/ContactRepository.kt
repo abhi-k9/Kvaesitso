@@ -12,11 +12,13 @@ import de.mm20.launcher2.plugin.selectedProviders
 import de.mm20.launcher2.preferences.search.ContactSearchSettings
 import de.mm20.launcher2.search.Contact
 import de.mm20.launcher2.search.SearchableRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class ContactRepository(
     private val context: Context,
     private val plugins: PluginRepository,

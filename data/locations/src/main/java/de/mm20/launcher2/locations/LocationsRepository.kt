@@ -19,6 +19,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.timeout
  * Runs enabled place providers around the device location. A better fix can change both the
  * search area and the distances returned for the same text.
  */
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 internal class LocationsRepository(
     private val context: Context,
     private val plugins: PluginRepository,
@@ -43,7 +45,6 @@ internal class LocationsRepository(
     private val osmLocationProvider: OsmLocationProvider,
 ) : SearchableRepository<Location> {
 
-    @OptIn(FlowPreview::class)
     override fun search(
         query: String,
         allowNetwork: Boolean

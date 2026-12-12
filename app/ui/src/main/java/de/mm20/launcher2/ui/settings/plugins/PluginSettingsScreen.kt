@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.content.Intent
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -65,6 +66,11 @@ data class PluginSettingsRoute(val pluginId: String) : NavKey
 fun PluginSettingsScreen(pluginId: String) {
     val backStack = LocalBackStack.current
     val activity = LocalActivity.current
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    fun navigateBack() {
+        if (backStack.size <= 1) backDispatcher?.onBackPressed()
+        else backStack.removeLastOrNull()
+    }
     val context = LocalContext.current
     val viewModel: PluginSettingsScreenVM = viewModel()
     LaunchedEffect(pluginId) {
@@ -146,11 +152,7 @@ fun PluginSettingsScreen(pluginId: String) {
                 ),
                 navigationIcon = {
                     IconButton(onClick = {
-                        if (backStack.size <= 1) {
-                            activity?.onBackPressed()
-                        } else {
-                            backStack.removeLastOrNull()
-                        }
+                        navigateBack()
                     }) {
                         Icon(
                             painterResource(R.drawable.arrow_back_24px),
@@ -181,11 +183,7 @@ fun PluginSettingsScreen(pluginId: String) {
                     }
                     IconButton(onClick = {
                         viewModel.uninstall(context)
-                        if (backStack.size <= 1) {
-                            activity?.onBackPressed()
-                        } else {
-                            backStack.removeLastOrNull()
-                        }
+                        navigateBack()
                     }) {
                         Icon(
                             painterResource(R.drawable.delete_24px),

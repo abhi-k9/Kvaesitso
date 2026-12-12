@@ -19,6 +19,7 @@ import de.mm20.launcher2.search.SearchableRepository
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.map
  * Combines partial results from enabled file providers. The local provider needs storage
  * access. Each remote or plugin provider receives the per-query network setting.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class FileRepository(
     private val context: Context,
     private val plugins: PluginRepository,

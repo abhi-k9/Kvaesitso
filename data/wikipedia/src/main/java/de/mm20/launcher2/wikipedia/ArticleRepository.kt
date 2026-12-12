@@ -5,6 +5,7 @@ import de.mm20.launcher2.plugin.queryProviders
 import de.mm20.launcher2.search.Article
 import de.mm20.launcher2.search.SearchableRepository
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.onStart
 private const val PluginTypingDelayMillis = 150L
 private const val WikipediaTypingDelayMillis = 750L
 
+@OptIn(ExperimentalCoroutinesApi::class)
 internal class ArticleRepository(
     private val wikipedia: SearchableRepository<Article>,
     installed: Flow<List<Plugin>>,

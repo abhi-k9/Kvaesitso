@@ -26,6 +26,7 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
@@ -77,6 +78,7 @@ enum class TaskChangeResult {
     Failed,
 }
 
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 internal class CalendarRepositoryImpl(
     private val context: Context,
     private val permissionsManager: PermissionsManager,
@@ -179,7 +181,6 @@ internal class CalendarRepositoryImpl(
      * Emits once, and again whenever a task changes in the Tasks app. Only versions of Tasks that
      * can change tasks for other apps tell about changes; for older versions, this emits once.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
     private fun tasksChanges(): Flow<Unit> {
         return permissionsManager.hasPermission(PermissionGroup.Tasks).flatMapLatest { granted ->
             if (!granted || !TasksApp.hasApi(context)) return@flatMapLatest flowOf(Unit)
