@@ -1,0 +1,90 @@
+# Search, backups and fork releases
+
+## Follow a query from the launcher to a plugin
+
+1. Start at `PluginServiceImpl` in `services/plugins`. Discovery reconciles Android content
+   providers with `PluginRepositoryImpl` in `data/plugins`. A package can expose multiple
+   authorities. The user enables the package, grants the launcher access and selects individual
+   search sources. Preserve those choices when the package is disabled.
+2. In `core/base`, `ProviderQueries.kt` intersects the selected authorities with enabled
+   providers of the requested type. Built-in providers use reserved IDs and their own permission
+   checks. Calendar widgets have separate calendar exclusions. The article repository keeps
+   Wikipedia independent of plugin changes.
+3. Repositories use `flatMapLatest` to replace outstanding work when the provider set changes.
+   `queryProviders` combines partial lists in provider order. An exception from one provider
+   leaves other results usable. Always rethrow cancellation. Avoid collecting a long-lived
+   child flow inside a sequential settings collector, which blocks later preference changes.
+4. `QueryPluginApi` builds the content URI and passes a cancellation signal to Android.
+   The SDK's `QueryPluginProvider` checks caller permission, dispatches the request and
+   serializes results to a cursor. Capture the Binder calling package before suspending.
+   Check cancellation while scanning files or decompressing multiple entries.
+5. `SearchVM` filters hidden keys before ranking, including articles and websites. Query
+   normalization and learned ranks are shared within one emission. A new emission can see
+   updated ranks. Locations use distance when a fix is available.
+
+### Saved results
+
+Use a stable ID that survives process death. A successful empty lookup means the item has gone
+away and the launcher may remove the saved reference. A failed lookup, including unavailable
+storage, must be reported as a failure so it can be retried. Test both outcomes through the
+content provider. `StoreReference` resolves an ID with `get`. `StoreCopy` serializes the
+item and uses `refresh` to distinguish unchanged, unavailable and updated copies.
+
+- Markdown Notes uses document URIs and checks the selected tree before treating a missing
+  note as deleted. Its one-minute index keeps metadata in memory. An explicit refresh rereads
+  every note. The provider grants read access only for the top 50 results.
+- Offline Dictionary binds a reference index to a dictionary UUID. The importer replaces the
+  file and its single-bin cache together. Bins larger than 4 MiB stay local to a reader. A
+  preview tries the first 8 KiB and falls back to the full article for anchors or short text.
+- Calendar Feeds validates the component stack before publishing a download. Feed edits and
+  deletion share a short lock with publication. HTTP requests run outside that lock.
+  Conditional requests can reuse a saved body. Match event text after recording all overrides
+  and before expanding recurrence rules. Count only valid local times in recurring events.
+- Weather uses WorkManager for periodic and immediate updates. Compare settings without
+  worker-written timestamps and locations to avoid scheduling loops. A worker can start in a
+  fresh process, so check provider availability again before sharing a location and before
+  saving a forecast.
+
+## Backups and migrations
+
+Register a `Backupable` in Koin. Give each component stable, unique flat filenames. A failed
+export discards that component's staging directory. Current metadata lists the expected files
+and a partial flag. Legacy format 1.9 archives can have an empty components list without this
+flag. The manager checks the archive, metadata and file inventory before invoking restorers.
+A missing component leaves existing data alone. An explicit empty page can clear a collection.
+Use a Room write transaction for replacement across pages and propagate failures to the manager.
+A partial restore does not roll back other components that have already succeeded.
+
+## Test and release this fork
+
+Run commands from the repository root with Java 21 and the Android SDK from the
+[setup guide](../setup). The test script discovers modules with a `src/test` directory.
+Robolectric modules share `gradle/robolectric.gradle.kts` and the Android framework artifact
+pinned in the version catalog.
+
+```bash
+.github/scripts/unit-tests.sh
+bash .github/scripts/test-plugin-apks.sh
+(cd docs && npm ci && npm run docs:build)
+```
+
+The second command needs a connected device or emulator. The **Smoke tests (fork)** workflow
+can run the same checks with Android 15 by enabling `plugin_device_tests`. Exercise a package
+toggle during a query, a revoked folder grant, a broken feed followed by Retry, a replacement
+dictionary and a failed backup page. Test an older backup before changing the format.
+
+The launcher and plugin APKs share one Android version code. `plugins/build.gradle.kts`
+holds common Android settings. Add new plugin modules to `.github/scripts/plugin-apks.sh`
+to include them in the device tests, build and signing steps. Keep application IDs and file
+suffixes stable across releases.
+
+1. Merge the tested commit and confirm the merged tree matches the tested tree. Check the
+   latest release and tags on the fork. Use a new `v1.41.0-fork.N` tag for this release line.
+2. Run **Release APK (fork)** on the merged branch with tests enabled. The default version
+   code uses the UTC hour (`yyyyMMddHH`). Set `version_code` higher than the last published
+   code if that would repeat or decrease it. Pushing a matching tag also starts a release,
+   so choose a single trigger.
+3. Check that the tag and release notes name the merged commit. Download every published APK.
+   Compare `sha256sum` with the GitHub asset digest, `apksigner verify --print-certs` with
+   the preceding release and `aapt dump badging` with each previous package name and version
+   code. Confirm the two offline plugins have no internet permission using `aapt dump permissions`.

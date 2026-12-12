@@ -112,6 +112,23 @@ and subject to the **GitHub Privacy Policy**.
 
 ## Appendix A: Plugin Policies
 
+### Optional plugins distributed with this fork
+
+Each plugin is a separate Android app. The launcher needs permission from the plugin to query it.
+The package switch stops new search and weather requests. It does not erase the plugin’s storage,
+previously cached launcher results or Android folder permissions. Clear the relevant app’s storage
+or uninstall it to remove its private data.
+
+| Plugin | Data used and where it goes | What stays on the device |
+| --- | --- | --- |
+| Open-Meteo | Forecast requests send coordinates to Open-Meteo. Place searches send the place name and language to its geocoding service. The system geocoder may handle fallback lookups. | The launcher stores the chosen location and cached forecasts. Change the location or clear the weather cache in weather settings. |
+| Calendar Feeds | The plugin contacts the subscription host and may follow redirects. A subscription URL can include a private token. Use HTTPS because plain HTTP is unencrypted. Search terms are matched locally. Calendar sync can run when online search is off. | The plugin keeps feed URLs, names, colors, downloaded calendars and refresh status in private storage. Deleting a feed removes its copy. Saved event copies in the launcher are separate. |
+| Markdown Notes | Android grants read access to the selected folder and subfolders. Search runs locally. A viewer gets read access to the selected note. A cloud document provider may sync it independently. | The plugin persists the folder selection and read grant. The search index is held in memory. Disconnect the folder to release access. Saved references include document identifiers. |
+| Offline Dictionary | The plugin copies the selected SLOB file into its own storage. It searches entries and opens definitions locally. | The imported file remains until replaced or removed. Decoded text and a recently used data block may be held in memory. Saved references identify a dictionary and entry. |
+
+Markdown Notes and Offline Dictionary have no internet permission. Other apps you choose to open a
+result with have their own permissions and privacy policies.
+
 ### Google Apps Plugin
 
 The Google Plugin enables integrations with Google Drive, Calendar, and Tasks.

@@ -101,7 +101,9 @@ Releases of this fork install over each other.
 ### Plugins
 
 Optional plugins are released with the launcher, as separate APKs on the releases page. Install
-them, then turn them on in Settings > Plugins.
+them, then turn them on in Settings > Plugins. The [plugin guide](docs/docs/user-guide/concepts/plugins.md)
+covers source switches, offline behavior and access recovery. Developers can follow the
+[search, backup and release guide](docs/docs/developer-guide/project-structure/fork-maintenance.md).
 
 - **Open-Meteo**: free weather forecasts for the whole world, without an API key, from the best
   weather model for each place. Choose it in Settings > Integrations > Weather
@@ -110,7 +112,6 @@ them, then turn them on in Settings > Plugins.
   the plugin's settings
 - **Markdown Notes** searches filenames, titles, headings and tags in a local folder. Choose a folder
   in the plugin settings, enable file search, then open a result in a Markdown viewer or editor.
-
 - **Offline Dictionary** adds local article search. Import a single-file SLOB dictionary, enable Dictionary entries, and search by headword or prefix with network search off.
 
 ### Fixes and performance
