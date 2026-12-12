@@ -15,7 +15,7 @@ import java.util.UUID
 import java.util.zip.InflaterInputStream
 
 /** Random access to the two SLOB offset tables. Each reader belongs to one open file/query. */
-internal class SlobReader(private val file: RandomAccessFile) {
+internal class SlobReader(private val file: RandomAccessFile, private val shared: BinCache? = null) {
     private val size = file.length()
     val uuid: UUID
     val label: String
@@ -112,15 +112,16 @@ internal class SlobReader(private val file: RandomAccessFile) {
             checkCancelled()
             val ref = reference(index)
             if (compare(ref.title) != 0) break
-            entry(index, ref)?.let { results.add(it.copy(body = it.body.take(360))) }
+            entry(index, ref, preview = true)?.let(results::add)
             if (results.size == 12) break
         }
         return results
     }
 
-    fun get(index: Int): Entry? = if (index in 0 until refs.count) entry(index, reference(index)) else null
+    fun get(index: Int, preview: Boolean = false): Entry? =
+        if (index in 0 until refs.count) entry(index, reference(index), preview) else null
 
-    private fun entry(index: Int, ref: Ref): Entry? {
+    private fun entry(index: Int, ref: Ref, preview: Boolean): Entry? {
         seek(bins, ref.bin)
         val count = file.readInt()
         checkFormat(count in 1..65536 && ref.item < count, "Invalid bin")
@@ -131,7 +132,7 @@ internal class SlobReader(private val file: RandomAccessFile) {
         if (mime !in TextTypes) return null
         if (cachedBin != ref.bin) {
             file.seek(typeStart + count)
-            cachedBytes = readBin()
+            cachedBytes = shared?.get(ref.bin) ?: readBin().also { shared?.put(ref.bin, it) }
             cachedBin = ref.bin
         }
         val data = ByteBuffer.wrap(cachedBytes)
@@ -143,12 +144,7 @@ internal class SlobReader(private val file: RandomAccessFile) {
         checkFormat(length >= 0 && length <= data.limit() - offset - 4, "Invalid blob length")
         if (length > MaxArticleBytes) return null
         val charset = CharsetParam.find(type)?.groupValues?.get(1)?.let(Charset::forName) ?: Charsets.UTF_8
-        val content = String(cachedBytes, offset + 4, length, charset)
-        val body = if (mime == "text/plain") content else {
-            val doc = Jsoup.parse(content)
-            val section = ref.fragment.takeIf { it.isNotBlank() }?.let(doc::getElementById)
-            (section ?: doc.body()).text()
-        }
+        val body = articleText(cachedBytes, offset + 4, length, charset, mime, ref.fragment, preview)
         return Entry(index, ref.title, body)
     }
 
@@ -188,4 +184,43 @@ internal class SlobReader(private val file: RandomAccessFile) {
         private val TextTypes = setOf("text/plain", "text/html", "application/xhtml+xml")
         private val CharsetParam = Regex("""charset\s*=\s*["']?([^;"'\s]+)""", RegexOption.IGNORE_CASE)
     }
+}
+
+/** One uncompressed bin per installed file, shared across successive keystrokes. Readers
+ * only create private ByteBuffer views and never mutate the shared payload. */
+internal class BinCache {
+    @Volatile private var last: Pair<Int, ByteArray>? = null
+
+    fun get(index: Int): ByteArray? = last?.takeIf { it.first == index }?.second
+
+    fun put(index: Int, bytes: ByteArray) {
+        if (bytes.size <= 4 * 1024 * 1024) last = index to bytes
+    }
+}
+
+internal fun articleText(
+    bytes: ByteArray,
+    offset: Int,
+    length: Int,
+    charset: Charset,
+    mime: String,
+    fragment: String,
+    preview: Boolean,
+): String {
+    fun extract(size: Int): String {
+        val source = String(bytes, offset, size, charset)
+        if (mime == "text/plain") return source
+        val doc = Jsoup.parse(source)
+        val section = fragment.takeIf { it.isNotBlank() }?.let(doc::getElementById)
+        return (section ?: doc.body()).text()
+    }
+
+    // Most definitions start near the beginning. A section anchor can occur anywhere, and a
+    // long document header can hide the first paragraph, so retain the full parse as fallback.
+    if (!preview) return extract(length)
+    if (fragment.isBlank() && length > 8192) {
+        val prefix = extract(8192)
+        if (prefix.length > 360) return prefix.take(360)
+    }
+    return extract(length).take(360)
 }

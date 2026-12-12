@@ -1,6 +1,9 @@
 package io.github.abhik9.kvaesitso.plugin.calendarfeeds
 
 import android.content.Context
+import android.net.Uri
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -31,76 +34,118 @@ internal object FeedRepository {
 
     // Parsed copies by feed ID, with the time when the copy was saved
     private val parsed = ConcurrentHashMap<String, Pair<Long, IcsCalendar>>()
-    private val locks = ConcurrentHashMap<String, Mutex>()
+    // Serialize requests for the same subscription. A short separate lock lets the UI remove
+    // a feed without waiting on the network, and protects the check-and-publish step below.
+    private val locks = Array(32) { Mutex() }
+    private val publication = Any()
     private val refreshing: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    /**
-     * The calendar of [feed]. It's downloaded first if there's no copy of it yet.
-     */
-    suspend fun getCalendar(context: Context, feed: Feed): IcsCalendar? {
+    suspend fun getCalendar(context: Context, feed: Feed): IcsCalendar? = withContext(Dispatchers.IO) {
         val file = fileOf(context, feed)
-        if (!file.exists()) {
-            refresh(context, feed)
-        } else if (System.currentTimeMillis() - file.lastModified() > MaxAge) {
-            refreshInBackground(context, feed)
+        if (due(context, feed)) {
+            if (file.exists()) refreshInBackground(context, feed)
+            else update(context, feed, automatic = true)
         }
-        return withContext(Dispatchers.IO) { readCopy(file, feed) }
+        readCopy(context, file, feed)
     }
 
-    /**
-     * Downloads [feed] now
-     * @return null if it worked, the error otherwise
-     */
-    suspend fun refresh(context: Context, feed: Feed, validating: Boolean = false): String? {
-        val lock = locks.getOrPut(feed.id) { Mutex() }
-        return lock.withLock {
-            withContext(Dispatchers.IO) {
-                val error = try {
-                    val text = download(feed.url)
-                    if (!text.contains("BEGIN:VCALENDAR", ignoreCase = true)) {
-                        throw InvalidCalendar()
-                    }
-                    val calendar = IcsParser.parse(text)
-                    val file = fileOf(context, feed)
+    private fun due(context: Context, feed: Feed): Boolean {
+        val now = System.currentTimeMillis()
+        val retry = status(context).getLong("retry:${feed.id}", 0L)
+        if (retry - now in 1..MaxAge) return false
+        val last = lastUpdated(context, feed) ?: return true
+        return now - last !in 0..MaxAge
+    }
+
+    /** A manual request bypasses the automatic retry delay. */
+    suspend fun refresh(context: Context, feed: Feed) = update(context, feed)
+
+    suspend fun save(context: Context, feed: Feed, previous: Feed?) =
+        update(context, feed, expected = previous, saving = true)
+
+    private suspend fun update(
+        context: Context,
+        feed: Feed,
+        expected: Feed? = feed,
+        saving: Boolean = false,
+        automatic: Boolean = false,
+    ): String? = withContext(Dispatchers.IO) {
+        val id = feed.id
+        val file = fileOf(context, feed)
+        val store = FeedStore(context)
+        val prefs = status(context)
+        fun current() = store.getFeeds().find { it.id == id }
+        locks[id.hashCode().mod(locks.size)].withLock {
+            if (current() != expected || (automatic && !due(context, feed))) return@withLock null
+            val temp = File(file.path + ".tmp")
+            val error = try {
+                val conditional = file.isFile && expected?.url == feed.url
+                val result = download(feed.url,
+                    if (conditional) prefs.getString("etag:$id", null) else null,
+                    if (conditional) prefs.getString("modified:$id", null) else null)
+                val calendar = result.text?.let { text ->
+                    val parsedCalendar = IcsParser.parse(text, requireComplete = true)
                     file.parentFile?.mkdirs()
-                    val temp = File(file.path + ".tmp")
-                    try {
-                        temp.writeText(text)
-                        java.nio.file.Files.move(temp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE,
-                            java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-                    } finally {
-                        temp.delete()
-                    }
-                    parsed[feed.id] = file.lastModified() to calendar
-                    null
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: HttpFailure) {
-                    when (e.status) {
-                        401, 403 -> FeedError.Access
-                        404, 410 -> FeedError.Missing
-                        else -> FeedError.Network
-                    }
-                } catch (e: IOException) {
-                    FeedError.Network
-                } catch (e: IllegalArgumentException) {
-                    FeedError.Address
-                } catch (e: RuntimeException) {
-                    FeedError.Calendar
+                    temp.writeText(text)
+                    parsedCalendar
                 }
-                // Subscription URLs can contain bearer tokens, including in exception messages.
-                if (error != null) Log.w(Tag, "Feed ${feed.id}: ${error.name}")
-                if (!validating || error == null) {
-                    status(context).edit().putString(feed.id, error?.name).apply()
+                currentCoroutineContext().ensureActive()
+                synchronized(publication) {
+                    // A deletion or edit made while the request was in flight wins.
+                    if (current() != expected) return@withLock null
+                    if (calendar != null) {
+                        java.nio.file.Files.move(temp.toPath(), file.toPath(),
+                            java.nio.file.StandardCopyOption.ATOMIC_MOVE, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                        parsed[id] = file.lastModified() to calendar
+                    } else {
+                        if (!file.setLastModified(System.currentTimeMillis())) throw IOException("Missing copy")
+                        parsed[id]?.let { parsed[id] = file.lastModified() to it.second }
+                    }
+                    if (saving) {
+                        val name = feed.name.ifBlank {
+                            calendar?.name ?: parsed[id]?.second?.name ?: Uri.parse(feed.url).host ?: feed.url
+                        }
+                        val saved = feed.copy(name = name)
+                        val feeds = store.getFeeds()
+                        store.setFeeds(if (expected == null) feeds + saved else feeds.map { if (it.id == id) saved else it })
+                    }
+                    prefs.edit().remove(id).remove("retry:$id").remove("delay:$id")
+                        .putString("etag:$id", result.etag).putString("modified:$id", result.modified).apply()
                 }
-                error?.let { context.getString(it.messageId) }
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: HttpFailure) {
+                when (e.status) {
+                    401, 403 -> FeedError.Access
+                    404, 410 -> FeedError.Missing
+                    else -> FeedError.Network
+                }
+            } catch (e: IOException) {
+                FeedError.Network
+            } catch (e: IllegalArgumentException) {
+                FeedError.Address
+            } catch (e: RuntimeException) {
+                FeedError.Calendar
+            } finally {
+                temp.delete()
             }
+            if (error != null) {
+                // Subscription URLs can contain bearer tokens, including in exception messages.
+                Log.w(Tag, "Feed $id: ${error.name}")
+                synchronized(publication) {
+                    if (!saving && current() == feed) {
+                        val delay = (prefs.getLong("delay:$id", 150_000L) * 2).coerceAtMost(MaxAge)
+                        prefs.edit().putString(id, error.name).putLong("delay:$id", delay)
+                            .putLong("retry:$id", System.currentTimeMillis() + delay).apply()
+                    }
+                }
+            }
+            error?.let { context.getString(it.messageId) }
         }
     }
 
     private class HttpFailure(val status: Int) : IOException()
-
-    private class InvalidCalendar : RuntimeException()
 
     private enum class FeedError(val messageId: Int) {
         Network(R.string.error_network),
@@ -117,12 +162,12 @@ internal object FeedRepository {
         return FeedError.entries.firstOrNull { it.name == code }?.let { context.getString(it.messageId) }
     }
 
-    fun refreshInBackground(context: Context, feed: Feed) {
+    private fun refreshInBackground(context: Context, feed: Feed) {
         val appContext = context.applicationContext
         if (!refreshing.add(feed.id)) return
         scope.launch {
             try {
-                refresh(appContext, feed)
+                update(appContext, feed, automatic = true)
             } finally {
                 refreshing.remove(feed.id)
             }
@@ -130,7 +175,7 @@ internal object FeedRepository {
     }
 
     /**
-     * When [feed] was last downloaded, null if it never was
+     * When [feed] was last successfully checked, null if it never was
      */
     fun lastUpdated(context: Context, feed: Feed): Long? {
         val file = fileOf(context, feed)
@@ -140,20 +185,25 @@ internal object FeedRepository {
     /**
      * Forgets the copy of a feed that was removed
      */
-    fun delete(context: Context, feed: Feed) {
-        status(context).edit().remove(feed.id).apply()
+    fun delete(context: Context, feed: Feed) = synchronized(publication) {
+        val store = FeedStore(context)
+        store.setFeeds(store.getFeeds().filter { it.id != feed.id })
+        val id = feed.id
+        status(context).edit().remove(id).remove("retry:$id").remove("delay:$id")
+            .remove("etag:$id").remove("modified:$id").apply()
         parsed.remove(feed.id)
         fileOf(context, feed).delete()
     }
 
-    private fun readCopy(file: File, feed: Feed): IcsCalendar? {
+    private fun readCopy(context: Context, file: File, feed: Feed): IcsCalendar? {
+        fun current() = FeedStore(context).getFeeds().contains(feed)
         if (!file.exists()) return null
         val modified = file.lastModified()
         parsed[feed.id]?.let { (time, calendar) ->
-            if (time == modified) return calendar
+            if (time == modified && current()) return calendar
         }
         val calendar = try {
-            IcsParser.parse(file.readText())
+            IcsParser.parse(file.readText(), requireComplete = true)
         } catch (e: IOException) {
             Log.w(Tag, "Couldn't read the copy of feed ${feed.id}")
             return null
@@ -161,7 +211,10 @@ internal object FeedRepository {
             Log.e(Tag, "Couldn't read the copy of feed ${feed.id}")
             return null
         }
-        parsed[feed.id] = modified to calendar
+        synchronized(publication) {
+            if (file.lastModified() != modified || !current()) return null
+            parsed[feed.id] = modified to calendar
+        }
         return calendar
     }
 
@@ -193,7 +246,9 @@ internal object FeedRepository {
         }
     }
 
-    private fun download(url: String): String {
+    private data class Download(val text: String?, val etag: String?, val modified: String?)
+
+    private fun download(url: String, etag: String?, modified: String?): Download {
         var location = URL(normalizeUrl(url))
         // Redirects are followed by hand: HttpURLConnection doesn't follow them from http to https
         repeat(5) {
@@ -204,13 +259,29 @@ internal object FeedRepository {
                 connection.instanceFollowRedirects = false
                 connection.setRequestProperty("User-Agent", UserAgent)
                 connection.setRequestProperty("Accept", "text/calendar, */*")
+                // Never forward a validator to a redirect target. A null body means a 304.
+                val conditional = it == 0 && (etag != null || modified != null)
+                if (conditional) {
+                    etag?.let { connection.setRequestProperty("If-None-Match", it) }
+                    modified?.let { connection.setRequestProperty("If-Modified-Since", it) }
+                }
                 when (val code = connection.responseCode) {
-                    HttpURLConnection.HTTP_OK -> return readLimited(connection)
+                    HttpURLConnection.HTTP_OK -> return Download(readLimited(connection),
+                        if (it == 0) connection.getHeaderField("ETag") else null,
+                        if (it == 0) connection.getHeaderField("Last-Modified") else null)
+                    HttpURLConnection.HTTP_NOT_MODIFIED -> {
+                        if (!conditional) throw HttpFailure(code)
+                        return Download(null, etag, modified)
+                    }
                     HttpURLConnection.HTTP_MOVED_PERM, HttpURLConnection.HTTP_MOVED_TEMP,
                     HttpURLConnection.HTTP_SEE_OTHER, 307, 308 -> {
                         val next = connection.getHeaderField("Location")
                             ?: throw IOException("HTTP $code without a location")
-                        location = URL(location, next)
+                        val target = URL(location, next)
+                        if (target.protocol != "https" && !(location.protocol == "http" && target.protocol == "http")) {
+                            throw IOException("Unsupported redirect")
+                        }
+                        location = target
                     }
 
                     else -> throw HttpFailure(code)

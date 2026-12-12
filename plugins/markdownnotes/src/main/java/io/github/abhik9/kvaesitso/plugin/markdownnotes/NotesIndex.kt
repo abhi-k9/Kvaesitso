@@ -28,7 +28,13 @@ internal object NotesIndex {
     private const val MaxAge = 60_000L
     // Reuse metadata for unchanged documents when checking for edits after a minute.
     private val scanLock = Mutex()
-    private data class Snapshot(val tree: Uri, val time: Long, val notes: Map<Uri, Note>)
+    private data class Snapshot(
+        val tree: Uri,
+        val time: Long,
+        val notes: Map<Uri, Note>,
+        val incomplete: Boolean,
+    )
+
     @Volatile private var snapshot: Snapshot? = null
     private fun prefs(context: Context) = context.getSharedPreferences("notes", Context.MODE_PRIVATE)
 
@@ -53,22 +59,38 @@ internal object NotesIndex {
         }
     }
 
-    suspend fun read(context: Context, force: Boolean = false): Map<Uri, Note> = withContext(Dispatchers.IO) {
+    suspend fun read(context: Context, force: Boolean = false): Map<Uri, Note> =
+        load(context, force)?.notes.orEmpty()
+
+    /**
+     * A successful empty get tells the launcher to drop a saved reference permanently. Only a
+     * complete listing of the original tree can establish that the note really disappeared.
+     */
+    suspend fun lookup(context: Context, uri: Uri): Note? {
+        val index = load(context, false) ?: throw IOException("Folder unavailable")
+        if (uri.authority != index.tree.authority || !DocumentsContract.isTreeUri(uri) ||
+            DocumentsContract.getTreeDocumentId(uri) != DocumentsContract.getTreeDocumentId(index.tree)
+        ) throw IOException("Different folder selected")
+        return index.notes[uri] ?: if (index.incomplete) throw IOException("Incomplete folder listing") else null
+    }
+
+    private suspend fun load(context: Context, force: Boolean): Snapshot? = withContext(Dispatchers.IO) {
         scanLock.withLock {
-            val tree = selected(context) ?: return@withLock emptyMap()
-            if (!accessible(context, tree)) return@withLock emptyMap()
+            val tree = selected(context) ?: return@withLock null
+            if (!accessible(context, tree)) return@withLock null
             val previous = snapshot?.takeIf { it.tree == tree }
             if (!force && previous != null && SystemClock.elapsedRealtime() - previous.time < MaxAge) {
-                return@withLock previous.notes
+                return@withLock previous
             }
-            val notes = scan(context, tree, if (force) emptyMap() else previous?.notes.orEmpty())
-            if (tree != selected(context)) return@withLock emptyMap()
-            snapshot = Snapshot(tree, SystemClock.elapsedRealtime(), notes)
-            notes
+            val index = scan(context, tree, if (force) emptyMap() else previous?.notes.orEmpty())
+            if (tree != selected(context) || !accessible(context, tree)) return@withLock null
+            snapshot = index
+            index
         }
     }
 
-    private suspend fun scan(context: Context, tree: Uri, previous: Map<Uri, Note>): Map<Uri, Note> {
+    private suspend fun scan(context: Context, tree: Uri, previous: Map<Uri, Note>): Snapshot {
+        var incomplete = false
         val resolver = context.contentResolver
         val folders = ArrayDeque<Pair<String, String>>()
         folders.add(DocumentsContract.getTreeDocumentId(tree) to "")
@@ -84,10 +106,18 @@ internal object NotesIndex {
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
             val cursor = resolver.query(children, projection, null, null, null) ?: throw IOException("Folder unavailable")
             cursor.use {
+                val extras = it.extras
+                if (extras.getBoolean(DocumentsContract.EXTRA_LOADING) ||
+                    extras.containsKey(DocumentsContract.EXTRA_ERROR)
+                ) incomplete = true
                 while (it.moveToNext()) {
                     job.ensureActive()
-                    val id = it.getString(0) ?: continue
-                    val name = it.getString(1) ?: continue
+                    if (it.isNull(0) || it.isNull(1)) {
+                        incomplete = true
+                        continue
+                    }
+                    val id = it.getString(0)
+                    val name = it.getString(1)
                     if (it.getString(2) == Document.MIME_TYPE_DIR) {
                         folders.add(id to if (path.isEmpty()) name else "$path/$name")
                         continue
@@ -101,14 +131,15 @@ internal object NotesIndex {
                         existing.size == size && existing.filename == name) existing.metadata else try {
                         resolver.openInputStream(uri)?.bufferedReader()?.useLines { lines ->
                             readMarkdown(lines.onEach { job.ensureActive() }, name)
-                        } ?: continue
+                        } ?: throw IOException("Note unavailable")
                     } catch (_: IOException) {
+                        incomplete = true
                         continue // A document may disappear between listing and opening it.
                     }
                     notes[uri] = Note(uri, name, path, size, modified, metadata)
                 }
             }
         }
-        return notes
+        return Snapshot(tree, SystemClock.elapsedRealtime(), notes, incomplete)
     }
 }

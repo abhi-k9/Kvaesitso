@@ -34,14 +34,14 @@ class DictionaryProvider : ArticleProvider() {
         return DictionaryStore.read(context) { reader ->
             // Pins from a different dictionary become available again if it is reimported.
             check(reader.uuid.toString() == id.substringBefore('/')) { "Dictionary unavailable" }
-            reader.get(index)?.let { reader.article(context, it) }
+            reader.get(index, preview = true)?.let { reader.article(context, it) }
         }
     }
 
     private fun SlobReader.article(context: Context, entry: SlobReader.Entry): Article {
         val uri = Uri.Builder().scheme("kvaesitso-dictionary").authority(context.packageName)
             .appendPath(uuid.toString()).appendPath(entry.index.toString()).build()
-        return Article("$uuid/${entry.index}", entry.title, entry.body.take(360),
+        return Article("$uuid/${entry.index}", entry.title, entry.body,
             label.ifBlank { context.getString(R.string.app_name) }, uri)
     }
 }
