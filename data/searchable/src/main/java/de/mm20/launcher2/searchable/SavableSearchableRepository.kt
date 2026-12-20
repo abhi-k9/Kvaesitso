@@ -522,7 +522,7 @@ internal class SavableSearchableRepositoryImpl(
             CrashReporter.logException(e)
             Result.success(null)
         } catch (e: Exception) {
-            Log.w("MM20", "Searchable ${entity.key} is temporarily unavailable", e)
+            Log.w("MM20", "Saved result is temporarily unavailable")
             Result.failure(e)
         }
     }

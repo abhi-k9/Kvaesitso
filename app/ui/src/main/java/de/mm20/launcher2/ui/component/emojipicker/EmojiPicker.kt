@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.component.emojipicker
 
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -30,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,7 +44,7 @@ fun EmojiPicker(
     onEmojiSelected: (String) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(0.dp)
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     val scope = rememberCoroutineScope()
 
@@ -52,9 +52,9 @@ fun EmojiPicker(
         mutableIntStateOf(0)
     }
 
-    val categories = remember {
+    val categories = remember(resources) {
         val typedArray =
-            context.resources.obtainTypedArray(R.array.emoji_by_category_raw_resources_gender_inclusive)
+            resources.obtainTypedArray(R.array.emoji_by_category_raw_resources_gender_inclusive)
         IntArray(typedArray.length()) { typedArray.getResourceId(it, 0) }.also {
             typedArray.recycle()
         }
@@ -88,14 +88,14 @@ fun EmojiPicker(
         )
     }
 
-    val emojis = remember {
+    val emojis = remember(resources) {
         mutableStateMapOf<Int, Array<Array<String>>>()
     }
 
-    LaunchedEffect(selectedCategory.intValue) {
+    LaunchedEffect(resources, selectedCategory.intValue) {
         if (selectedCategory.intValue in emojis) return@LaunchedEffect
         val categoryEmojis =
-            context.resources.openRawResource(categories[selectedCategory.intValue])
+            resources.openRawResource(categories[selectedCategory.intValue])
                 .bufferedReader().use {
                     it.readLines().map { line ->
                         line.split(",").toTypedArray()

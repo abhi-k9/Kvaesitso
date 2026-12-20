@@ -2,7 +2,7 @@ package com.balsikandar.crashreporter.utils;
 
 public class CrashReporterExceptionHandler implements Thread.UncaughtExceptionHandler {
 
-    private Thread.UncaughtExceptionHandler exceptionHandler;
+    private final Thread.UncaughtExceptionHandler exceptionHandler;
 
     public CrashReporterExceptionHandler() {
         this.exceptionHandler = Thread.getDefaultUncaughtExceptionHandler();
@@ -11,9 +11,11 @@ public class CrashReporterExceptionHandler implements Thread.UncaughtExceptionHa
     @Override
     public void uncaughtException(Thread thread, Throwable throwable) {
 
-        CrashUtil.saveCrashReport(throwable);
-
-        // Preserve Android's original crash handling after saving the diagnostic report.
-        exceptionHandler.uncaughtException(thread, throwable);
+        try {
+            CrashUtil.saveCrashReport(throwable);
+        } finally {
+            // Notification or storage failures must never replace Android's crash handling.
+            if (exceptionHandler != null) exceptionHandler.uncaughtException(thread, throwable);
+        }
     }
 }

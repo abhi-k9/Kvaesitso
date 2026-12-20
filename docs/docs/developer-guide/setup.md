@@ -55,18 +55,19 @@ groups appear. Use `SearchVM` in `:app:ui` to trace how those results become
 visible drawer rows. When the focused case passes, run the unit-test script
 above to check the other modules.
 
-## Publish a fork release
+## Check the complete build
 
-The `Release APK (fork)` GitHub Actions workflow tests the source, builds the
-launcher and optional plugins, signs all five APKs with the repository's release
-key and verifies their signatures. Dispatch it on the commit to release using the
-next `v1.41.0-fork.N` tag and release notes. Use the current upstream version
-prefix if it has changed. The workflow also accepts an existing release tag
-through a tag push. Open the resulting GitHub release and check that all five
-downloads are present.
+Run `bash .github/scripts/test-plugin-apks.sh` with a connected test device or
+emulator. The manual **Smoke tests (fork)** workflow includes an Android 15 job when
+`plugin_device_tests` is enabled. It covers forecast localization, feed setup and retry,
+document picker permissions, individual note grants and offline dictionary lookup.
 
+For the documentation, use Node.js 24. Run `npm ci --ignore-scripts` and
+`npm run docs:build` in `docs`. Generate the SDK reference separately with
+`./gradlew :dokkaGenerateHtml` at the repository root and open `build/dokka/html/index.html`.
+To check integrated SDK links locally, copy that HTML directory to `docs/public/reference`
+before building the site. Pages performs that step and sets `DOCS_BASE` to the repository path.
 
-To test plugin interactions on a connected Android device or emulator, run
-`./gradlew :plugins:openmeteo:connectedDebugAndroidTest :plugins:calendarfeeds:connectedDebugAndroidTest :plugins:markdownnotes:connectedDebugAndroidTest :plugins:slobdictionary:connectedDebugAndroidTest`.
-The manual **Smoke tests (fork)** workflow can also run these on Android 15. They exercise forecast
-language selection, feed setup and retry, the system folder picker, individual note read grants, and dictionary lookup and viewing.
+The [maintenance guide](./project-structure/fork-maintenance.md) describes the release checks,
+version codes and signing process. Manual publishing runs from `main`. Use build-only mode
+to check a branch without the signing key.

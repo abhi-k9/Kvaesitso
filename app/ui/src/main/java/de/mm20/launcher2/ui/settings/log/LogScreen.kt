@@ -1,6 +1,6 @@
 package de.mm20.launcher2.ui.settings.log
 
-import android.content.Intent
+import android.os.Process
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -32,18 +32,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.navigation3.runtime.NavKey
-import de.mm20.launcher2.debug.DebugInformationDumper
-import de.mm20.launcher2.ktx.tryStartActivity
+import de.mm20.launcher2.ktx.shareGeneratedFile
 import de.mm20.launcher2.ui.R
 import de.mm20.launcher2.ui.component.preferences.PreferenceScreen
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
-import java.io.File
 import java.io.IOException
 import java.util.regex.Pattern
 
@@ -55,38 +52,33 @@ fun LogScreen() {
     var lines by remember { mutableStateOf(emptyList<LogcatLine>()) }
     val listState = rememberLazyListState()
 
-    LaunchedEffect(null) {
-        val process = Runtime.getRuntime().exec("/system/bin/logcat -v time")
-
-        val pattern = Pattern.compile(
-            "^(\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}.\\d{3})\\s+" +  /* timestamp [1] */
-                    "(\\w)/(.+?)\\(\\s*(\\d+)\\): (.*)$"
-        )  /* level, tag, pid, msg [2-5] */
-
-        launch(Dispatchers.IO) {
-            val inputStream = process.inputStream.bufferedReader()
-            while (isActive) {
-                val line = try {
-                    val line = inputStream.readLine() ?: continue
-                    val matcher = pattern.matcher(line)
-                    if (matcher.matches()) {
-                        FormattedLogcatLine(
-                            message = matcher.group(5) ?: "",
-                            tag = matcher.group(3) ?: "",
-                            level = matcher.group(2) ?: "",
-                            timestamp = matcher.group(1) ?: "<no date>",
-                        )
-                    } else {
-                        RawLogcatLine(line)
-                    }
-                } catch (e: IOException) {
-                    break
-                }
-                lines = (lines + line)
-            }
+    LaunchedEffect(Unit) {
+        val process = try {
+            ProcessBuilder("/system/bin/logcat", "-v", "time", "--pid=" + Process.myPid(), "-T", "2000").start()
+        } catch (_: IOException) {
+            return@LaunchedEffect
         }
         try {
-            awaitCancellation()
+            // Closing the process in the parent unblocks readLine when the screen is dismissed.
+            launch(Dispatchers.IO) {
+                try {
+                    process.inputStream.bufferedReader().use { input ->
+                        while (isActive) {
+                            val batch = ArrayList<LogcatLine>()
+                            do {
+                                val line = input.readLine() ?: break
+                                batch += parseLogLine(line)
+                            } while (batch.size < 64 && input.ready())
+                            if (batch.isEmpty()) break
+                            withContext(Dispatchers.Main) {
+                                lines = appendLogLines(lines, batch)
+                            }
+                        }
+                    }
+                } catch (_: IOException) {
+                    // Android may close the stream before we leave the log screen.
+                }
+            }.join()
         } finally {
             process.destroy()
         }
@@ -100,21 +92,13 @@ fun LogScreen() {
         topBarActions = {
             IconButton(onClick = {
                 scope.launch {
-                    val path = DebugInformationDumper().dump(context)
-                    context.tryStartActivity(
-                        Intent.createChooser(
-                            Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(
-                                    Intent.EXTRA_STREAM, FileProvider.getUriForFile(
-                                        context,
-                                        context.applicationContext.packageName + ".fileprovider",
-                                        File(path)
-                                    )
-                                )
-                            }, null
-                        )
-                    )
+                    // Share only the lines visible in this session, never a fresh device-wide dump.
+                    val snapshot = lines
+                    context.shareGeneratedFile("kvaesitso-log.txt", "text/plain") { file ->
+                        file.bufferedWriter().use { out ->
+                            for (line in snapshot) out.appendLine(line.text)
+                        }
+                    }
                 }
             }) {
                 Icon(painterResource(R.drawable.share_24px), contentDescription = null)
@@ -139,7 +123,7 @@ fun LogScreen() {
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surface, shape)
                         .padding(16.dp),
-                    text = it.line,
+                    text = it.text,
                     style = MaterialTheme.typography.bodySmall
                 )
             } else if (it is FormattedLogcatLine) {
@@ -188,13 +172,34 @@ fun LogScreen() {
     }
 }
 
-sealed interface LogcatLine
+private const val MaxLogLines = 2_000
+private val logPattern = Pattern.compile(
+    """^(\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3})\s+(\w)/(.+?)\(\s*\d+\): (.*)$"""
+)
 
-data class FormattedLogcatLine(
+internal fun parseLogLine(text: String): LogcatLine {
+    val match = logPattern.matcher(text)
+    if (!match.matches()) return RawLogcatLine(text)
+    return FormattedLogcatLine(
+        text, match.group(2).orEmpty(), match.group(1).orEmpty(),
+        match.group(3).orEmpty(), match.group(4).orEmpty(),
+    )
+}
+
+internal fun appendLogLines(previous: List<LogcatLine>, batch: List<LogcatLine>): List<LogcatLine> =
+    if (batch.size >= MaxLogLines) batch.takeLast(MaxLogLines)
+    else previous.takeLast(MaxLogLines - batch.size) + batch
+
+internal sealed interface LogcatLine {
+    val text: String
+}
+
+internal data class FormattedLogcatLine(
+    override val text: String,
     val level: String,
     val timestamp: String,
     val tag: String,
     val message: String,
 ) : LogcatLine
 
-data class RawLogcatLine(val line: String) : LogcatLine
+internal data class RawLogcatLine(override val text: String) : LogcatLine

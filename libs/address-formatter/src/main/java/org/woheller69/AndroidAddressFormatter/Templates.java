@@ -12,34 +12,25 @@ enum Templates {
   ABBREVIATIONS("abbreviations.json"),
   COUNTRY_2_LANG("country2lang.json"),
   COUNTY_CODES("countycodes.json"),
-  STATE_CODES("statecodes.json")
-;
+  STATE_CODES("statecodes.json");
 
-  private interface Constants {
-    ObjectMapper jsonWriter = new ObjectMapper();
+  private static final class Parser {
+    static final ObjectMapper json = new ObjectMapper();
   }
 
   private final JsonNode data;
 
   Templates(String fileName) {
-    this.data = setData(fileName);
-  }
-
-  synchronized public JsonNode getData() {
-    return this.data;
-  }
-
-  synchronized private static JsonNode setData(String fileName) {
-    JsonNode node = null;
-    try {
-      ClassLoader cl = Thread.currentThread().getContextClassLoader();
-
-      InputStream is = cl.getResourceAsStream(fileName);
-      node = Constants.jsonWriter.readTree(is);
+    // The enum is initialized once. Close each packaged stream before loading the next.
+    try (InputStream input = Templates.class.getResourceAsStream("/" + fileName)) {
+      if (input == null) throw new IllegalStateException("Missing address template " + fileName);
+      data = Parser.json.readTree(input);
     } catch (IOException e) {
-      e.printStackTrace();
+      throw new IllegalStateException("Invalid address template " + fileName, e);
     }
+  }
 
-    return node;
+  public JsonNode getData() {
+    return data;
   }
 }

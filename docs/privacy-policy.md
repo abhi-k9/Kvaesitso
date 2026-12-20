@@ -5,8 +5,8 @@ This policy explains what data we collect, how we use it, and the measures we ta
 ## 1. Data Collection
 
 Kvaesitso collects and processes data to deliver essential features and improve your experience.
-Unless otherwise specified, all data is stored locally on your device and is inaccessible to other
-apps or users.
+The launcher keeps its working data in private app storage. Enabled integrations, plugins,
+Android backup settings and actions such as sharing or exporting can move data outside the app.
 
 #### **Data Collected by Kvaesitso**
 
@@ -28,8 +28,7 @@ apps or users.
 
 ## 2. How We Use Your Data
 
-- **Local Data Use:** All data is processed locally to enable features such as search, app usage
-  tracking, and weather updates.
+- **Local Data Use:** Local processing supports search, ranking and cached forecasts.
 - **Crash Reporting:** Crash data is used to debug and improve the app. Reports are stored locally
   and shared only if you choose to do so.
 - **Search Functionality:** Search results are generated locally. For third-party services, search
@@ -39,8 +38,7 @@ apps or users.
 
 We take measures to ensure your data is secure:
 
-- **Local Storage:** All data is stored on your device in a secure, app-specific directory that
-  cannot be accessed by other apps.
+- **Local Storage:** The launcher stores settings and cached results in app-private directories.
 - **Your Control:** You can delete all app data at any time by uninstalling the app or clearing its
   storage.
 
@@ -96,19 +94,23 @@ details on data usage and protection.
 
 ## 6. Crash Reports
 
-Crash reports are stored locally and never shared automatically. They include:
+Reports stay in private storage excluded from Android Auto Backup. The launcher cleans up
+reports older than seven days on startup. Reports can contain stack traces, exception messages,
+the app version and Android version. Exception text can contain private information.
 
-- Technical details about the crash.
-- Device information (e.g., model, operating system).
+The issue button opens GitHub without putting the report in the URL. Review and redact any
+content before copying, pasting or sharing it. Public issues are subject to GitHub’s privacy policy.
 
-You can share crash reports manually (e.g., via GitHub). Note that shared reports may become public
-and subject to the **GitHub Privacy Policy**.
+The debug log viewer keeps up to 2,000 lines from the launcher process in memory.
+Sharing exports that snapshot. A heap dump can include the contents of app memory.
+Only share diagnostics with someone you trust. Generated files use individual read
+grants. On subsequent exports the launcher removes copies older than a day from its cache.
 
 ## 7. Your Rights and Control
 
-- **Data Access:** All data resides on your device, ensuring you retain full control.
-- **Data Deletion:** Uninstalling the app or clearing its data removes all stored information.
-- **Opt-Out:** Optional integrations and plugins can be enabled or disabled at any time.
+Clearing storage or uninstalling the launcher removes its private data. Manage exported
+backups, data shared with other apps, plugin storage and remote accounts separately.
+You can disable optional integrations and plugins in settings.
 
 ## Appendix A: Plugin Policies
 
@@ -128,34 +130,3 @@ or uninstall it to remove its private data.
 
 Markdown Notes and Offline Dictionary have no internet permission. Other apps you choose to open a
 result with have their own permissions and privacy policies.
-
-### Google Apps Plugin
-
-The Google Plugin enables integrations with Google Drive, Calendar, and Tasks.
-
-#### Data Accessed by the Plugin
-
-- **General Google Account Information:** Account name, email address.
-- **Google Drive:** File metadata (e.g., names, types, sizes, owners).
-- **Google Calendar:** Event details (e.g., title, time, location, attendees, description).
-- **Google Tasks:** Task lists, due dates, and notes.
-
-#### How the Data is Used
-
-The data accessed by the plugin is used to provide search results from your Google Drive, Calendar,
-and Tasks within the Kvaesitso app. This allows you to quickly search for and access your files,
-events, and tasks directly from the app. Kvaesitso may store copies of this data locally, in
-accordance with its own privacy policy. The plugin may also cache data locally for performance
-reasons.
-
-#### How the Data is Protected
-
-All data and credentials are stored securely on your device and in an isolated storage directory
-inaccessible to other apps or users. HTTPS is used to encrypt data transmitted between the app and
-Google services. You can always delete local data by clearing the plugin’s data or uninstalling
-the plugin.
-
-#### Data Shared with Third Parties
-
-Search queries may be sent to Google servers if online results are enabled. Google’s Privacy Policy
-applies.

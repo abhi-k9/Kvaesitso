@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.plugin.serialization)
@@ -7,44 +5,24 @@ plugins {
 }
 
 android {
-    compileSdk {
-        version = release(libs.versions.compileSdk.get().toInt()) {
-            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
-        }
-    }
-
     packaging {
         resources.excludes.add("META-INF/DEPENDENCIES")
     }
 
     defaultConfig {
-        minSdk = libs.versions.minSdk.get().toInt()
-        
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        consumerProguardFiles("consumer-rules.pro")
         signingConfig = signingConfigs.getByName("debug")
+        consumerProguardFiles("consumer-rules.pro")
     }
 
     buildTypes {
-        release {
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
         create("nightly") {
             initWith(getByName("release"))
             matchingFallbacks += "release"
         }
     }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
-    }
 
     kotlin {
         compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_11)
             optIn.add("androidx.compose.ui.ExperimentalComposeUiApi")
             optIn.add("androidx.compose.foundation.ExperimentalFoundationApi")
             optIn.add("androidx.compose.ui.text.ExperimentalTextApi")
@@ -72,7 +50,6 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 }
-
 
 dependencies {
     testImplementation(libs.junit)

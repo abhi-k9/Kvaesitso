@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.component
 
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
@@ -36,7 +37,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -70,7 +70,7 @@ fun SearchBar(
 ) {
 
     val transition = updateTransition(level, label = "Searchbar")
-    val context = LocalContext.current
+    val resources = LocalResources.current
 
     val elevation by transition.animateDp(
         label = "elevation",
@@ -184,7 +184,7 @@ fun SearchBar(
                                 .focusRequester(focusRequester)
                                 .fillMaxWidth()
                                 .semantics {
-                                    contentDescription = context.getString(R.string.search_bar_placeholder)
+                                    contentDescription = resources.getString(R.string.search_bar_placeholder)
                                 },
                             textStyle = MaterialTheme.typography.titleMedium.copy(
                                 color = contentColor

@@ -3,9 +3,6 @@ package de.mm20.launcher2.weather.plugin
 import android.content.Context
 import android.database.Cursor
 import android.net.Uri
-import android.os.CancellationSignal
-import android.util.Log
-import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.plugin.PluginApi
 import de.mm20.launcher2.plugin.config.WeatherPluginConfig
 import de.mm20.launcher2.plugin.contracts.WeatherPluginContract
@@ -15,15 +12,13 @@ import de.mm20.launcher2.plugin.data.withColumns
 import de.mm20.launcher2.preferences.weather.WeatherLocation
 import de.mm20.launcher2.weather.Forecast
 import de.mm20.launcher2.weather.WeatherProvider
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
-import kotlin.coroutines.resume
 
 internal class PluginWeatherProvider(
     private val context: Context,
     private val pluginAuthority: String,
 ) : WeatherProvider {
+    private val plugin = PluginApi(pluginAuthority, context.contentResolver)
+
     override suspend fun getWeatherData(location: WeatherLocation): List<Forecast>? {
         val config = getPluginConfig()
         val uri = Uri.Builder()
@@ -69,69 +64,39 @@ internal class PluginWeatherProvider(
         return getWeatherData(uri)
     }
 
-    private suspend fun getWeatherData(uri: Uri): List<Forecast>? = withContext(Dispatchers.IO) {
-        val cancellationSignal = CancellationSignal()
-        return@withContext suspendCancellableCoroutine {
-            it.invokeOnCancellation {
-                cancellationSignal.cancel()
-            }
-            val cursor = try {
-                context.contentResolver.query(
-                    uri,
-                    null,
-                    null,
-                    cancellationSignal
+    private suspend fun getWeatherData(uri: Uri): List<Forecast>? =
+        plugin.query(uri) { forecastsFromCursor(this) }.getOrNull()
+
+    private fun forecastsFromCursor(cursor: Cursor): List<Forecast> {
+        val results = mutableListOf<Forecast>()
+
+        cursor.withColumns(ForecastColumns) {
+
+            while (cursor.moveToNext()) {
+                results += Forecast(
+                    timestamp = cursor[ForecastColumns.Timestamp] ?: continue,
+                    temperature = cursor[ForecastColumns.Temperature] ?: continue,
+                    updateTime = cursor[ForecastColumns.CreatedAt] ?: continue,
+                    condition = cursor[ForecastColumns.Condition] ?: continue,
+                    icon = getIcon(cursor[ForecastColumns.Icon]?.name ?: continue),
+                    location = cursor[ForecastColumns.Location] ?: continue,
+                    provider = cursor[ForecastColumns.Provider] ?: continue,
+                    providerUrl = cursor[ForecastColumns.ProviderUrl] ?: "",
+                    clouds = cursor[ForecastColumns.Clouds],
+                    uvIndex = cursor[ForecastColumns.UvIndex],
+                    humidity = cursor[ForecastColumns.Humidity]?.toDouble(),
+                    precipitation = cursor[ForecastColumns.Precipitation],
+                    precipProbability = cursor[ForecastColumns.RainProbability],
+                    windSpeed = cursor[ForecastColumns.WindSpeed],
+                    windDirection = cursor[ForecastColumns.WindDirection],
+                    pressure = cursor[ForecastColumns.Pressure],
+                    night = cursor[ForecastColumns.Night] ?: false,
+                    minTemp = cursor[ForecastColumns.TemperatureMin],
+                    maxTemp =  cursor[ForecastColumns.TemperatureMax],
                 )
-            } catch (e: Exception) {
-                Log.e("MM20", "Plugin $pluginAuthority threw exception")
-                CrashReporter.logException(e)
-                it.resume(null)
-                return@suspendCancellableCoroutine
             }
-
-            if (cursor == null) {
-                Log.e("MM20", "(getWeatherData) Plugin $pluginAuthority returned null cursor")
-                it.resume(null)
-                return@suspendCancellableCoroutine
-            }
-
-            val results = forecastsFromCursor(cursor) ?: emptyList()
-            it.resume(results)
         }
-    }
-
-    private fun forecastsFromCursor(cursor: Cursor): List<Forecast>? {
-        return cursor.use {
-            val results = mutableListOf<Forecast>()
-
-            cursor.withColumns(ForecastColumns) {
-
-                while (cursor.moveToNext()) {
-                    results += Forecast(
-                        timestamp = cursor[ForecastColumns.Timestamp] ?: continue,
-                        temperature = cursor[ForecastColumns.Temperature] ?: continue,
-                        updateTime = cursor[ForecastColumns.CreatedAt] ?: continue,
-                        condition = cursor[ForecastColumns.Condition] ?: continue,
-                        icon = getIcon(cursor[ForecastColumns.Icon]?.name ?: continue),
-                        location = cursor[ForecastColumns.Location] ?: continue,
-                        provider = cursor[ForecastColumns.Provider] ?: continue,
-                        providerUrl = cursor[ForecastColumns.ProviderUrl] ?: "",
-                        clouds = cursor[ForecastColumns.Clouds],
-                        uvIndex = cursor[ForecastColumns.UvIndex],
-                        humidity = cursor[ForecastColumns.Humidity]?.toDouble(),
-                        precipitation = cursor[ForecastColumns.Precipitation],
-                        precipProbability = cursor[ForecastColumns.RainProbability],
-                        windSpeed = cursor[ForecastColumns.WindSpeed],
-                        windDirection = cursor[ForecastColumns.WindDirection],
-                        pressure = cursor[ForecastColumns.Pressure],
-                        night = cursor[ForecastColumns.Night] ?: false,
-                        minTemp = cursor[ForecastColumns.TemperatureMin],
-                        maxTemp =  cursor[ForecastColumns.TemperatureMax],
-                    )
-                }
-            }
-            results
-        }
+        return results
     }
 
     private fun getIcon(icon: String): Int {
@@ -174,65 +139,35 @@ internal class PluginWeatherProvider(
             ?: context.resources.configuration.locales[0]).language
     }
 
-    override suspend fun findLocation(query: String): List<WeatherLocation> = withContext(Dispatchers.IO) {
-        val cancellationSignal = CancellationSignal()
-        return@withContext suspendCancellableCoroutine {
-            it.invokeOnCancellation {
-                cancellationSignal.cancel()
-            }
-            val uri = Uri.Builder()
-                .scheme("content")
-                .authority(pluginAuthority)
-                .path(WeatherPluginContract.Paths.Locations)
-                .appendQueryParameter(WeatherPluginContract.LocationParams.Query, query)
-                .appendQueryParameter(WeatherPluginContract.LocationParams.Language, getLang())
-                .build()
-
-            val cursor = try {
-                context.contentResolver.query(
-                    uri,
-                    null,
-                    null,
-                    cancellationSignal
-                )
-            } catch (e: Exception) {
-                Log.e("MM20", "Plugin $pluginAuthority threw exception")
-                CrashReporter.logException(e)
-                it.resume(emptyList())
-                return@suspendCancellableCoroutine
-            }
-
-            if (cursor == null) {
-                Log.e("MM20", "Plugin $pluginAuthority returned null cursor")
-                it.resume(emptyList())
-                return@suspendCancellableCoroutine
-            }
-
-            val results = locationsFromCursor(cursor) ?: emptyList()
-            it.resume(results)
-        }
+    override suspend fun findLocation(query: String): List<WeatherLocation> {
+        val uri = Uri.Builder()
+            .scheme("content")
+            .authority(pluginAuthority)
+            .path(WeatherPluginContract.Paths.Locations)
+            .appendQueryParameter(WeatherPluginContract.LocationParams.Query, query)
+            .appendQueryParameter(WeatherPluginContract.LocationParams.Language, getLang())
+            .build()
+        return plugin.query(uri) { locationsFromCursor(this) }.getOrDefault(emptyList())
     }
 
     private fun locationsFromCursor(cursor: Cursor): List<WeatherLocation> {
-        return cursor.use {
-            val results = mutableListOf<WeatherLocation>()
+        val results = mutableListOf<WeatherLocation>()
 
-            cursor.withColumns(LocationColumns) {
-                while (cursor.moveToNext()) {
-                    val lat = cursor[LocationColumns.Lat]
-                    val lon = cursor[LocationColumns.Lon]
-                    val locationId = cursor[LocationColumns.Id]
-                    val name = cursor[LocationColumns.Name] ?: continue
+        cursor.withColumns(LocationColumns) {
+            while (cursor.moveToNext()) {
+                val lat = cursor[LocationColumns.Lat]
+                val lon = cursor[LocationColumns.Lon]
+                val locationId = cursor[LocationColumns.Id]
+                val name = cursor[LocationColumns.Name] ?: continue
 
-                    if (lat != null && lon != null) {
-                        results += WeatherLocation.LatLon(lat = lat, lon = lon, name = name)
-                    } else if (locationId != null) {
-                        results += WeatherLocation.Id(locationId = locationId, name = name)
-                    }
+                if (lat != null && lon != null) {
+                    results += WeatherLocation.LatLon(lat = lat, lon = lon, name = name)
+                } else if (locationId != null) {
+                    results += WeatherLocation.Id(locationId = locationId, name = name)
                 }
             }
-            results
         }
+        return results
     }
 
     override suspend fun getUpdateInterval(): Long {
@@ -240,6 +175,6 @@ internal class PluginWeatherProvider(
     }
 
     private fun getPluginConfig(): WeatherPluginConfig? {
-        return PluginApi(pluginAuthority, context.contentResolver).getWeatherPluginConfig()
+        return plugin.getWeatherPluginConfig()
     }
 }

@@ -2,7 +2,9 @@
 <resources>
     <style name="BaseTheme" parent="Theme.AppCompat.DayNight" />
 
-    <style name="LauncherTheme" parent="BaseTheme">
+    <style name="WindowTheme" parent="BaseTheme" />
+
+    <style name="LauncherTheme" parent="WindowTheme">
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:colorPrimaryDark">#0000</item>
@@ -11,11 +13,8 @@
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:windowTranslucentStatus">false</item>
         <item name="android:windowTranslucentNavigation">false</item>
-        <item name="android:enforceStatusBarContrast">false</item>
-        <item name="android:enforceNavigationBarContrast">false</item>
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:windowIsTranslucent">true</item>
     </style>
 
@@ -27,7 +26,7 @@
         <item name="android:windowExitTransition">@android:transition/fade</item>
     </style>
 
-    <style name="DialogTheme" parent="BaseTheme">
+    <style name="DialogTheme" parent="WindowTheme">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -38,9 +37,6 @@
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:windowTranslucentStatus">false</item>
         <item name="android:windowTranslucentNavigation">false</item>
-        <item name="android:enforceStatusBarContrast">false</item>
-        <item name="android:enforceNavigationBarContrast">false</item>
-        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:statusBarColor">#00000000</item>
         <item name="android:navigationBarColor">#00000000</item>
         <item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item>

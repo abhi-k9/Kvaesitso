@@ -14,8 +14,7 @@ data class EmailAction(
     override val customIcon: String? = null
     override fun start(context: Context) {
         val intent = Intent(Intent.ACTION_SENDTO).apply {
-            type = "*/*"
-            data = Uri.parse("mailto:$email")
+            data = Uri.fromParts("mailto", email, null)
         }
         context.tryStartActivity(intent)
     }

@@ -1,52 +1,53 @@
 package de.mm20.launcher2.crashreporter
 
 import android.content.Context
-import android.content.Intent
+import android.os.Build
 import android.util.Log
 import com.balsikandar.crashreporter.CrashReporter
-import com.balsikandar.crashreporter.utils.AppUtils
 import com.balsikandar.crashreporter.utils.CrashUtil
+import com.balsikandar.crashreporter.utils.ReportFiles
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 object CrashReporter {
     fun logException(e: Exception) {
-        if (e !is CancellationException) {
-            CrashReporter.logException(e)
-        }
-        Log.e("MM20", Log.getStackTraceString(e))
+        if (e is CancellationException) return
+        CrashReporter.logException(e)
+        // Exception messages can contain document URIs, account names or subscription links.
+        Log.e("CrashReporter", e.javaClass.simpleName)
     }
 
-    suspend fun getCrashReports(): List<CrashReport> {
-        val files = withContext(Dispatchers.IO) {
-            val now = System.currentTimeMillis()
-            val path = CrashReporter.getCrashReportPath()?.takeIf { it.isNotEmpty() } ?: CrashUtil.getDefaultPath()
-            File(path).listFiles { f ->
-                f.lastModified() > now - 7 * 24 * 60 * 60 * 1000L
-            }?.sortedByDescending { it.lastModified() }
-        }
-        return files?.map { CrashReport.fromFile(it, false) } ?: emptyList()
+    suspend fun getCrashReports(): List<CrashReport> = withContext(Dispatchers.IO) {
+        val dir = File(CrashUtil.getDefaultPath())
+        val now = System.currentTimeMillis()
+        dir.listFiles().orEmpty().filter { ReportFiles.isCurrent(it, dir, now) }
+            .sortedByDescending { it.lastModified() }
+            .mapNotNull { readReport(it, false) }
     }
 
-    suspend fun getCrashReport(filePath: String): CrashReport {
-        return CrashReport.fromFile(File(filePath), true)
+    suspend fun getCrashReport(filePath: String): CrashReport? = withContext(Dispatchers.IO) {
+        if (isCrashReportFile(filePath)) readReport(File(filePath), true) else null
+    }
+
+    // A notification or a list entry can outlive the report it refers to.
+    private suspend fun readReport(file: File, full: Boolean): CrashReport? = try {
+        CrashReport.fromFile(file, full)
+    } catch (_: IOException) {
+        null
     }
 
     fun getDeviceInformation(context: Context): String {
-        return AppUtils.getDeviceDetails(context)
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        val versionCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
+        return "Kvaesitso ${info.versionName} ($versionCode)\nAndroid ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
     }
 
-    /**
-     * Returns true if [filePath] points to a file in the crash report directory.
-     */
-    fun isCrashReportFile(filePath: String): Boolean {
-        return try {
-            val crashReportDir = File(CrashUtil.getDefaultPath()).canonicalFile
-            File(filePath).canonicalFile.parentFile == crashReportDir
-        } catch (e: Exception) {
-            false
-        }
-    }
+    fun isCrashReportFile(filePath: String): Boolean =
+        ReportFiles.isCurrent(File(filePath), File(CrashUtil.getDefaultPath()), System.currentTimeMillis())
 }

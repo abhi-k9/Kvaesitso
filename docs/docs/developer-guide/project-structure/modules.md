@@ -10,8 +10,9 @@ sidebar_position: 3
   `:services:search` starts the enabled repositories and combines results with
   custom labels and tags. For local contacts, `AndroidContactProvider` in
   `:data:contacts` collects aggregate contact IDs from Android's name index,
-  substring matches and organizations. It expands linked raw contacts before
-  reading phone numbers and actions. One visible contact can span several accounts.
+  substring matches, nicknames and organizations. Reading the data rows by aggregate
+  ID includes linked accounts. Each action uses the activity that handles its data URI
+  and MIME type. An account identifier can differ from the app's package name.
 - **Opening the drawer.** `SearchFavoritesVM` passes the pinned, recent and
   frequent quotas to `FavoritesService`. Room orders candidates in `SearchableDao`.
   `SavableSearchableRepositoryImpl` resolves each stored key through its registered

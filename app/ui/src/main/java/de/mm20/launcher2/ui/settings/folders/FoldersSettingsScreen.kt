@@ -63,9 +63,7 @@ fun FoldersSettingsScreen() {
                         stringResource(R.string.preference_folders_position_last) to FolderPosition.Last,
                     ),
                     value = position,
-                    onValueChanged = {
-                        if (it != null) viewModel.setPosition(it)
-                    },
+                    onValueChanged = viewModel::setPosition,
                 )
                 SwitchPreference(
                     title = stringResource(R.string.preference_folders_separate),
@@ -83,9 +81,7 @@ fun FoldersSettingsScreen() {
                         stringResource(R.string.preference_folders_style_sheet) to FolderStyle.BottomSheet,
                     ),
                     value = style,
-                    onValueChanged = {
-                        if (it != null) viewModel.setStyle(it)
-                    },
+                    onValueChanged = viewModel::setStyle,
                 )
                 SwitchPreference(
                     title = stringResource(R.string.preference_folders_in_search),

@@ -1,18 +1,5 @@
-# Builds a release APK signed with this fork's own key and publishes it as a GitHub release.
-# Unit tests run by default; manual releases may reuse completed tests explicitly.
-# With "build only" it just checks that the code builds (e.g. after merging upstream changes),
-# without signing or publishing anything. "Lint" additionally runs Android lint and prints its
-# findings, with or without a release (lint never stops a release).
-# To save Actions time, release in one run (with lint if needed) rather than checking the build
-# in a separate run first: a release is only published if the build and the tests pass.
-# Pushing a v*-fork.* tag publishes that tag; manual runs still support build-only and lint.
-# This file only exists in the fork, so it never conflicts with upstream changes.
-#
-# Required repository secrets (same names as the upstream nightly workflow):
-#   KEYSTORE              base64 encoded keystore (.jks / .p12)
-#   KEYSTORE_PASSWORD     keystore password
-#   SIGNING_KEY_ALIAS     alias of the signing key
-#   SIGNING_KEY_PASSWORD  password of the signing key (same as KEYSTORE_PASSWORD for PKCS12 keystores)
+# Tag pushes publish automatically. For manual runs use main, or select build_only
+# to test a branch without exposing the signing key. The keystore is base64 encoded.
 name: Release APK (fork)
 
 on:
@@ -66,44 +53,42 @@ jobs:
     timeout-minutes: 45
     env:
       TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
-      KEYSTORE: ${{ secrets.KEYSTORE }}
-      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           # AGP's lint and some unit test dependencies need Java 21
           java-version: '21'
           distribution: 'temurin'
 
       # Fail fast on configuration errors, before spending time on the build
-      - name: Validate inputs and signing secrets
+      - name: Validate release target
         if: ${{ !inputs.build_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if ! [[ "$TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
-            echo "::error::Invalid tag '$TAG'"
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Publish manual releases from main"
+            exit 1
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-fork\.[0-9]+$ ]]; then
+            echo "::error::Expected vX.Y.Z-fork.N"
             exit 1
           fi
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "::error::Release $TAG already exists"
             exit 1
           fi
-          for name in KEYSTORE KEYSTORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
-            if [ -z "${!name}" ]; then
-              echo "::error::Repository secret $name is not set"
-              exit 1
-            fi
-          done
-          mkdir -p "$RUNNER_TEMP/keystore"
-          printf '%s' "$KEYSTORE" | base64 -di > "$RUNNER_TEMP/keystore/keystore.jks"
-          keytool -list -keystore "$RUNNER_TEMP/keystore/keystore.jks" \
-            -storepass:env KEYSTORE_PASSWORD -alias "$SIGNING_KEY_ALIAS" > /dev/null
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent 2>/dev/null; then
+            echo "::error::Choose a new tag for a manual release"
+            exit 1
+          fi
 
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
 
       # Before the build, so that a failing smoke test stops a release early
       - name: Run unit tests
@@ -160,7 +145,18 @@ jobs:
       # fork's key. The plugins are separate apps, released together with the launcher.
       - name: Sign APKs
         if: ${{ !inputs.build_only }}
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+          umask 077
+          mkdir "$RUNNER_TEMP/keystore"
+          trap 'rm -rf "$RUNNER_TEMP/keystore"' EXIT
+          printf '%s' "${KEYSTORE:?Missing signing keystore}" | base64 -d > "$RUNNER_TEMP/keystore/keystore.jks"
+          unset KEYSTORE
           BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           sign() {
             "$BUILD_TOOLS/apksigner" sign \
@@ -182,11 +178,7 @@ jobs:
           apks=(signed/*.apk)
           [[ ${#apks[@]} -eq $((1 + ${#plugin_names[@]})) ]]
 
-      - name: Remove keystore
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/keystore"
-
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: ${{ !inputs.build_only }}
         with:
           name: kvaesitso-${{ env.TAG }}
@@ -196,6 +188,7 @@ jobs:
       - name: Create release
         if: ${{ !inputs.build_only }}
         env:
+          GH_TOKEN: ${{ github.token }}
           NOTES: ${{ inputs.notes }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |

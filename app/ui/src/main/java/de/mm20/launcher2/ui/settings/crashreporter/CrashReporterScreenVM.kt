@@ -3,13 +3,13 @@ package de.mm20.launcher2.ui.settings.crashreporter
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import de.mm20.launcher2.crashreporter.BuildConfig
+import de.mm20.launcher2.ui.BuildConfig
 import de.mm20.launcher2.crashreporter.CrashReport
 import de.mm20.launcher2.crashreporter.CrashReportType
 import de.mm20.launcher2.crashreporter.CrashReporter
 import kotlinx.coroutines.launch
 
-class CrashReporterScreenVM: ViewModel() {
+class CrashReporterScreenVM : ViewModel() {
     fun setShowCrashes(showCrashes: Boolean) {
         this.showCrashes.value = showCrashes
         updateReports()
@@ -21,15 +21,15 @@ class CrashReporterScreenVM: ViewModel() {
     }
 
     private fun updateReports() {
-        val exceptions = showExceptions.value == true
-        val crashes = showCrashes.value == true
+        val exceptions = showExceptions.value
+        val crashes = showCrashes.value
         reports.value = _reports?.filter {
             it.type == CrashReportType.Exception && exceptions ||
             it.type == CrashReportType.Crash && crashes
         }
     }
 
-    val showExceptions = mutableStateOf(false)
+    val showExceptions = mutableStateOf(BuildConfig.DEBUG)
     val showCrashes = mutableStateOf(true)
 
     val reports = mutableStateOf<List<CrashReport>?>(null)
@@ -38,8 +38,7 @@ class CrashReporterScreenVM: ViewModel() {
     init {
         viewModelScope.launch {
             _reports = CrashReporter.getCrashReports()
-            reports.value = _reports
-            setShowExceptions(BuildConfig.DEBUG)
+            updateReports()
         }
     }
 

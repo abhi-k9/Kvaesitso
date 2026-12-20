@@ -4,85 +4,86 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.ktx.readTextOrNull
 import de.mm20.launcher2.preferences.weather.WeatherSettings
 import de.mm20.launcher2.serialization.Json
-import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.io.IOException
-import kotlinx.serialization.SerializationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import java.io.IOException
 import java.util.zip.GZIPInputStream
 
 class BreezyWeatherReceiver : BroadcastReceiver(), KoinComponent {
-
     private val settings: WeatherSettings by inject()
 
-    // This receiver is exported, any app can send it (malformed) data. Log unexpected errors
-    // instead of crashing the launcher.
-    private val scope = CoroutineScope(
-        Dispatchers.IO + SupervisorJob() + CoroutineExceptionHandler { _, e ->
-            Log.e("BreezyWeatherReceiver", "Failed to process weather broadcast", e)
-        }
-    )
-
     override fun onReceive(context: Context, intent: Intent) {
-        scope.launch {
-            val provider = settings.providerId.first()
-            if (provider != BreezyWeatherProvider.Id) {
-                return@launch
+        if (intent.action != "nodomain.freeyourgadget.gadgetbridge.ACTION_GENERIC_WEATHER") return
+
+        // BroadcastReceiver instances are short lived. Hold the Android delivery until the
+        // database transaction completes, and serialize updates across receiver instances.
+        val delivery = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                withTimeoutOrNull(8_000) {
+                    updates.withLock {
+                        if (settings.providerId.first() != BreezyWeatherProvider.Id) return@withLock
+                        val data = decodeWeather(
+                            intent.getByteArrayExtra("WeatherGz"),
+                            intent.getStringExtra("WeatherJson"),
+                        ) ?: return@withLock
+                        if (settings.providerId.first() == BreezyWeatherProvider.Id) {
+                            BreezyWeatherProvider(context.applicationContext).pushWeatherData(data)
+                        }
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // An exported receiver can be sent arbitrary extras, including broken parcels.
+                Log.w("BreezyWeatherReceiver", "Could not process weather broadcast")
+            } finally {
+                delivery.finish()
             }
-            val weatherData = if (intent.hasExtra("WeatherGz")) {
-                val gz = intent.getByteArrayExtra("WeatherGz") ?: return@launch
-
-
-                val json = try {
-                    // Don't decompress more than real weather data can be: a small, highly
-                    // compressed payload could otherwise fill the memory.
-                    val inputStream = GZIPInputStream(gz.inputStream())
-                    inputStream.bufferedReader().use { it.readTextOrNull(MaxWeatherDataLength) }
-                } catch (e: IOException) {
-                    CrashReporter.logException(e)
-                    return@launch
-                }
-                if (json == null) {
-                    Log.e("BreezyWeatherReceiver", "Weather data is too large")
-                    return@launch
-                }
-
-                try {
-                    Json.Lenient.decodeFromString<List<BreezyWeatherData>>(json).firstOrNull()
-                } catch (e: SerializationException) {
-                    CrashReporter.logException(e)
-                    return@launch
-                }
-            } else if (intent.hasExtra("WeatherJson")) {
-                val json = intent.getStringExtra("WeatherJson") ?: return@launch
-                try {
-                    Json.Lenient.decodeFromString<BreezyWeatherData>(json)
-                } catch (e: SerializationException) {
-                    CrashReporter.logException(e)
-                    return@launch
-                }
-            } else {
-                null
-            }
-
-            if (weatherData == null) {
-                Log.e("BreezyWeatherReceiver", "Broadcast was received but it did not contain weather data")
-                return@launch
-            }
-
-            BreezyWeatherProvider(context).pushWeatherData(weatherData)
-
         }
+    }
+
+    private companion object {
+        val updates = Mutex()
     }
 }
 
 private const val MaxWeatherDataLength = 5_000_000
+
+/** Gadgetbridge sends either a gzipped list of locations or a single plain JSON object. */
+internal fun decodeWeather(compressed: ByteArray?, plain: String?): BreezyWeatherData? {
+    val data = try {
+        if (compressed != null) {
+            val json = GZIPInputStream(compressed.inputStream()).bufferedReader().use {
+                it.readTextOrNull(MaxWeatherDataLength)
+            } ?: return null
+            Json.Lenient.decodeFromString<List<BreezyWeatherData>>(json).firstOrNull()
+        } else {
+            if (plain == null || plain.length > MaxWeatherDataLength) return null
+            Json.Lenient.decodeFromString<BreezyWeatherData>(plain)
+        }
+    } catch (_: IOException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        // Serialization errors can contain the sender's payload. Keep them out of crash reports.
+        null
+    } ?: return null
+
+    // Cap both dimensions before matching hourly observations to daily sunrise/sunset times.
+    return data.takeIf {
+        it.timestamp != null && it.timestamp in 1..Long.MAX_VALUE / 1000 &&
+            !it.location.isNullOrBlank() && it.location.length <= 1024 &&
+            it.hourly.orEmpty().size in 1..1000 && it.forecasts.orEmpty().size <= 100
+    }
+}

@@ -1,6 +1,5 @@
 package de.mm20.launcher2.crashreporter
 
-import android.icu.util.TimeZone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File

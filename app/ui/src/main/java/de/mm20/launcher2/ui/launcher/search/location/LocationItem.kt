@@ -1,5 +1,7 @@
 package de.mm20.launcher2.ui.launcher.search.location
 
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -127,7 +129,6 @@ import java.time.LocalDateTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
 import kotlin.math.pow
 import java.time.format.TextStyle as JavaTextStyle
 
@@ -789,6 +790,8 @@ private fun OpeningSchedule(
     openingSchedule: OpeningSchedule,
 ) {
     val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    val resources = LocalResources.current
 
     var showOpeningSchedule by remember(openingSchedule) { mutableStateOf(false) }
     OutlinedCard(
@@ -817,7 +820,7 @@ private fun OpeningSchedule(
                         }
 
                         is OpeningSchedule.Hours -> {
-                            val text = remember(openingSchedule) {
+                            val text = remember(openingSchedule, locale) {
                                 val currentOpeningTime =
                                     openingSchedule.getCurrentOpeningHours()
                                 val timeFormat =
@@ -830,7 +833,7 @@ private fun OpeningSchedule(
                                     val formattedTime =
                                         timeFormat.format(currentOpeningTime.startTime + currentOpeningTime.duration)
                                     val closingTime = if (isSameDay) {
-                                        context.getString(
+                                        resources.getString(
                                             R.string.location_closes,
                                             formattedTime
                                         )
@@ -838,15 +841,15 @@ private fun OpeningSchedule(
                                         val dow =
                                             currentOpeningTime.dayOfWeek.getDisplayName(
                                                 JavaTextStyle.SHORT,
-                                                Locale.getDefault()
+                                                locale
                                             )
-                                        context.getString(
+                                        resources.getString(
                                             R.string.location_closes_other_day,
                                             dow,
                                             formattedTime
                                         )
                                     }
-                                    "${context.getString(R.string.location_open)} • $closingTime"
+                                    "${resources.getString(R.string.location_open)} • $closingTime"
                                 } else {
                                     val nextOpeningTime =
                                         openingSchedule.getNextOpeningHours()
@@ -855,7 +858,7 @@ private fun OpeningSchedule(
                                     val formattedTime =
                                         timeFormat.format(nextOpeningTime.startTime)
                                     val openingTime = if (isSameDay) {
-                                        context.getString(
+                                        resources.getString(
                                             R.string.location_opens,
                                             formattedTime
                                         )
@@ -863,15 +866,15 @@ private fun OpeningSchedule(
                                         val dow =
                                             nextOpeningTime.dayOfWeek.getDisplayName(
                                                 JavaTextStyle.SHORT,
-                                                Locale.getDefault()
+                                                locale
                                             )
-                                        context.getString(
+                                        resources.getString(
                                             R.string.location_opens_other_day,
                                             dow,
                                             formattedTime
                                         )
                                     }
-                                    "${context.getString(R.string.location_closed)} • $openingTime"
+                                    "${resources.getString(R.string.location_closed)} • $openingTime"
                                 }
                             }
 
@@ -906,11 +909,11 @@ private fun OpeningSchedule(
                                 modifier = Modifier.weight(1f),
                                 text = group.key.getDisplayName(
                                     JavaTextStyle.FULL,
-                                    Locale.getDefault()
+                                    locale
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                             )
-                            val times = remember(group.value) {
+                            val times = remember(group.value, locale) {
                                 val dateFormatter =
                                     DateTimeFormatter.ofLocalizedTime(
                                         FormatStyle.SHORT
@@ -1080,7 +1083,7 @@ fun LineTypeIcon(
             null -> R.drawable.commute_20px
         }
     ),
-    contentDescription = lineType?.name, // TODO localize (maybe) with ?.let{ stringResource("departure_line_type_$it") }
+    contentDescription = lineType?.name,
     modifier = modifier,
     tint = tint
 )
@@ -1197,6 +1200,7 @@ fun DepartureRow(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1243,7 +1247,7 @@ fun DepartureRow(
                     departure.time.format(
                         DateTimeFormatter.ofPattern(
                             "HH:mm",
-                            Locale.getDefault()
+                            locale
                         )
                     )
                 },

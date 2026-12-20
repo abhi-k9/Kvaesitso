@@ -1,23 +1,18 @@
 package de.mm20.launcher2.ui.settings.colorscheme
 
 import android.content.Context
-import android.content.Intent
-import androidx.core.content.FileProvider
+import de.mm20.launcher2.ktx.shareGeneratedFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import de.mm20.launcher2.ktx.tryStartActivity
 import de.mm20.launcher2.preferences.ui.UiSettings
 import de.mm20.launcher2.themes.ThemeRepository
 import de.mm20.launcher2.themes.colors.Colors
 import de.mm20.launcher2.themes.toLegacyJson
 import de.mm20.launcher2.ui.R
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import java.io.File
 import java.util.UUID
 
 class ColorSchemesSettingsScreenVM : ViewModel(), KoinComponent {
@@ -50,22 +45,9 @@ class ColorSchemesSettingsScreenVM : ViewModel(), KoinComponent {
 
     fun exportTheme(context: Context, colors: Colors) {
         viewModelScope.launch {
-            val file = withContext(Dispatchers.IO) {
-                val file = File(context.cacheDir, "${colors.name}.kvtheme")
-                file.writeText(colors.toLegacyJson())
-                file
+            context.shareGeneratedFile("${colors.name}.kvtheme", "application/json") {
+                it.writeText(colors.toLegacyJson())
             }
-            context.tryStartActivity(Intent().apply {
-                action = Intent.ACTION_SEND
-                type = "application/json"
-                putExtra(
-                    Intent.EXTRA_STREAM, FileProvider.getUriForFile(
-                        context,
-                        context.applicationContext.packageName + ".fileprovider",
-                        file
-                    )
-                )
-            }.let { Intent.createChooser(it, null) })
         }
     }
 

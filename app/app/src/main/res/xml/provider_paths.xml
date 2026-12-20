@@ -2,7 +2,6 @@
 <paths>
     <external-path name="external_files" path="." />
     <root-path name="external_storage" path="/storage/" />
-    <cache-path
-        name="cache"
-        path="."/>
+    <!-- Limit private cache grants to completed exports. The storage roots above support local files. -->
+    <cache-path name="exports" path="exports/" />
 </paths>

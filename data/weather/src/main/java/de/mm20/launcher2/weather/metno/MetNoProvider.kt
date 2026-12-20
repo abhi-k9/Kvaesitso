@@ -42,7 +42,7 @@ internal class MetNoProvider(
             }
 
             else -> {
-                Log.e("MetNoProvider", "Unsupported location type: $location")
+                Log.e("MetNoProvider", "Unsupported location type")
                 null
             }
         }

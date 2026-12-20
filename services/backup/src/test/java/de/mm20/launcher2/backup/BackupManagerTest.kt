@@ -79,6 +79,30 @@ class BackupManagerTest {
     }
 
     @Test
+    fun oversizedMetadataNeverReachesAComponent() = runBlocking {
+        val file = tmp.newFile("large-meta.zip")
+        file.writeBytes(zip("meta" to (metaEntry().second + ByteArray(2 * 1024 * 1024) { 32 }), "a" to byteArrayOf(1)))
+        val component = FakeComponent("a")
+        val manager = BackupManager(context, listOf(component))
+        assertNull(manager.readBackupMeta(document(file)))
+        assertEquals(BackupResult.Failed, manager.restore(document(file)))
+        assertNull(component.restored)
+    }
+
+    @Test
+    fun countsExpandedBytesEvenBeforeMetadata() = runBlocking {
+        val archive = zip("a" to ByteArray(2048), "b" to ByteArray(2048), metaEntry())
+        val manager = BackupManager(context, emptyList())
+        assertNotNull(manager.readArchive(archive.inputStream(), maxBytes = 8192))
+        for (directory in listOf(null, tmp.newFolder())) {
+            val failure = runCatching {
+                manager.readArchive(archive.inputStream(), directory, maxBytes = 4095)
+            }.exceptionOrNull()
+            assertEquals(IllegalArgumentException::class.java, failure?.javaClass)
+        }
+    }
+
+    @Test
     fun restoresABackup() = runBlocking {
         val file = tmp.newFile("backup.kvaesitso")
         assertEquals(BackupResult.Complete, createBackup(file))

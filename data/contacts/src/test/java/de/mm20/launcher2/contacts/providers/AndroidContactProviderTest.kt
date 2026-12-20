@@ -2,6 +2,9 @@ package de.mm20.launcher2.contacts.providers
 
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ResolveInfo
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.database.sqlite.SQLiteDatabase
@@ -17,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -130,6 +134,16 @@ class AndroidContactProviderTest {
     private fun search(query: String) = runBlocking { provider.search(query, allowNetwork = false) }
 
     @Test
+    fun nicknamesAndLiteralWildcardsUseTheSameAggregate() {
+        contact(1, "Studio", displayName = "Alex")
+        contacts.database.execSQL("INSERT INTO data VALUES (1000, 1, 1, ?, ?, NULL, NULL)",
+            arrayOf(ContactsContract.CommonDataKinds.Nickname.CONTENT_ITEM_TYPE, "Ace_50%"))
+        contact(2, "Studio", displayName = "AceX50")
+        assertEquals(listOf("Alex"), search("Ace_").map { it.name })
+        assertEquals(listOf("Alex"), search("50%").map { it.name })
+    }
+
+    @Test
     fun companyOnlyContactHasAUsableNameAndIsNotDuplicated() {
         contact(1, company = "Acme Services", rawDisplayName = "Acme Services")
 
@@ -156,7 +170,7 @@ class AndroidContactProviderTest {
             put("_id", 2L)
             put("contact_id", 1L)
             put("display_name", "Alice Example")
-            put("account_type_and_data_set", "example.messenger")
+            put("account_type_and_data_set", "example.account")
         })
         fun detail(id: Long, mimeType: String, value: String, label: String? = null) {
             contacts.database.insertOrThrow("data", null, ContentValues().apply {
@@ -172,6 +186,21 @@ class AndroidContactProviderTest {
         detail(202, ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE, "+12025550123")
         detail(203, ContactsContract.CommonDataKinds.Email.CONTENT_ITEM_TYPE, "alice@example.com")
         detail(204, "vnd.example.messenger.call", "Alice", label = "Call with Example")
+        detail(205, "vnd.example.uninstalled", "Alice", label = "No handler")
+        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(
+            Uri.withAppendedPath(ContactsContract.Data.CONTENT_URI, "204"),
+            "vnd.example.messenger.call"
+        )
+        shadowOf(RuntimeEnvironment.getApplication().packageManager).addResolveInfoForIntent(
+            intent,
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = "example.messenger"
+                    name = "example.messenger.Call"
+                    exported = true
+                }
+            }
+        )
 
         val result = search("acme").single()
 

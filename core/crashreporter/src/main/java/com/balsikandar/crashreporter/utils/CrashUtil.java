@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.text.TextUtils;
 import android.util.Log;
 
 import com.balsikandar.crashreporter.CrashReporter;
@@ -18,10 +17,9 @@ import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.PrintWriter;
-import java.io.StringWriter;
-import java.io.UnsupportedEncodingException;
-import java.io.Writer;
-import java.net.URLEncoder;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -37,108 +35,73 @@ public class CrashUtil {
 
     private static final String TAG = CrashUtil.class.getSimpleName();
 
-    private CrashUtil() {
-        //this class is not publicly instantiable
-    }
+    // Record handled failures serially. A failing provider must not start an unbounded
+    // number of threads or hold an unbounded queue of exception objects.
+    private static final ThreadPoolExecutor writer = new ThreadPoolExecutor(
+            0, 1, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(32),
+            new ThreadPoolExecutor.DiscardOldestPolicy());
+
+    private CrashUtil() {}
 
     private static String getCrashLogTime() {
-        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault());
+        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd-HHmmss-SSS", Locale.ROOT);
         return dateFormat.format(new Date());
     }
 
     public static void saveCrashReport(final Throwable throwable) {
 
-        String crashReportPath = CrashReporter.getCrashReportPath();
         String filename = getCrashLogTime() + Constants.CRASH_SUFFIX + Constants.FILE_EXTENSION;
-        writeToFile(crashReportPath, filename, getStackTrace(throwable));
-
-        //if (crashReportPath.isEmpty()) crashReportPath = getDefaultPath();
-
-        try {
-            showNotification(throwable.getLocalizedMessage(), filename);
-        } catch (UnsupportedEncodingException e) {
-            e.printStackTrace();
-        }
+        if (writeToFile(filename, throwable)) showNotification(filename);
     }
 
     public static void logException(final Exception exception) {
-
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-
-                String crashReportPath = CrashReporter.getCrashReportPath();
-                final String filename = getCrashLogTime() + Constants.EXCEPTION_SUFFIX + Constants.FILE_EXTENSION;
-                writeToFile(crashReportPath, filename, getStackTrace(exception));
-
-                //showNotification(exception.getLocalizedMessage(), false);
-            }
-        }).start();
+        writer.execute(() -> {
+            String filename = getCrashLogTime() + Constants.EXCEPTION_SUFFIX + Constants.FILE_EXTENSION;
+            writeToFile(filename, exception);
+        });
     }
 
-    private static void writeToFile(String crashReportPath, String filename, String crashLog) {
-
-        if (TextUtils.isEmpty(crashReportPath)) {
-            crashReportPath = getDefaultPath();
-        }
-
-        File crashDir = new File(crashReportPath);
-        if (!crashDir.exists() || !crashDir.isDirectory()) {
-            crashReportPath = getDefaultPath();
-            Log.e(TAG, "Path provided doesn't exists : " + crashDir + "\nSaving crash report at : " + getDefaultPath());
-        }
-
-        BufferedWriter bufferedWriter;
-        try {
-            bufferedWriter = new BufferedWriter(new FileWriter(
-                    crashReportPath + File.separator + filename));
-
-            bufferedWriter.write(crashLog);
-            bufferedWriter.flush();
-            bufferedWriter.close();
-            Log.d(TAG, "crash report saved in : " + crashReportPath);
+    private static boolean writeToFile(String filename, Throwable error) {
+        File report = new File(getDefaultPath(), filename);
+        try (PrintWriter out = new PrintWriter(new BufferedWriter(new FileWriter(report)))) {
+            error.printStackTrace(out);
+            return !out.checkError();
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.w(TAG, "Could not save diagnostics");
+            return false;
         }
     }
 
-    private static void showNotification(String localisedMsg, String fileName) throws UnsupportedEncodingException {
-
-        if (CrashReporter.isNotificationEnabled()) {
-            Context context = CrashReporter.getContext();
-            if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                return;
-            }
-            NotificationManager notificationManager = (NotificationManager) context.
-                    getSystemService(NOTIFICATION_SERVICE);
-            createNotificationChannel(notificationManager, context);
-            NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_NOTIFICATION_ID);
-            builder.setSmallIcon(R.drawable.ic_warning_black_24dp);
-
-            String filePath = new File(getDefaultPath(), fileName).getAbsolutePath();
-
-            Intent intent = new Intent();
-            intent.setComponent(new ComponentName(context.getPackageName(), "de.mm20.launcher2.ui.settings.SettingsActivity"));
-            intent.putExtra("de.mm20.launcher2.settings.ROUTE", "settings/debug/crashreport");
-            intent.putExtra("crash_report_path", filePath);
-            intent.setAction(Long.toString(System.currentTimeMillis()));
-
-            PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-            builder.setContentIntent(pendingIntent);
-
-            builder.setContentTitle(context.getString(R.string.view_crash_report));
-
-            if (TextUtils.isEmpty(localisedMsg)) {
-                builder.setContentText(context.getString(R.string.check_your_message_here));
-            } else {
-                builder.setContentText(localisedMsg);
-            }
-
-            builder.setAutoCancel(true);
-            builder.setColor(ContextCompat.getColor(context, R.color.colorAccent_CrashReporter));
-
-            notificationManager.notify(Constants.NOTIFICATION_ID, builder.build());
+    private static void showNotification(String fileName) {
+        Context context = CrashReporter.getContext();
+        if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            return;
         }
+        NotificationManager notificationManager = (NotificationManager) context.
+                getSystemService(NOTIFICATION_SERVICE);
+        createNotificationChannel(notificationManager, context);
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_NOTIFICATION_ID);
+        builder.setSmallIcon(R.drawable.ic_warning_black_24dp);
+
+        String filePath = new File(getDefaultPath(), fileName).getAbsolutePath();
+
+        Intent intent = new Intent();
+        intent.setComponent(new ComponentName(context.getPackageName(), "de.mm20.launcher2.ui.settings.SettingsActivity"));
+        intent.putExtra("de.mm20.launcher2.settings.ROUTE", "settings/debug/crashreport");
+        intent.putExtra("crash_report_path", filePath);
+        intent.setAction(Long.toString(System.currentTimeMillis()));
+
+        PendingIntent pendingIntent = PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
+        builder.setContentIntent(pendingIntent);
+
+        builder.setContentTitle(context.getString(R.string.view_crash_report));
+
+        // Lock-screen notifications must never include exception messages.
+        builder.setContentText(context.getString(R.string.check_your_message_here));
+        builder.setAutoCancel(true);
+        builder.setColor(ContextCompat.getColor(context, R.color.colorAccent_CrashReporter));
+
+        notificationManager.notify(Constants.NOTIFICATION_ID, builder.build());
     }
 
     private static void createNotificationChannel(NotificationManager notificationManager, Context context) {
@@ -149,25 +112,22 @@ public class CrashUtil {
         notificationManager.createNotificationChannel(channel);
     }
 
-    private static String getStackTrace(Throwable e) {
-        final Writer result = new StringWriter();
-        final PrintWriter printWriter = new PrintWriter(result);
-
-        e.printStackTrace(printWriter);
-        String crashLog = result.toString();
-        printWriter.close();
-        return crashLog;
+    public static String getDefaultPath() {
+        File dir = new File(CrashReporter.getContext().getNoBackupFilesDir(), Constants.CRASH_REPORT_DIR);
+        dir.mkdirs();
+        return dir.getAbsolutePath();
     }
 
-    public static String getDefaultPath() {
-        // getExternalFilesDir() returns null if the external storage isn't available
-        File baseDir = CrashReporter.getContext().getExternalFilesDir(null);
-        if (baseDir == null) baseDir = CrashReporter.getContext().getFilesDir();
-        String defaultPath = baseDir.getAbsolutePath()
-                + File.separator + Constants.CRASH_REPORT_DIR;
-
-        File file = new File(defaultPath);
-        file.mkdirs();
-        return defaultPath;
+    public static void pruneReports(Context context) {
+        writer.execute(() -> {
+            File directory = new File(getDefaultPath());
+            long now = System.currentTimeMillis();
+            ReportFiles.prune(directory, directory, now);
+            for (File parent : new File[]{context.getFilesDir(), context.getExternalFilesDir(null)}) {
+                if (parent != null) {
+                    ReportFiles.prune(new File(parent, Constants.CRASH_REPORT_DIR), directory, now);
+                }
+            }
+        });
     }
 }

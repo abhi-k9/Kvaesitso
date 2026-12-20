@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.launcher.widgets.notes
 
+import androidx.compose.ui.platform.LocalResources
 import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -76,6 +77,7 @@ fun NotesWidget(
     onWidgetAdd: (widget: Widget, offset: Int) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbarHostState = LocalSnackbarHostState.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -224,7 +226,7 @@ fun NotesWidget(
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         onClick = {
                             readWriteErrorSheetText =
-                                context.getString(R.string.note_widget_file_write_error_description)
+                                resources.getString(R.string.note_widget_file_write_error_description)
                         }) {
                         Icon(
                             modifier = Modifier
@@ -240,7 +242,7 @@ fun NotesWidget(
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         onClick = {
                             readWriteErrorSheetText =
-                                context.getString(R.string.note_widget_file_read_error_description)
+                                resources.getString(R.string.note_widget_file_read_error_description)
                         }) {
                         Icon(
                             modifier = Modifier
@@ -354,8 +356,8 @@ fun NotesWidget(
 
                                     lifecycleOwner.lifecycleScope.launch {
                                         val result = snackbarHostState.showSnackbar(
-                                            message = context.getString(R.string.notes_widget_dismissed),
-                                            actionLabel = context.getString(R.string.action_undo),
+                                            message = resources.getString(R.string.notes_widget_dismissed),
+                                            actionLabel = resources.getString(R.string.action_undo),
                                             duration = SnackbarDuration.Short,
                                         )
                                         if (result == SnackbarResult.ActionPerformed) {
@@ -382,7 +384,7 @@ fun NotesWidget(
         onDismiss = { readWriteErrorSheetText = null },
         onRelink = {
             linkFileLauncher.launch(
-                context.getString(
+                resources.getString(
                     R.string.notes_widget_export_filename,
                     ZonedDateTime.now().format(
                         DateTimeFormatter.ISO_INSTANT

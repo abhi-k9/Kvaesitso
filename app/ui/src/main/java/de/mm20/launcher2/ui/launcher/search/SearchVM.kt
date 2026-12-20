@@ -316,21 +316,23 @@ class SearchVM : ViewModel(), KoinComponent {
                         val (folders, inAppList) = foldersAndInAppList
                         val hiddenItems = mutableListOf<SavableSearchable>()
 
-                        val (hiddenApps, apps) = results.standardProfileApps.partition {
+                        // Package callbacks can overlap a profile reload. Use one stable key
+                        // before building folders, recent installs or hidden result rows.
+                        val (hiddenApps, apps) = results.standardProfileApps.distinctBy { it.key }.partition {
                             hiddenKeySet.contains(
                                 it.key
                             )
                         }
                         hiddenItems += hiddenApps
 
-                        val (hiddenWorkApps, workApps) = results.workProfileApps.partition {
+                        val (hiddenWorkApps, workApps) = results.workProfileApps.distinctBy { it.key }.partition {
                             hiddenKeySet.contains(
                                 it.key
                             )
                         }
                         hiddenItems += hiddenWorkApps
 
-                        val (hiddenPrivateApps, privateApps) = results.privateSpaceApps.partition {
+                        val (hiddenPrivateApps, privateApps) = results.privateSpaceApps.distinctBy { it.key }.partition {
                             hiddenKeySet.contains(
                                 it.key
                             )
@@ -355,7 +357,7 @@ class SearchVM : ViewModel(), KoinComponent {
                         appFolders.updateItems(grouping.folders)
                         workAppResults.updateItems(workApps)
                         privateSpaceAppResults.updateItems(privateApps)
-                        hiddenResults.updateItems(hiddenItems)
+                        hiddenResults.updateItems(hiddenItems.distinctBy { it.key })
                     }
 
             } else {

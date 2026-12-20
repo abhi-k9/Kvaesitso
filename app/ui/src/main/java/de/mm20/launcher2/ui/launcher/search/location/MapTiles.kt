@@ -66,6 +66,7 @@ import coil.request.ImageRequest
 import de.mm20.launcher2.ktx.PI
 import de.mm20.launcher2.ktx.tryStartActivity
 import de.mm20.launcher2.search.Location
+import de.mm20.launcher2.search.NullSerializer
 import de.mm20.launcher2.search.SavableSearchable
 import de.mm20.launcher2.search.SearchableSerializer
 import de.mm20.launcher2.search.location.Address
@@ -472,7 +473,7 @@ private fun MapTilesPreview() {
                 borderShape
             )
             .clip(borderShape),
-        tileServerUrl = "http://tile.openstreetmap.org",
+        tileServerUrl = "https://tile.openstreetmap.org",
         location = MockLocation,
         maxZoomLevel = 19,
         tiles = IntSize(3, 3),
@@ -509,11 +510,11 @@ private object MockLocation : Location {
 
     override val websiteUrl: String = "https://en.wikipedia.org/wiki/Brandenburg_Gate"
 
-    override val phoneNumber: String = "+49 1234567"
+    override val phoneNumber: String = "+1 202 555 0100"
 
-    override val emailAddress: String = "abc@de.fg"
+    override val emailAddress: String = "preview@example.com"
 
-    override fun overrideLabel(label: String): SavableSearchable = TODO()
+    override fun overrideLabel(label: String): SavableSearchable = this
 
     override fun launch(context: Context, options: Bundle?): Boolean =
         context.tryStartActivity(
@@ -523,7 +524,7 @@ private object MockLocation : Location {
             )
         )
 
-    override fun getSerializer(): SearchableSerializer = TODO()
+    override fun getSerializer(): SearchableSerializer = NullSerializer()
 
     override val departures: List<Departure> = listOf(
         Departure(

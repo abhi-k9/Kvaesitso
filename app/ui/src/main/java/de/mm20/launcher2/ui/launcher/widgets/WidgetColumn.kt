@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.launcher.widgets
 
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,7 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -58,7 +58,7 @@ fun WidgetColumn(
     parentId: String,
 ) {
 
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val viewModel: WidgetsVM = viewModel(
         key = "widgets-column-$parentId",
@@ -106,8 +106,8 @@ fun WidgetColumn(
                                     removed = removed,
                                     requestUndo = {
                                         snackbarHostState.showSnackbar(
-                                            message = context.getString(R.string.widget_removed),
-                                            actionLabel = context.getString(R.string.action_undo),
+                                            message = resources.getString(R.string.widget_removed),
+                                            actionLabel = resources.getString(R.string.action_undo),
                                             duration = SnackbarDuration.Short,
                                         ) == SnackbarResult.ActionPerformed
                                     },
@@ -134,13 +134,13 @@ fun WidgetColumn(
                             }
                             .padding(top = topPadding)
                             .offset {
-                                IntOffset(0, offsetY.value.toInt())
+                                IntOffset(0, offsetY.floatValue.toInt())
                             },
                         draggableState = rememberDraggableState {
                             // This callback already runs on the UI thread and does not suspend.
                             // Avoid scheduling a coroutine for every pointer movement.
-                            val newOffset = offsetY.value + it
-                            offsetY.value = newOffset
+                            val newOffset = offsetY.floatValue + it
+                            offsetY.floatValue = newOffset
                             if (i > 0 && newOffset < (swapThresholds[i - 1][0] - swapThresholds[i - 1][1])) {
                                 if (dragOffsetAfterSwap == null) {
                                     dragOffsetAfterSwap =

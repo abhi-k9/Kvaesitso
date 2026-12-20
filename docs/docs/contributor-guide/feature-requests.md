@@ -1,5 +1,5 @@
-# Feature Requests
+# Feature requests
 
-If you have an idea for a new feature, just create a new issue. Please be as descriptive as possible, this will greatly enhance your chances of not simply being ignored.
-
-Approved requests will be marked with the <Badge type="info">[enhancement](https://github.com/MM2-0/Kvaesitso/labels/enhancement)</Badge> label. However this does not give any information about how soon the feature will be implemented.
+Search the [fork’s issue tracker](https://github.com/abhi-k9/Kvaesitso/issues) first.
+If no existing issue covers your request, describe the task you are trying to complete,
+the steps you take today and the change that would help. Remove private details from examples.

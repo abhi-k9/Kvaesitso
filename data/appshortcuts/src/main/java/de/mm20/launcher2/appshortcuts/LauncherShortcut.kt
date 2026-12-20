@@ -179,7 +179,7 @@ internal data class LauncherShortcut(
             val allPinned = launcherApps.getShortcuts(pinnedShortcutsQuery, userHandle)
 
             if (allPinned == null) {
-                Log.e("MM20", "Could not remove shortcut ${key}: shortcut query returned null")
+                Log.e("MM20", "Could not remove shortcut: shortcut query returned null")
                 return
             }
 
@@ -190,10 +190,10 @@ internal data class LauncherShortcut(
             )
         } catch (e: IllegalStateException) {
             // User is locked
-            Log.e("MM20", "Could not remove shortcut ${key}", e)
+            Log.e("MM20", "Could not remove shortcut", e)
         } catch (e: SecurityException) {
             // Not (or no longer) the default launcher
-            Log.e("MM20", "Could not remove shortcut ${key}", e)
+            Log.e("MM20", "Could not remove shortcut", e)
         }
     }
 

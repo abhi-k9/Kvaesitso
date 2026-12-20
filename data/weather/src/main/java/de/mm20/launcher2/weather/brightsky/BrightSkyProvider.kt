@@ -22,7 +22,7 @@ internal class BrightSkyProvider(
         return when (location) {
             is WeatherLocation.LatLon -> getWeatherData(location.lat, location.lon, location.name)
             else -> {
-                Log.e("BrightSkyProvider", "Unsupported location type: $location")
+                Log.e("BrightSkyProvider", "Unsupported location type")
                 null
             }
         }

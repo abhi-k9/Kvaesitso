@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.launcher.widgets
 
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
@@ -50,7 +50,7 @@ internal fun WidgetStackContent(widget: WidgetStack) {
     val viewModel = widgetStackViewModel(widget.id)
     val children by viewModel.children.collectAsStateWithLifecycle()
     val host = LocalAppWidgetHost.current
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val snackbar = LocalSnackbarHostState.current
     WidgetStackPager(children, widget.config.height.coerceIn(120, 640).dp) { child ->
@@ -69,8 +69,8 @@ internal fun WidgetStackContent(widget: WidgetStack) {
                                 removed = removed,
                                 requestUndo = {
                                     snackbar.showSnackbar(
-                                        message = context.getString(R.string.widget_removed),
-                                        actionLabel = context.getString(R.string.action_undo),
+                                        message = resources.getString(R.string.widget_removed),
+                                        actionLabel = resources.getString(R.string.action_undo),
                                         duration = SnackbarDuration.Short,
                                     ) == SnackbarResult.ActionPerformed
                                 },

@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.launcher.search.contacts
 
+import androidx.compose.runtime.mutableIntStateOf
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
@@ -31,7 +32,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -134,7 +134,7 @@ fun ContactItem(
                     Column(
                         modifier = Modifier.padding(horizontal = 16.dp)
                     ) {
-                        var expandedSection by remember { mutableStateOf(-1) }
+                        var expandedSection by remember { mutableIntStateOf(-1) }
                         if (contact.phoneNumbers.isNotEmpty()) {
                             ContactInfo(
                                 icon = R.drawable.call_24px,

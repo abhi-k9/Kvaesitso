@@ -20,7 +20,7 @@ data class GetParams(
 )
 
 /**
- * Parameters that are passed to the [refresh] method.
+ * Parameters passed to [QueryPluginProvider.refresh].
  */
 data class RefreshParams(
     /**

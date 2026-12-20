@@ -1,6 +1,9 @@
 # Shared
 
-This module contains code that is shared between the launcher app and the plugin SDK.
+The launcher and [plugin SDK](../../plugins/sdk/readme.md) exchange configuration bundles,
+cursor columns and serializable models defined here. Keep field names and types compatible
+with installed plugins. When adding a field, give older senders a safe default and test
+both sides of the contract. The releases share one `pluginSdk` version in the Gradle catalog.
 
 ## License
 

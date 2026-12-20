@@ -1,20 +1,19 @@
 # Kvaesitso (abhi-k9 fork)
 
-<img src="https://raw.githubusercontent.com/MM2-0/Kvaesitso/main/assets/icons/ic_launcher.png" width="128">
+<img src="assets/icons/ic_launcher.png" width="128">
 
 Kvaesitso is a search focused, free and open source launcher for Android. This is a fork of
 [MM2-0/Kvaesitso](https://github.com/MM2-0/Kvaesitso) with folders, more app list options, MET
 Norway weather, performance work and many bug fixes. It follows upstream and merges its changes.
 
-[Upstream website and documentation](https://kvaesitso.mm20.de)
+[Installation and signature verification](docs/docs/user-guide/index.md) · [Plugins](docs/docs/user-guide/concepts/plugins.md) · [Privacy](docs/privacy-policy.md)
 
 ## Installation
 
 Kvaesitso runs on Android 8.0 or higher.
 
 Download the APK of the [latest release](https://github.com/abhi-k9/Kvaesitso/releases/latest)
-and install it. Releases are built by GitHub Actions from this repository. Each release says what
-changed; they aren't tested on a device before they're published.
+and install it. Use the release notes to check changes and the source revision.
 
 The APK is signed with this fork's key, so it can't be installed over Kvaesitso from F-Droid,
 IzzyOnDroid or the upstream releases. To switch:
@@ -114,43 +113,20 @@ covers source switches, offline behavior and access recovery. Developers can fol
   in the plugin settings, enable file search, then open a result in a Markdown viewer or editor.
 - **Offline Dictionary** adds local article search. Import a single-file SLOB dictionary, enable Dictionary entries, and search by headword or prefix with network search off.
 
-### Fixes and performance
-
-- Many crashes and bugs fixed, including ones reported on the
-  [upstream issue tracker](https://github.com/MM2-0/Kvaesitso/issues). Each
-  [release](https://github.com/abhi-k9/Kvaesitso/releases) lists them, with the upstream issue
-  numbers
-- Favorites, pinned and hidden items are no longer deleted while they're only temporarily
-  unavailable, e.g. while the work profile is paused
-- Safer backup restore and other hardening of input from other apps and files
-- Less work after app launches, while typing and while the home page is covered, so the launcher
-  stutters less and uses less battery
-- Query scoring prepares each query once per batch, unchanged result groups retain their Compose
-  state, and the widget picker resolves package labels once per provider snapshot
-
 ## Development
 
 [Build and run tests](docs/docs/developer-guide/setup.md) · [Trace search, favorites and widget behavior](docs/docs/developer-guide/project-structure/modules.md)
 
 ## Report issues
 
-Report bugs in this fork's [issue tracker](https://github.com/abhi-k9/Kvaesitso/issues). The
-"report" button on the crash report screen opens an issue there. Please include steps to
-reproduce and, if you can, the crash report (Settings > Debug > Crash reporter) and debug
-information (Settings > Debug > Export debug information).
-
-Bugs that also happen in upstream Kvaesitso can be reported
-[upstream](https://github.com/MM2-0/Kvaesitso/issues).
+Use the [fork issue tracker](https://github.com/abhi-k9/Kvaesitso/issues).
+Include [reproduction steps](docs/docs/contributor-guide/report-bugs.md) and remove personal
+information before sharing any crash text. The crash reporter opens a blank issue.
 
 ## Translations
 
 New strings in this fork are in English only for now. To help translate Kvaesitso, see
 [how to translate the project](https://kvaesitso.mm20.de/docs/contributor-guide/i18n).
-
-## Links
-
-- User guide: https://kvaesitso.mm20.de/docs/user-guide
-- Upstream repository: https://github.com/MM2-0/Kvaesitso
 
 ## Thanks to
 

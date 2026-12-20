@@ -1,5 +1,10 @@
 # Plugin SDK
 
+Use this module with [the shared contracts](../../core/shared/readme.md) from the
+same checkout. Follow the [plugin guide](../../docs/docs/developer-guide/plugins/get-started.md)
+to register a provider and handle access requests. Run `./gradlew :plugins:sdk:testDebugUnitTest`
+to check the protocol on the JVM.
+
 ## License
 
 This module is licensed under the Apache License 2.0.

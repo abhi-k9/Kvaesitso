@@ -50,7 +50,7 @@ fun CrashReportScreen(fileName: String) {
                 Icon(painterResource(R.drawable.share_24px), contentDescription = null)
             }
             if (crashReport?.type == CrashReportType.Crash) {
-                IconButton(onClick = { crashReport?.let { viewModel.createIssue(context, it) } }) {
+                IconButton(onClick = { viewModel.createIssue(context) }) {
                     Icon(painterResource(R.drawable.bug_report_24px), contentDescription = null)
                 }
             }

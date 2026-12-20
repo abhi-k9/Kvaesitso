@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Spliterator;
 import java.util.Spliterators;
 import java.util.function.Function;
@@ -112,7 +113,7 @@ public class OsmAddressFormatter {
     Pattern pattern = Pattern.compile("([a-z])([A-Z])");
     Matcher matcher = pattern.matcher(input);
     String result = matcher.replaceAll("$1_$2");
-    return result.toLowerCase();
+    return result.toLowerCase(Locale.ROOT);
   }
 
   Map<String, Object> determineCountryCode(Map<String, Object> components,
@@ -127,7 +128,7 @@ public class OsmAddressFormatter {
       throw new Error("No country code provided. Use fallbackCountryCode?");
     }
 
-    countryCode = countryCode.toUpperCase();
+    countryCode = countryCode.toUpperCase(Locale.ROOT);
 
     if (!Templates.WORLDWIDE.getData().has(countryCode) || countryCode.length() != 2) {
       throw new Error("Invalid country code");
@@ -140,7 +141,7 @@ public class OsmAddressFormatter {
     JsonNode country = Templates.WORLDWIDE.getData().get(countryCode);
     if (country != null && country.has("use_country")) {
       String oldCountryCode = countryCode;
-      countryCode = country.get("use_country").asText().toUpperCase();
+      countryCode = country.get("use_country").asText().toUpperCase(Locale.ROOT);
 
       if (country.has("change_country")) {
         String newCountry = country.get("change_country").asText();
@@ -393,10 +394,10 @@ public class OsmAddressFormatter {
           JsonNode code = countryCodes.get(key);
       if (code.isObject()) {
         if (code.has("default")) {
-          return code.get("default").asText().toUpperCase().equals(state.toUpperCase());
+          return code.get("default").asText().toUpperCase(Locale.ROOT).equals(state.toUpperCase(Locale.ROOT));
         }
       } else {
-        return code.asText().toUpperCase().equals(state.toUpperCase());
+        return code.asText().toUpperCase(Locale.ROOT).equals(state.toUpperCase(Locale.ROOT));
       }
       return false;
     }).findFirst().orElse(null);
@@ -410,10 +411,10 @@ public class OsmAddressFormatter {
     Optional<JsonNode> countyCode = StreamSupport.stream(country.spliterator(), true).filter(posCounty -> {
       if (posCounty.isObject()) {
         if (posCounty.has("default")) {
-          return posCounty.get("default").asText().toUpperCase().equals(county.toUpperCase());
+          return posCounty.get("default").asText().toUpperCase(Locale.ROOT).equals(county.toUpperCase(Locale.ROOT));
         }
       } else {
-        return posCounty.asText().toUpperCase().equals(county.toUpperCase());
+        return posCounty.asText().toUpperCase(Locale.ROOT).equals(county.toUpperCase(Locale.ROOT));
       }
       return false;
     }).findFirst();
