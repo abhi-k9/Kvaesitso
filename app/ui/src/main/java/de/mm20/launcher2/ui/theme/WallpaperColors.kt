@@ -34,7 +34,7 @@ data class WallpaperColors(
                 Color(colors.primaryColor.toArgb()),
                 colors.secondaryColor?.toArgb()?.let { Color(it) },
                 colors.tertiaryColor?.toArgb()?.let { Color(it) },
-                colors.colorHints
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) colors.colorHints else 0
             )
         }
     }

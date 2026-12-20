@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.settings.about
 
+import androidx.compose.runtime.mutableIntStateOf
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.Composable
@@ -47,7 +48,7 @@ fun AboutSettingsScreen() {
                         ).versionName
                     }
                 }
-                var easterEggCounter by remember { mutableStateOf(0) }
+                var easterEggCounter by remember { mutableIntStateOf(0) }
                 Preference(
                     title = stringResource(R.string.preference_version),
                     summary = appVersion,

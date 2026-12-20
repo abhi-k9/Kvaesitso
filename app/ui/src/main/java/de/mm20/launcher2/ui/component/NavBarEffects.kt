@@ -26,7 +26,7 @@ fun NavBarEffects(
 ) {
     val context = LocalContext.current
 
-    var intensity by remember { mutableStateOf(0) }
+    var intensity by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
     DisposableEffect(context) {

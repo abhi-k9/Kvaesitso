@@ -1,15 +1,13 @@
-# Crash Reporter
+# Crash reporter
 
-When the launcher crashes, a notification is posted. When you tap on that notification, the crash reporter screen opens. You can also navigate to that screen like this: Settings > Debug > Crash reporter.
+Open Settings > Debug > Crash reporter, or tap a crash notification. The list includes
+both crashes and handled errors such as network timeouts. If the launcher recovered
+and you see no problem, there is usually no need to report a handled error.
 
-The crash reporter lists crashes and exceptions.
+Reports stay in app-private storage outside Android Auto Backup. The launcher removes
+reports older than seven days during startup. The issue button opens the fork’s issue
+tracker. It leaves the report out of the URL.
 
-## Crashes
-
-Crashes are marked with the <span class="material-symbols-rounded">error</span> icon. Crashes are unexpected errors that were not handled by launcher. They are often a consequence of bugs and should therefore be reported. You can click the <span class="material-symbols-rounded">bug_report</span> icon in the top right corner to create a new issue on GitHub. Make sure to fill in additional information like steps to reproduce (if possible) or what you were trying to do that lead to the crash.
-
-[Read more about reporting bugs](/docs/contributor-guide/report-bugs).
-
-## Exceptions
-
-Exceptions are marked with the <span class="material-symbols-rounded">warning</span> icon. Exceptions are errors that were handled by the launcher. They can sometimes be helpful to locate bugs and other sources of errors, but as long as you don't notice anything strange, you can safely ignore them and do not need to report them. It is expected that some exceptions will occur while the launcher is running. For example, the most common source of exceptions is network timeouts due to the device being offline.
+To [report a bug](../../contributor-guide/report-bugs.md), review the text before
+copying it. Exception messages can contain personal data. Anything pasted into a public
+issue or sent to a sharing app leaves the launcher’s private storage.

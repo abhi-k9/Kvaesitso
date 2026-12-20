@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.launcher.widgets.calendar
 
+import androidx.compose.runtime.mutableIntStateOf
 import android.content.Context
 import android.content.Intent
 import android.provider.CalendarContract
@@ -58,8 +59,8 @@ class CalendarWidgetVM : ViewModel(), KoinComponent {
     private var showRunningPastDayEvents = false
     private var showRunningTasks = false
     private var showOverdueTasks = true
-    val hiddenPastEvents = mutableStateOf(0)
-    val hiddenRunningTasks = mutableStateOf(0)
+    val hiddenPastEvents = mutableIntStateOf(0)
+    val hiddenRunningTasks = mutableIntStateOf(0)
 
     val selectedDate = mutableStateOf(LocalDate.now())
 
@@ -180,9 +181,9 @@ class CalendarWidgetVM : ViewModel(), KoinComponent {
             }
 
             val hiddenCount = totalCount - events.size
-            hiddenPastEvents.value = hiddenCount
+            hiddenPastEvents.intValue = hiddenCount
         } else {
-            hiddenPastEvents.value = 0
+            hiddenPastEvents.intValue = 0
         }
         if (!showRunningTasks) {
             val totalCount = events.size
@@ -193,9 +194,9 @@ class CalendarWidgetVM : ViewModel(), KoinComponent {
             }
 
             val hiddenCount = totalCount - events.size
-            hiddenRunningTasks.value = hiddenCount
+            hiddenRunningTasks.intValue = hiddenCount
         } else {
-            hiddenRunningTasks.value = 0
+            hiddenRunningTasks.intValue = 0
         }
 
         calendarEvents.value = events

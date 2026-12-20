@@ -7,9 +7,10 @@ import android.util.Log
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -81,6 +82,9 @@ class BackupManager(
                 partial = partial,
                 files = files.keys,
             ).writeToFile(meta)
+            // Do not produce an archive this version cannot read back.
+            check(files.size < MaxEntries && meta.length() <= MaxMetadataBytes)
+            check(files.values.sumOf { it.length() } + meta.length() <= MaxExpandedBytes)
             val output = context.contentResolver.openOutputStream(uri) ?: return@staged BackupResult.Failed
             ZipOutputStream(output).use { zip ->
                 for (file in listOf(meta) + files.values) {
@@ -98,13 +102,8 @@ class BackupManager(
     suspend fun restore(uri: Uri): BackupResult = scope.async {
         staged { dir ->
             val input = context.contentResolver.openInputStream(uri) ?: return@staged BackupResult.Failed
-            val files = input.use { extractArchive(it, dir) }
-            if ("meta" !in files || files.size < 2) return@staged BackupResult.Failed
-            val meta = File(dir, "meta").inputStream().use { BackupMetadata.fromInputStream(it) }
-                ?: return@staged BackupResult.Failed
-            if (checkCompatibility(meta) == BackupCompatibility.Incompatible ||
-                (meta.files != null && meta.files != files - "meta")
-            ) return@staged BackupResult.Failed
+            val meta = readArchive(input, dir) ?: return@staged BackupResult.Failed
+            if (checkCompatibility(meta) == BackupCompatibility.Incompatible) return@staged BackupResult.Failed
 
             var partial = meta.partial
             for (component in components) {
@@ -114,45 +113,66 @@ class BackupManager(
         }
     }.await()
 
-    suspend fun readBackupMeta(uri: Uri): BackupMetadata? {
-        return withContext(Dispatchers.IO) {
-            try {
-                val inputStream =
-                    context.contentResolver.openInputStream(uri) ?: return@withContext null
-                ZipInputStream(inputStream).use { zipStream ->
-                    var entry = zipStream.nextEntry
-                    while (entry != null) {
-                        if (entry.name == "meta") {
-                            return@withContext BackupMetadata.fromInputStream(zipStream)
-                        }
-
-                        zipStream.closeEntry()
-
-                        entry = zipStream.nextEntry
-                    }
-                }
-            } catch (e: IOException) {
-                Log.e("BackupManager", "Failed to read backup metadata", e)
-            } catch (e: SecurityException) {
-                Log.e("BackupManager", "Failed to read backup metadata", e)
-            }
-            return@withContext null
+    suspend fun readBackupMeta(uri: Uri): BackupMetadata? = withContext(Dispatchers.IO) {
+        try {
+            context.contentResolver.openInputStream(uri)?.let { readArchive(it) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // A document provider can revoke access or return malformed data at any point.
+            null
         }
     }
 
-    private fun extractArchive(input: InputStream, dir: File): Set<String> {
+    /**
+     * Preview and restore share the same limits. Older archives can place metadata last.
+     * Skipping an entry with closeEntry() would still inflate it, bypassing the byte budget.
+     * For preview, discard preceding components and stop once we have the metadata.
+     */
+    internal suspend fun readArchive(
+        input: InputStream,
+        directory: File? = null,
+        maxBytes: Long = MaxExpandedBytes,
+    ): BackupMetadata? {
         val names = mutableSetOf<String>()
+        var metadata: BackupMetadata? = null
+        var remaining = maxBytes
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         ZipInputStream(input).use { zip ->
+            fun copyEntry(output: OutputStream?, limit: Long = remaining) {
+                var available = limit
+                while (true) {
+                    val count = zip.read(buffer)
+                    if (count < 0) return
+                    available -= count
+                    remaining -= count
+                    require(available >= 0 && remaining >= 0) { "Backup exceeds size limit" }
+                    output?.write(buffer, 0, count)
+                }
+            }
             while (true) {
+                currentCoroutineContext().ensureActive()
                 val entry = zip.nextEntry ?: break
                 val name = entry.name
-                require(!entry.isDirectory && name !in listOf("", ".", "..") &&
+                require(names.size < MaxEntries && !entry.isDirectory &&
+                    name.isNotEmpty() && name != "." && name != ".." && '\\' !in name &&
                     name == File(name).name && names.add(name)) { "Invalid or duplicate backup entry" }
-                File(dir, name).outputStream().use { zip.copyTo(it) }
-                zip.closeEntry()
+                when {
+                    name == "meta" -> {
+                        val bytes = ByteArrayOutputStream()
+                        copyEntry(bytes, MaxMetadataBytes)
+                        metadata = BackupMetadata.parse(bytes.toString(Charsets.UTF_8.name())) ?: return null
+                        if (directory == null) return metadata
+                    }
+                    directory != null -> File(directory, name).outputStream().use { copyEntry(it) }
+                    else -> copyEntry(null)
+                }
             }
         }
-        return names
+        if (names.size < 2) return null
+        val meta = metadata ?: return null
+        if (meta.files != null && meta.files != names - "meta") return null
+        return meta
     }
 
     fun checkCompatibility(meta: BackupMetadata): BackupCompatibility {
@@ -165,6 +185,12 @@ class BackupManager(
     }
 
     companion object {
+        // Flat component files include custom icon packs. Bound expanded bytes, not ZIP headers.
+        private const val MaxEntries = 16_384
+        private const val MaxMetadataBytes = 2L * 1024 * 1024
+        private const val MaxExpandedBytes = 512L * 1024 * 1024
+
+
         /**
          * Format changelog:
          * - 1.5: added `weight` to favorites

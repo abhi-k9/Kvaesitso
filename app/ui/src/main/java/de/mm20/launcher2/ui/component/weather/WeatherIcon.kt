@@ -315,7 +315,6 @@ private fun Precipitation(icon: WeatherIcon, colors: WeatherIconColors) {
 
         WeatherIcon.Hail -> colors.hail
         WeatherIcon.Snow -> colors.snow
-        else -> Color.Unspecified
     }
     Icon(
         modifier = Modifier

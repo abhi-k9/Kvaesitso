@@ -14,7 +14,9 @@
    `queryProviders` combines partial lists in provider order. An exception from one provider
    leaves other results usable. Always rethrow cancellation. Avoid collecting a long-lived
    child flow inside a sequential settings collector, which blocks later preference changes.
-4. `QueryPluginApi` builds the content URI and passes a cancellation signal to Android.
+4. `QueryPluginApi` builds the content URI. Search and weather share `PluginApi`, which
+   passes cancellation to Android, decodes the cursor before closing it, and distinguishes
+   a failed read from a successful empty result. Keep queries and coordinates out of logs.
    The SDK's `QueryPluginProvider` checks caller permission, dispatches the request and
    serializes results to a cursor. Capture the Binder calling package before suspending.
    Check cancellation while scanning files or decompressing multiple entries.
@@ -55,6 +57,29 @@ A missing component leaves existing data alone. An explicit empty page can clear
 Use a Room write transaction for replacement across pages and propagate failures to the manager.
 A partial restore does not roll back other components that have already succeeded.
 
+### Restore limits
+
+Both preview and restore count expanded ZIP bytes, including entries before the metadata.
+The archive may contain up to 16,384 flat entries, including a 2 MiB metadata file, and
+512 MiB of expanded data in total. Export checks the same limits before opening the output.
+A rejected archive never reaches the component restorers. A failed component during an
+otherwise valid restore can still leave a partial result.
+
+## Review a revision
+
+The manual smoke workflow produces a CSV checklist of the checked-out commit. To include files
+removed since an earlier release, run the same Python 3 script from the repository root.
+Choose a local base commit or tag for the comparison.
+
+```bash
+python3 .github/scripts/source-checklist.py --base origin/main > ../source-checklist.csv
+```
+
+The script reads Git objects. Uncommitted edits, generated build output and machine settings stay
+out of the report. Each row names the path, change, object ID and automated check. A row marked
+`review` needs inspection. A checked row records what the script ran. Review code changes and
+permissions separately, and keep the CSV outside the repository.
+
 ## Test and release this fork
 
 Run commands from the repository root with Java 21 and the Android SDK from the
@@ -65,7 +90,7 @@ pinned in the version catalog.
 ```bash
 .github/scripts/unit-tests.sh
 bash .github/scripts/test-plugin-apks.sh
-(cd docs && npm ci && npm run docs:build)
+(cd docs && npm ci --ignore-scripts && npm run docs:build)
 ```
 
 The second command needs a connected device or emulator. The **Smoke tests (fork)** workflow
@@ -80,7 +105,7 @@ suffixes stable across releases.
 
 1. Merge the tested commit and confirm the merged tree matches the tested tree. Check the
    latest release and tags on the fork. Use a new `v1.41.0-fork.N` tag for this release line.
-2. Run **Release APK (fork)** on the merged branch with tests enabled. The default version
+2. Run **Release APK (fork)** on `main` with tests enabled. The default version
    code uses the UTC hour (`yyyyMMddHH`). Set `version_code` higher than the last published
    code if that would repeat or decrease it. Pushing a matching tag also starts a release,
    so choose a single trigger.

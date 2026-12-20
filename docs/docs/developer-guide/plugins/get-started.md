@@ -1,39 +1,30 @@
-# Get started
+# Build a launcher plugin
 
-## Get the plugin SDK
+## Match the launcher and SDK
 
-Kvaesitso comes with a plugin SDK that abstracts away the low level details of inter-app
-communication and streamlines the process of creating plugins.
+Plugins are separate Android apps. The launcher discovers their content providers through
+the manifest. The fork builds `:plugins:sdk` and its public dependency `:core:shared` from
+the same checkout. Both use `pluginSdk` in `gradle/libs.versions.toml` (currently
+`2.4.0-fork.1`). The upstream Maven artifact can differ, particularly for article search.
 
-Add the following dependency to your project:
+For an in-tree plugin, follow `plugins/markdownnotes` and add the SDK in the plugin module.
 
-```
-de.mm20.launcher2:plugin-sdk:$version
-```
-
-The current version
-is: [![](https://img.shields.io/maven-central/v/de.mm20.launcher2/plugin-sdk?style=flat-square)](https://central.sonatype.com/artifact/de.mm20.launcher2/plugin-sdk)
-
-## Create your first plugin
-
-Start by creating a new class and giving it a meaningful name.
-
-```kt
-class MyFirstPlugin
-
+```kotlin
+dependencies {
+    implementation(project(":plugins:sdk"))
+}
 ```
 
-This class needs to extends one of the plugin base classes. Which class to extend depends on the
-kind of plugin that you want to develop. Please refer to the article of the respective plugin type
-to continue. But first, regardless of plugin type, you need to register your plugin in the
-`AndroidManifest.xml`.
+When migrating a query provider, use `QueryPluginConfig`. Implement `search` with
+`SearchParams` and `get` with `GetParams`. Respect the network policy on each call.
+See [access control](./access-control.md) before exporting a provider.
 
-Under the hood, plugins are implemented using Android's content provider APIs. While the plugin SDK
-abstracts most of that away from you, you still need to register the plugin class as a content
-provider in the `AndroidManifest.xml`:
+## Register a provider
+
+Choose the base class for the provider type below and replace `MyFirstPlugin` with
+your implementation. Give each provider a unique authority that remains stable across updates.
 
 ```xml
-
 <provider android:name=".MyFirstPlugin" android:authorities="your.package.name.authority"
     android:exported="true">
     <intent-filter>

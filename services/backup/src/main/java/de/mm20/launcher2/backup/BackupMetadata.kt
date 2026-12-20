@@ -7,7 +7,6 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
-import java.io.InputStream
 
 data class BackupMetadata(
     val deviceName: String,
@@ -39,26 +38,21 @@ data class BackupMetadata(
     }
 
     companion object {
-        internal suspend fun fromInputStream(inputStream: InputStream): BackupMetadata? {
-            return withContext(Dispatchers.IO) {
-                val text = inputStream.reader().readText()
-                try {
-                    val json = JSONObject(text)
-                    val entries = if (json.has("partial")) json.getJSONArray("components") else null
-                    return@withContext BackupMetadata(
-                        partial = json.optBoolean("partial"),
-                        files = entries?.let { names ->
-                            (0 until names.length()).map { names.getString(it) }.toSet()
-                        },
-                        deviceName = json.optString("device"),
-                        timestamp = json.optLong("timestamp"),
-                        format = json.optString("format"),
-                        appVersionName = json.optString("versionName"),
-                    )
-                } catch (e: JSONException) {
-                    return@withContext null
-                }
-            }
+        internal fun parse(text: String): BackupMetadata? = try {
+            val json = JSONObject(text)
+            val entries = if (json.has("partial")) json.getJSONArray("components") else null
+            BackupMetadata(
+                partial = json.optBoolean("partial"),
+                files = entries?.let { names ->
+                    (0 until names.length()).map { names.getString(it) }.toSet()
+                },
+                deviceName = json.optString("device"),
+                timestamp = json.optLong("timestamp"),
+                format = json.optString("format"),
+                appVersionName = json.optString("versionName"),
+            )
+        } catch (_: JSONException) {
+            null
         }
     }
 }

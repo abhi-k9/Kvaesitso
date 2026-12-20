@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.component.colorpicker
 
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -55,9 +56,9 @@ class HctColorPickerState(
     initialColor: Color,
     val onColorChanged: (Color) -> Unit,
 ) {
-    var hue by mutableStateOf(0f)
-    var chroma by mutableStateOf(0f)
-    var tone by mutableStateOf(0f)
+    var hue by mutableFloatStateOf(0f)
+    var chroma by mutableFloatStateOf(0f)
+    var tone by mutableFloatStateOf(0f)
 
     val color by derivedStateOf {
         Color.hct(hue, chroma, tone)

@@ -339,7 +339,7 @@ fun Color?.get(corePalette: CorePalette): Int {
     return when (this) {
         is StaticColor -> color
         is ColorRef -> {
-            corePalette.get(this.color).atTone(this.tone) ?: 0
+            corePalette.get(this.color).atTone(this.tone)
         }
         null -> 0
     }

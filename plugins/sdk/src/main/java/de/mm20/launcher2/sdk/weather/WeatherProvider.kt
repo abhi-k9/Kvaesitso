@@ -169,7 +169,7 @@ abstract class WeatherProvider(
     /**
      * Find locations based on a query string.
      * The default implementation uses the Android Geocoder and returns a list of lat lon locations.
-     * It also supports lat/lon coordinates in the format "[lat] [lon] [name]" or "[lat] [lon]".
+     * It also supports lat/lon coordinates in the format `latitude longitude name` or `latitude longitude`.
      * @param query the query string
      * @param lang the ISO 639 language code of the language that the user has set for the launcher.
      * Should be used for location names if supported by the provider.

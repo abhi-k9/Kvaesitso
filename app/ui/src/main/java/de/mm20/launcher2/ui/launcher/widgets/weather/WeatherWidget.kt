@@ -62,6 +62,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
@@ -728,7 +729,8 @@ fun WeatherDaySelector(
     onDaySelected: (Int) -> Unit,
     measurementSystem: MeasurementSystem
 ) {
-    val dateFormat = SimpleDateFormat("EEE")
+    val locale = LocalConfiguration.current.locales[0]
+    val dateFormat = remember(locale, java.util.TimeZone.getDefault()) { SimpleDateFormat("EEE", locale) }
     val context = LocalContext.current
 
     val colors = WeatherIconDefaults.colors(MaterialTheme.colorScheme.surfaceBright)

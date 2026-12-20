@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.launcher.widgets
 
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -56,6 +57,7 @@ internal fun EditWidgetStackSheet(
     val viewModel = widgetStackViewModel(widget.id)
     val children by viewModel.children.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val host = LocalAppWidgetHost.current
     val snackbar = LocalSnackbarHostState.current
@@ -77,7 +79,7 @@ internal fun EditWidgetStackSheet(
                 itemsIndexed(children, key = { _, child -> child.id }) { index, child ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            child.getLabel(context).ifBlank { context.getString(R.string.widget_name_unknown) },
+                            child.getLabel(context).ifBlank { resources.getString(R.string.widget_name_unknown) },
                             Modifier.weight(1f),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -98,8 +100,8 @@ internal fun EditWidgetStackSheet(
                                     removed = removed,
                                     requestUndo = {
                                         snackbar.showSnackbar(
-                                            context.getString(R.string.widget_removed),
-                                            context.getString(R.string.action_undo),
+                                            resources.getString(R.string.widget_removed),
+                                            resources.getString(R.string.action_undo),
                                             duration = SnackbarDuration.Short,
                                         ) == SnackbarResult.ActionPerformed
                                     },

@@ -19,7 +19,7 @@ internal class OpenWeatherMapProvider(
         return when (location) {
             is WeatherLocation.LatLon -> getWeatherData(location.lat, location.lon, location.name)
             else -> {
-                Log.e("OpenWeatherMapProvider", "Unsupported location type: $location")
+                Log.e("OpenWeatherMapProvider", "Unsupported location type")
                 null
             }
         }

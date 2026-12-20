@@ -34,7 +34,7 @@ interface CalendarEvent : SavableSearchable {
 
 
     override fun getPlaceholderIcon(context: Context): StaticLauncherIcon {
-        val df = SimpleDateFormat("dd")
+        val df = SimpleDateFormat("dd", context.resources.configuration.locales[0])
         return StaticLauncherIcon(
             foregroundLayer = TextLayer(
                 text = (startTime ?: endTime)?.let { df.format(it) } ?: "",

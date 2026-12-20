@@ -113,15 +113,7 @@ fun HiddenItemsSettingsScreen() {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            if (searchable is Application || searchable is CalendarEvent) {
-                                showDropdown = true
-                            } else {
-                                if (visibility == null) return@clickable
-                                viewModel.setVisibility(
-                                    searchable,
-                                    if (visibility == VisibilityLevel.Default) VisibilityLevel.Hidden else VisibilityLevel.Default
-                                )
-                            }
+                            showDropdown = true
                         },
                     icon = icon,
                     label = searchable.label,

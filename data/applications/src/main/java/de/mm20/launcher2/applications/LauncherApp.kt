@@ -15,7 +15,7 @@ import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
 import android.util.Log
-import androidx.core.content.FileProvider
+import de.mm20.launcher2.ktx.shareGeneratedFile
 import androidx.core.content.getSystemService
 import de.mm20.launcher2.compat.PackageManagerCompat
 import de.mm20.launcher2.icons.ColorLayer
@@ -229,42 +229,18 @@ internal data class LauncherApp(
 
     override val canShareApk: Boolean = true
     override suspend fun shareApkFile(context: Context) {
-        val launcherApps = context.getSystemService<LauncherApps>()!!
-        val fileCopy = java.io.File(
-            context.cacheDir,
-            "${componentName.packageName}-${versionName}.apk"
-        )
-        val copied = withContext(Dispatchers.IO) {
-            try {
-                val info = launcherApps.getApplicationInfo(componentName.packageName, 0, user)
-                val file = java.io.File(info.publicSourceDir)
-
-                try {
-                    file.copyTo(fileCopy, false)
-                } catch (e: FileAlreadyExistsException) {
-                    // Do nothing. If the file is already there we don't have to copy it again.
-                }
+        val launcherApps = context.getSystemService<LauncherApps>() ?: return
+        context.shareGeneratedFile(
+            "${componentName.packageName}-$versionName.apk", "application/vnd.android.package-archive"
+        ) { destination ->
+            val info = try {
+                launcherApps.getApplicationInfo(componentName.packageName, 0, user)
             } catch (e: PackageManager.NameNotFoundException) {
-            } catch (e: IOException) {
-                // e.g. not enough storage. Don't share (or later reuse) a partial copy.
-                Log.e("MM20", "Could not copy the APK file", e)
-                fileCopy.delete()
-                return@withContext false
+                throw IOException("Application no longer installed", e)
             }
-            true
-        }
-        if (!copied) return
-        val shareIntent = Intent(Intent.ACTION_SEND)
-        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        val uri = FileProvider.getUriForFile(
-            context,
-            context.applicationContext.packageName + ".fileprovider",
-            fileCopy
-        )
-        shareIntent.putExtra(Intent.EXTRA_STREAM, uri)
-        shareIntent.type = "application/vnd.android.package-archive"
-        withContext(Dispatchers.Main) {
-            context.startActivity(Intent.createChooser(shareIntent, null))
+            java.io.File(info.publicSourceDir).inputStream().use { input ->
+                destination.outputStream().use { output -> input.copyTo(output) }
+            }
         }
     }
 
@@ -285,7 +261,7 @@ internal data class LauncherApp(
                 "de.amazon.mShop.android", "com.amazon.venezia" -> {
                     StoreLink(
                         "Amazon App Shop",
-                        "http://www.amazon.com/gp/mas/dl/android?p=${packageName}"
+                        "https://www.amazon.com/gp/mas/dl/android?p=${packageName}"
                     )
                 }
 

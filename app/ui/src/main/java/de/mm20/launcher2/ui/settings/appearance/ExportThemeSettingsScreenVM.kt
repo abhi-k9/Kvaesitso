@@ -1,15 +1,13 @@
 package de.mm20.launcher2.ui.settings.appearance
 
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.FileProvider
+import de.mm20.launcher2.ktx.shareGeneratedFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import de.mm20.launcher2.ktx.tryStartActivity
 import de.mm20.launcher2.themes.colors.Colors
 import de.mm20.launcher2.themes.shapes.Shapes
 import de.mm20.launcher2.themes.ThemeBundle
@@ -19,10 +17,8 @@ import de.mm20.launcher2.themes.typography.Typography
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import java.io.File
 
 class ExportThemeSettingsScreenVM: ViewModel(), KoinComponent {
 
@@ -96,20 +92,9 @@ class ExportThemeSettingsScreenVM: ViewModel(), KoinComponent {
     fun shareTheme(context: Context) {
         val themeBundle = getThemeBundle()
         viewModelScope.launch {
-            val file = withContext(Dispatchers.IO) {
-                val file = File(context.cacheDir, "${themeName}.kvtheme")
-                file.writeText(themeBundle.toJson())
-                file
+            context.shareGeneratedFile("$themeName.kvtheme", "application/json") {
+                it.writeText(themeBundle.toJson())
             }
-            context.tryStartActivity(Intent().apply {
-                action = Intent.ACTION_SEND
-                type = "application/json"
-                putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(
-                    context,
-                    context.applicationContext.packageName + ".fileprovider",
-                    file
-                ))
-            }.let { Intent.createChooser(it, null) })
         }
     }
 }

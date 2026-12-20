@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.component
 
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -136,7 +137,7 @@ fun Icons(actions: List<ToolbarAction>, slots: Int) {
 
 @Composable
 fun ColumnScope.OverflowMenuItems(items: List<ToolbarAction>, onDismiss: () -> Unit) {
-    var selectedSubMenu by remember { mutableStateOf(-1) }
+    var selectedSubMenu by remember { mutableIntStateOf(-1) }
     if (selectedSubMenu == -1) {
         items.forEachIndexed { i, action ->
             when (action) {

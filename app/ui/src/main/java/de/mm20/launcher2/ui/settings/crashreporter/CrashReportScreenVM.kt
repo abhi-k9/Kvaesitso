@@ -5,22 +5,17 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.util.Log
-import androidx.core.content.FileProvider
+import android.os.PersistableBundle
 import androidx.core.content.getSystemService
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.mm20.launcher2.crashreporter.CrashReport
 import de.mm20.launcher2.crashreporter.CrashReportType
 import de.mm20.launcher2.crashreporter.CrashReporter
+import de.mm20.launcher2.ktx.shareGeneratedFile
 import de.mm20.launcher2.ktx.tryStartActivity
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
-import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -33,31 +28,11 @@ class CrashReportScreenVM : ViewModel() {
         return CrashReporter.getDeviceInformation(context)
     }
 
-    fun createIssue(context: Context, crashReport: CrashReport) {
-        val stacktrace = crashReport.stacktrace?.lines()?.let {
-            if (it.size > 15) it.subList(0, 15)
-                .joinToString("\n") + "\n[${it.size - 15} lines truncated]"
-            else it.joinToString("\n")
-        } ?: ""
-        val body =
-            "## Description\n\n" +
-                    "*Please provide as many information about the crash as possible (What did you do before the crash happened? Steps to reproduce?)*\n\n" +
-                    "## Stack trace\n\n" +
-                    "```\n" +
-                    "${stacktrace}\n" +
-                    "```\n\n" +
-                    "## Device info\n" +
-                    "${getDeviceInformation(context).replace("\n", "<br>")}\n"
-        // Fork builds report to the fork's issue tracker, not to upstream
-        val url = "https://github.com/abhi-k9/Kvaesitso/issues/new?labels=crash+report&body=${
-            URLEncoder.encode(
-                body,
-                "utf8"
-            )
-        }"
-        context.tryStartActivity(Intent(Intent.ACTION_VIEW).apply {
-            data = Uri.parse(url)
-        })
+    // Browser URLs appear in history, logs and network requests before the user submits a
+    // report. Only send a static issue link. Copying or sharing diagnostics is a separate action.
+    fun createIssue(context: Context) {
+        val uri = Uri.parse("https://github.com/abhi-k9/Kvaesitso/issues/new?labels=crash+report")
+        context.tryStartActivity(Intent(Intent.ACTION_VIEW, uri))
     }
 
     /**
@@ -68,42 +43,21 @@ class CrashReportScreenVM : ViewModel() {
     }
 
     fun copyCrashReport(context: Context, crashReport: CrashReport) {
-        context.getSystemService<ClipboardManager>()?.setPrimaryClip(
-            ClipData.newPlainText("Kvaesitso crash report", getReportText(context, crashReport))
-        )
+        val clip = ClipData.newPlainText("Kvaesitso crash report", getReportText(context, crashReport))
+        // Android 13+ can hide sensitive content in the clipboard preview.
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean("android.content.extra.IS_SENSITIVE", true)
+        }
+        context.getSystemService<ClipboardManager>()?.setPrimaryClip(clip)
     }
 
     fun shareCrashReport(context: Context, crashReport: CrashReport) {
         viewModelScope.launch {
-            // Share a copy like the log export: crash report file names contain the time with
-            // colons, which aren't allowed on shared storage, so files apps couldn't save them.
-            val file = withContext(Dispatchers.IO) {
-                try {
-                    val time = SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.ROOT).format(crashReport.time)
-                    val type = if (crashReport.type == CrashReportType.Crash) "crash" else "exception"
-                    val dir = File(context.cacheDir, "crashreports").apply { mkdirs() }
-                    File(dir, "kvaesitso-$type-$time.txt").apply {
-                        writeText(getReportText(context, crashReport))
-                    }
-                } catch (e: IOException) {
-                    Log.e("CrashReportScreenVM", "Could not create crash report file", e)
-                    null
-                }
-            } ?: return@launch
-            val uri = FileProvider.getUriForFile(
-                context,
-                context.applicationContext.packageName + ".fileprovider",
-                file
-            )
-            context.tryStartActivity(
-                Intent.createChooser(
-                    Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_STREAM, uri)
-                    }, null
-                )
-            )
+            val time = SimpleDateFormat("yyyy-MM-dd-HHmmss", Locale.ROOT).format(crashReport.time)
+            val type = if (crashReport.type == CrashReportType.Crash) "crash" else "exception"
+            context.shareGeneratedFile("kvaesitso-$type-$time.txt", "text/plain") {
+                it.writeText(getReportText(context, crashReport))
+            }
         }
     }
-
 }

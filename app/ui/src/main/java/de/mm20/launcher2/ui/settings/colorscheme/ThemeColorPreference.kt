@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.settings.colorscheme
 
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -186,7 +187,7 @@ fun ThemeColorPreference(
                         val hct = Hct.fromInt(corePalette.get(themeColor.color))
                         val hue = hct.hue.toFloat()
                         val chroma = hct.chroma.toFloat()
-                        var tone by remember(value == null) { mutableStateOf(themeColor.tone.toFloat()) }
+                        var tone by remember(value == null) { mutableFloatStateOf(themeColor.tone.toFloat()) }
                         Row(
                             modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)
                         ) {

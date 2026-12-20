@@ -90,6 +90,7 @@ data class PluginFile(
             val request = ImageRequest.Builder(context)
                 .data(thumbnailUri)
                 .size(size)
+                .allowHardware(false) // Icons may be rendered onto a software canvas.
                 .build()
             val result = context.imageLoader.execute(request)
             val drawable = result.drawable ?: return null

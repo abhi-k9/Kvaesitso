@@ -1,9 +1,8 @@
 ---
-# https://vitepress.dev/reference/default-theme-home-page
 layout: home
 
 hero:
-  name: 'Kvaesitso'
+  name: 'Kvaesitso (abhi-k9 fork)'
   tagline: A search-focused, free and open source launcher for Android
   image: /icon.png
   actions:

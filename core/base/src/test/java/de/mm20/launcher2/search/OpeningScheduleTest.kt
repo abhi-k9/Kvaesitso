@@ -66,7 +66,6 @@ class OpeningScheduleTest(val date: LocalDateTime, val expected: Boolean) {
                 ),
             )
         )
-        println("${date.dayOfWeek}, ${date.toLocalTime()}")
         Assert.assertEquals(expected, openingSchedule.isOpen(date))
     }
 

@@ -1,23 +1,26 @@
+<script setup>
+  import { withBase } from 'vitepress'
+</script>
+
 <template>
   <footer class="VPFooter">
     <div class="layout-footer">
       <div class="link-columns">
         <div class="column">
           <h4>Documentation</h4>
-          <a href="/docs/user-guide">User Guide</a>
-          <a href="/docs/developer-guide">Developer Guide</a>
-          <a href="/docs/contributor-guide">Contributor Guide</a>
-          <a href="/reference/index.html" target="_blank">SDK Reference</a>
+          <a :href="withBase('/docs/user-guide/')">User Guide</a>
+          <a :href="withBase('/docs/developer-guide/')">Developer Guide</a>
+          <a :href="withBase('/docs/contributor-guide/')">Contributor Guide</a>
         </div>
         <div class="column">
           <h4>Legal</h4>
-          <a href="/privacy-policy">Privacy Policy</a>
-          <a href="/license">License</a>
+          <a :href="withBase('/privacy-policy.html')">Privacy Policy</a>
+          <a :href="withBase('/license.html')">License</a>
         </div>
         <div class="column">
           <h4>Links</h4>
-          <a href="https://github.com/MM2-0/Kvaesitso" target="_blank"
-            >Github</a
+          <a href="https://github.com/abhi-k9/Kvaesitso" target="_blank"
+            >GitHub</a
           >
           <a href="https://t.me/Kvaesitso" target="_blank">Telegram</a>
         </div>

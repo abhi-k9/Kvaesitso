@@ -1,4 +1,5 @@
 {
+  "type": "module",
   "scripts": {
     "docs:dev": "vitepress dev .",
     "docs:build": "vitepress build .",
@@ -6,11 +7,11 @@
   },
   "devDependencies": {
     "qrcode": "^1.5.4",
-    "sass": "^1.105.1",
-    "vitepress": "^2.0.0-alpha.20",
-    "vue": "^3.5.43"
+    "sass": "^1.109.0",
+    "vitepress": "^2.0.0-alpha.21",
+    "vue": "^3.5.48"
   },
   "dependencies": {
-    "material-symbols": "^0.14.7"
+    "material-symbols": "^0.51.0"
   }
 }

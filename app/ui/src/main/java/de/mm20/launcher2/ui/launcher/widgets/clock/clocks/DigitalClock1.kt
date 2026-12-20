@@ -1,6 +1,5 @@
 package de.mm20.launcher2.ui.launcher.widgets.clock.clocks
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.offset
@@ -13,7 +12,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -25,8 +23,6 @@ import androidx.compose.ui.unit.sp
 import de.mm20.launcher2.preferences.ClockWidgetStyle
 import de.mm20.launcher2.ui.ktx.toPixels
 import de.mm20.launcher2.ui.locals.LocalDarkTheme
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 @Composable
 fun DigitalClock1(
@@ -40,23 +36,8 @@ fun DigitalClock1(
     darkColors: Boolean,
 ) {
     val verticalLayout = !compact
-    val format = SimpleDateFormat(
-        when {
-            twentyFourHours && verticalLayout -> {
-                "HH\nmm"
-            }
-            twentyFourHours -> {
-                "HH mm"
-            }
-            verticalLayout -> {
-                "hh\nmm"
-            }
-            else -> {
-                "hh mm"
-            }
-        },
-        Locale.getDefault()
-    )
+    val hours = if (twentyFourHours) "HH" else "hh"
+    val format = rememberClockFormat(if (verticalLayout) "$hours\nmm" else "$hours mm")
 
     val color = if (useThemeColor) {
         if (!darkColors) {
@@ -97,7 +78,7 @@ fun DigitalClock1(
         if (verticalLayout && showSeconds) {
             Text(
                 modifier = Modifier.offset(0.dp, (-20).dp).align(Alignment.CenterHorizontally),
-                text = SimpleDateFormat("ss", Locale.getDefault()).format(time),
+                text = rememberClockFormat("ss").format(time),
                 style = textStyle.copy(
                     fontSize = textStyle.fontSize * 0.6,
                     color = color,

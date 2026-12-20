@@ -1,8 +1,7 @@
 # Calendar Provider
 
 Calendar provider plugins need to extend
-the <a href="/reference/plugins/sdk/de.mm20.launcher2.sdk.calendar/-calendar-provider/index.html" target="_blank">
-`CalendarProvider`</a>
+the <SdkReference href="/reference/plugins/sdk/de.mm20.launcher2.sdk.calendar/-calendar-provider/index.html">`CalendarProvider`</SdkReference>
 class:
 
 ```kt
@@ -12,8 +11,7 @@ class MyCalendarPlugin() : CalendarProvider(
 ```
 
 In the super constructor call, pass
-a <a href="/reference/core/shared/de.mm20.launcher2.plugin.config/-query-plugin-config/index.html" target="_blank">
-`QueryPluginConfig`</a>
+a <SdkReference href="/reference/core/shared/de.mm20.launcher2.plugin.config/-query-plugin-config/index.html">`QueryPluginConfig`</SdkReference>
 object.
 
 ## Plugin config
@@ -31,8 +29,7 @@ suspend fun getCalendarLists(): List<CalendarList>
 ```
 
 This method should return a list
-of <a href="/reference/plugins/sdk/de.mm20.launcher2.sdk.calendar/-calendar-list/index.html">
-`CalendarList`s</a>. At least one list should be returned.
+of <SdkReference href="/reference/plugins/sdk/de.mm20.launcher2.sdk.calendar/-calendar-list/index.html">`CalendarList`s</SdkReference>. At least one list should be returned.
 
 ### The `CalendarList` object
 
@@ -41,8 +38,7 @@ The `CalendarEvent` has the following properties:
 - `id`: A unique ID for this list.
 - `name`: A human-readable name for this list.
 - `contentTypes`: A list
-  of <a href="/reference/core/shared/de.mm20.launcher2.search.calendar/-calendar-list-type/index.html">
-  `CalendarListType`s</a> (`Calendar`, `Tasks`) that this list includes.
+  of <SdkReference href="/reference/core/shared/de.mm20.launcher2.search.calendar/-calendar-list-type/index.html">`CalendarListType`s</SdkReference> (`Calendar`, `Tasks`) that this list includes.
 - `accountName` (optional): The name of the account this list belongs to. Lists that belong to the
   same account are grouped together in the launcher UI.
 - `color` (optional): The color of this list, in `0xAARRGGBB` format.

@@ -1,7 +1,7 @@
 # File Search
 
 File search provider plugins need to extend
-the <a href="/reference/plugins/sdk/de.mm20.launcher2.sdk.files/-file-provider/index.html" target="_blank">`FileProvider`</a>
+the <SdkReference href="/reference/plugins/sdk/de.mm20.launcher2.sdk.files/-file-provider/index.html">`FileProvider`</SdkReference>
 class:
 
 ```kt
@@ -12,7 +12,7 @@ class MyFileSearchPlugin() : FileProvider(
 ```
 
 In the super constructor call, pass
-a <a href="/reference/core/shared/de.mm20.launcher2.plugin.config/-query-plugin-config/index.html" target="_blank">`QueryPluginConfig`</a>
+a <SdkReference href="/reference/core/shared/de.mm20.launcher2.plugin.config/-query-plugin-config/index.html">`QueryPluginConfig`</SdkReference>
 object.
 
 ## Plugin config

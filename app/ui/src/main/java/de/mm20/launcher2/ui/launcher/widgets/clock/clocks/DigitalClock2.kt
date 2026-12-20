@@ -1,6 +1,5 @@
 package de.mm20.launcher2.ui.launcher.widgets.clock.clocks
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
@@ -9,12 +8,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.mm20.launcher2.ui.locals.LocalDarkTheme
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 @Composable
 fun DigitalClock2(
@@ -41,22 +37,8 @@ fun DigitalClock2(
         LocalContentColor.current
     }
 
-    val formatString = if (verticalLayout && showSeconds) {
-        if (twentyFourHours) {
-            "HH:mm:ss"
-        }
-        else {
-            "hh:mm:ss"
-        }
-    } else {
-        if (twentyFourHours) {
-            "HH:mm"
-        }
-        else {
-            "hh:mm"
-        }
-    }
-    val formatter = SimpleDateFormat(formatString, Locale.getDefault())
+    val hours = if (twentyFourHours) "HH" else "hh"
+    val formatter = rememberClockFormat(if (verticalLayout && showSeconds) "$hours:mm:ss" else "$hours:mm")
     Text(
         modifier = Modifier.padding(top = if (verticalLayout) 12.dp else 0.dp,
             bottom = if (verticalLayout) 12.dp else 0.dp,

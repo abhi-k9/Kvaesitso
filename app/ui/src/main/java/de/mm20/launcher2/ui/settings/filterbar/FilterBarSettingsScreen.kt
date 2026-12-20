@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.settings.filterbar
 
+import androidx.activity.compose.LocalActivity
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Row
@@ -51,7 +52,7 @@ fun FilterBarSettingsScreen() {
     val backStack = LocalBackStack.current
 
     val context = LocalContext.current
-    val activity = LocalContext.current as? AppCompatActivity
+    val activity = LocalActivity.current as? AppCompatActivity
 
     val listState = rememberLazyDragAndDropListState(
         onDragStart = {
@@ -88,7 +89,7 @@ fun FilterBarSettingsScreen() {
                 navigationIcon = {
                     IconButton(onClick = {
                         if (backStack.size <= 1) {
-                            activity?.onBackPressed()
+                            activity?.onBackPressedDispatcher?.onBackPressed()
                         } else {
                             backStack.removeLastOrNull()
                         }
