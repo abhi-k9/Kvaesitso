@@ -14,3 +14,9 @@ plugin_tasks() {
     printf ':plugins:%s:%s\n' "$module" "$task"
   done
 }
+
+assemble_release_apks() {
+  local -a tasks
+  mapfile -t tasks < <(plugin_tasks assembleRelease)
+  ./gradlew :app:app:assembleDefaultRelease "${tasks[@]}" "$@"
+}

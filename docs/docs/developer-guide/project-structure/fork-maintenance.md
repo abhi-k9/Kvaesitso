@@ -84,8 +84,9 @@ permissions separately, and keep the CSV outside the repository.
 
 Run commands from the repository root with Java 21 and the Android SDK from the
 [setup guide](../setup). The test script discovers modules with a `src/test` directory.
-Robolectric modules share `gradle/robolectric.gradle.kts` and the Android framework artifact
-pinned in the version catalog.
+Robolectric reads the Android framework JAR directly from Gradle's dependency cache.
+The version catalog pins the JAR and `gradle/robolectric.gradle.kts` tracks it as a test
+input. After the first run, use `.github/scripts/unit-tests.sh --offline` to work offline.
 
 ```bash
 .github/scripts/unit-tests.sh
@@ -94,11 +95,18 @@ bash .github/scripts/test-plugin-apks.sh
 ```
 
 The second command needs a connected device or emulator. The **Smoke tests (fork)** workflow
-runs the source inventory and JVM tests. For one full check of a branch, enable both options
-in the same dispatch. `plugin_device_tests` runs all four providers on an Android 15 emulator.
-`full_validation` builds the five release APKs, Android lint reports, SDK reference and user
-guides. Download the source checklist and [translation report](../../contributor-guide/i18n)
-from the run. The workflow does not publish APKs or deploy the documentation.
+runs the source inventory and JVM tests. For a full check of a branch, enable both options
+in the same dispatch. The four jobs can run in parallel.
+
+| Job | When it runs | Work |
+| --- | --- | --- |
+| `test` | Always | Check tracked sources and run JVM tests. With `full_validation`, also build the SDK reference and user guides on the same runner. |
+| `validate` | `full_validation` | Assemble the launcher and four release plugin APKs. |
+| `lint` | `full_validation` | Check Android lint and export translation gaps. |
+| `plugin-device-tests` | `plugin_device_tests` | Run all four providers on an Android 15 emulator. |
+
+Download the source checklist and [translation report](../../contributor-guide/i18n) from
+the run. The workflow does not publish APKs or deploy the documentation.
 
 On a device, exercise a package
 toggle during a query, a revoked folder grant, a broken feed followed by Retry, a replacement
