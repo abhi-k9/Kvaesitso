@@ -17,6 +17,7 @@ import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.net.toUri
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.size.Scale
@@ -24,6 +25,7 @@ import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.notifications.Notification
 import de.mm20.launcher2.notifications.NotificationRepository
 import de.mm20.launcher2.preferences.media.MediaSettings
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -43,7 +45,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.component.KoinComponent
-import java.io.IOException
 
 /**
  * Exposes the selected media session to the music widget. Observe supportedActions alongside
@@ -358,9 +359,9 @@ internal class MusicServiceImpl(
                 metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)?.let { resize(it, size) }
                     ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)?.let { resize(it, size) }
                     ?: metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ART_URI)
-                        ?.let { loadBitmapFromUri(Uri.parse(it), size) }
+                        ?.let { loadBitmapFromUri(it.toUri(), size) }
                     ?: metadata.getString(MediaMetadata.METADATA_KEY_ART_URI)
-                        ?.let { loadBitmapFromUri(Uri.parse(it), size) }
+                        ?.let { loadBitmapFromUri(it.toUri(), size) }
 
             if (lastBitmap != null && lastBitmap!!.sameAs(bitmap))
                 return@collectLatest
@@ -416,7 +417,7 @@ internal class MusicServiceImpl(
                 send(SupportedActions())
                 return@collectLatest
             }
-            send(SupportedActions(lastPlayerPackage, state.actions, state.customActions))
+            send(SupportedActions(state.actions, state.customActions))
         }
     }.shareIn(scope, SharingStarted.WhileSubscribed(), 1)
 

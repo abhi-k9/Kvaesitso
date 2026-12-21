@@ -18,7 +18,7 @@ abstract class QueryPluginApi<TQuery, TResult>(
 ) {
     private fun getLanguage() = context.resources.configuration.locales[0].language
 
-    private val plugin = PluginApi(pluginAuthority, context.contentResolver)
+    protected val plugin = PluginApi(pluginAuthority, context.contentResolver)
 
     fun getConfig(): QueryPluginConfig? = plugin.getSearchPluginConfig()
 

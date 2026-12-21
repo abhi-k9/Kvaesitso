@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -111,20 +112,6 @@ internal class AppShortcutRepositoryImpl(
         emit(shortcuts.toImmutableList())
     }
 
-    private fun buildQueryFlags(
-        manifest: Boolean,
-        dynamic: Boolean,
-        pinned: Boolean,
-        cached: Boolean,
-    ): Int {
-        var flags = 0
-        if (manifest) flags = flags or LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST
-        if (dynamic) flags = flags or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC
-        if (pinned) flags = flags or LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
-        if (cached) flags = flags or LauncherApps.ShortcutQuery.FLAG_MATCH_CACHED
-        return flags
-    }
-
     private class NormalizedShortcut(
         val info: ShortcutInfo,
         val normalizedLabels: List<String>,
@@ -224,13 +211,7 @@ internal class AppShortcutRepositoryImpl(
             context.getSystemService<LauncherApps>() ?: return@combine emptyList()
 
         val shortcutQuery = LauncherApps.ShortcutQuery()
-        shortcutQuery.setQueryFlags(
-            LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED or
-                    LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
-                    LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
-                    LauncherApps.ShortcutQuery.FLAG_MATCH_CACHED or
-                    LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED_BY_ANY_LAUNCHER
-        )
+        shortcutQuery.setQueryFlags(buildQueryFlags(anyLauncher = true))
         val result = try {
             launcherApps.getShortcuts(shortcutQuery, Process.myUserHandle())
         } catch (e: IllegalStateException) {
@@ -270,4 +251,24 @@ internal class AppShortcutRepositoryImpl(
         }
         return results.sorted()
     }
+}
+
+internal fun buildQueryFlags(
+    manifest: Boolean = true,
+    dynamic: Boolean = true,
+    pinned: Boolean = true,
+    cached: Boolean = true,
+    anyLauncher: Boolean = false,
+): Int {
+    var flags = 0
+    if (manifest) flags = flags or LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST
+    if (dynamic) flags = flags or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC
+    if (pinned) flags = flags or LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+    if (cached && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        flags = flags or LauncherApps.ShortcutQuery.FLAG_MATCH_CACHED
+    }
+    if (anyLauncher && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        flags = flags or LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED_BY_ANY_LAUNCHER
+    }
+    return flags
 }

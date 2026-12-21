@@ -3,6 +3,8 @@
 
     <application
         android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/plugin_data_extraction_rules"
         android:icon="@drawable/ic_plugin"
         android:label="@string/app_name"
         android:theme="@android:style/Theme.DeviceDefault">

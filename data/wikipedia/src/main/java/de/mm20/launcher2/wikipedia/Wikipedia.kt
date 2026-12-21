@@ -2,9 +2,9 @@ package de.mm20.launcher2.wikipedia
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.core.text.HtmlCompat
 import de.mm20.launcher2.icons.ColorLayer
 import de.mm20.launcher2.icons.StaticLauncherIcon
@@ -44,7 +44,7 @@ internal data class Wikipedia(
     }
 
     private fun getLaunchIntent(): Intent {
-        return Intent(Intent.ACTION_VIEW, Uri.parse(sourceUrl))
+        return Intent(Intent.ACTION_VIEW, sourceUrl.toUri())
     }
 
     override fun launch(context: Context, options: Bundle?): Boolean {

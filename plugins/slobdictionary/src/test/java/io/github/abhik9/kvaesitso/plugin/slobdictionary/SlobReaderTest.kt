@@ -19,6 +19,14 @@ class SlobReaderTest {
         assertEquals("After header", read("<head><style>$text</style></head><body>After header</body>"))
     }
 
+    @Test fun previewsNeverSplitSurrogatePairs() {
+        val prefix = "x".repeat(359)
+        for (suffix in listOf("short", "x".repeat(9000))) {
+            assertEquals(prefix, read("$prefix🌍$suffix"))
+            assertEquals(prefix.drop(1) + "🌍", read("${prefix.drop(1)}🌍$suffix"))
+        }
+    }
+
     @Test fun binCacheIsBoundedAndIsolatedBetweenInstalls() {
         val cache = BinCache()
         val data = byteArrayOf(1)

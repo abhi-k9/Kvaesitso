@@ -91,6 +91,25 @@ class PluginCalendarProviderTest {
     }
 
     @Test
+    fun failedCalendarListReadClosesTheCursorAndAllowsRetry() = runBlocking {
+        val broken = object : MatrixCursor(arrayOf("id")) {
+            override fun onMove(oldPosition: Int, newPosition: Int): Boolean {
+                throw IllegalStateException("Provider disconnected")
+            }
+        }.apply { addRow(arrayOf("broken")) }
+        plugin.response = { broken }
+        assertTrue(host.getCalendarLists().isEmpty())
+        assertTrue(broken.isClosed)
+
+        plugin.response = {
+            MatrixCursor(arrayOf("id", "name", "content_types")).apply {
+                addRow(arrayOf("work", "Work", "[]"))
+            }
+        }
+        assertEquals("calendar.test:work", host.getCalendarLists().single().id)
+    }
+
+    @Test
     fun configAndDecodeFailuresPreserveSavedCopiesAndReferences() = runBlocking {
         val saved = host.get("event-1").getOrThrow()!!
         plugin.config = null

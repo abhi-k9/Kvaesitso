@@ -4,19 +4,19 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Resources
-import android.graphics.Bitmap
+import androidx.core.graphics.createBitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
 import android.util.Log
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.drawable.toDrawable
 import androidx.room3.withWriteTransaction
 import de.mm20.launcher2.database.AppDatabase
 import de.mm20.launcher2.icons.compat.AdaptiveIconDrawableCompat
@@ -25,13 +25,13 @@ import de.mm20.launcher2.icons.loaders.AppFilterIconPackInstaller
 import de.mm20.launcher2.icons.loaders.GrayscaleMapIconPackInstaller
 import de.mm20.launcher2.ktx.isAtLeastApiLevel
 import de.mm20.launcher2.ktx.randomElementOrNull
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 
 class IconPackManager(
@@ -151,7 +151,7 @@ class IconPackManager(
             return@withContext null
         }
 
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(size, size)
 
         val canvas = Canvas(bitmap)
         val paint = Paint()
@@ -229,7 +229,7 @@ class IconPackManager(
 
         return@withContext StaticLauncherIcon(
             foregroundLayer = StaticIconLayer(
-                icon = BitmapDrawable(context.resources, bitmap),
+                icon = bitmap.toDrawable(context.resources),
                 scale = 1f,
             ),
             backgroundLayer = TransparentLayer

@@ -8,6 +8,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Xml
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.net.toUri
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.size.Scale
@@ -15,14 +16,19 @@ import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.ktx.isAtLeastApiLevel
 import de.mm20.launcher2.searchactions.actions.SearchAction
 import de.mm20.launcher2.searchactions.actions.SearchActionIcon
-import de.mm20.launcher2.searchactions.builders.SearchActionBuilder
 import de.mm20.launcher2.searchactions.builders.CustomWebsearchActionBuilder
 import de.mm20.launcher2.searchactions.builders.PrivateSpaceLockActionBuilder
+import de.mm20.launcher2.searchactions.builders.SearchActionBuilder
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.url
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.utils.io.jvm.javaio.toInputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.net.URL
+import java.util.UUID
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -35,11 +41,6 @@ import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
-import java.net.URL
-import java.util.UUID
 
 interface SearchActionService {
     suspend fun search(query: String): Flow<ImmutableList<SearchAction>>
@@ -228,7 +229,7 @@ internal class SearchActionServiceImpl(
                 }
 
                 val localIconUrl = largestIcon?.let {
-                    val uri = Uri.parse(it)
+                    val uri = it.toUri()
                     createIcon(uri, iconSize)
                 }
 

@@ -3,6 +3,7 @@ package io.github.abhik9.kvaesitso.plugin.openmeteo
 import android.content.Context
 import android.content.res.Configuration
 import android.util.Log
+import de.mm20.launcher2.location.CoordinateQuery
 import de.mm20.launcher2.plugin.config.WeatherPluginConfig
 import de.mm20.launcher2.sdk.PluginState
 import de.mm20.launcher2.sdk.weather.C
@@ -50,18 +51,15 @@ class OpenMeteoWeatherProvider : WeatherProvider(
      * implementation.
      */
     override suspend fun findLocations(query: String, lang: String): List<WeatherLocation> {
-        val parts = query.trim().split(" ", limit = 3)
-        if (parts.size >= 2 && parts[0].toDoubleOrNull() != null && parts[1].toDoubleOrNull() != null) {
-            return super.findLocations(query, lang)
-        }
+        if (CoordinateQuery.parse(query) != null) return super.findLocations(query, lang)
         val results = withContext(Dispatchers.IO) {
             try {
                 OpenMeteoApi.searchLocations(query.trim(), lang)
-            } catch (e: IOException) {
-                Log.w(Tag, "Couldn't search places", e)
+            } catch (_: IOException) {
+                Log.w(Tag, "Couldn't search places")
                 null
-            } catch (e: IllegalArgumentException) {
-                Log.w(Tag, "Invalid geocoding response", e)
+            } catch (_: IllegalArgumentException) {
+                Log.w(Tag, "Invalid geocoding response")
                 null
             }
         } ?: return super.findLocations(query, lang)
@@ -73,11 +71,11 @@ class OpenMeteoWeatherProvider : WeatherProvider(
         val hours = withContext(Dispatchers.IO) {
             try {
                 OpenMeteoApi.getHourlyForecast(lat, lon)
-            } catch (e: IOException) {
-                Log.w(Tag, "Couldn't get the forecast", e)
+            } catch (_: IOException) {
+                Log.w(Tag, "Couldn't get the forecast")
                 null
-            } catch (e: IllegalArgumentException) {
-                Log.w(Tag, "Invalid forecast response", e)
+            } catch (_: IllegalArgumentException) {
+                Log.w(Tag, "Invalid forecast response")
                 null
             }
         } ?: return null

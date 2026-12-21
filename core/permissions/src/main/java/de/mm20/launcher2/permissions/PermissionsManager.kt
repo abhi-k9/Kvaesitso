@@ -219,6 +219,7 @@ internal class PermissionsManagerImpl(
             }
 
             PermissionGroup.LocalNetwork -> {
+                if (localNetworkPermissions.isEmpty()) return
                 ActivityCompat.requestPermissions(
                     context,
                     localNetworkPermissions,
@@ -363,6 +364,8 @@ internal class PermissionsManagerImpl(
             Manifest.permission.WRITE_EXTERNAL_STORAGE
         )
         private val callPermissions = arrayOf(Manifest.permission.CALL_PHONE)
-        private val localNetworkPermissions = arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        private val localNetworkPermissions = if (Build.VERSION.SDK_INT >= 37) {
+            arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        } else emptyArray()
     }
 }

@@ -1,10 +1,10 @@
 package de.mm20.launcher2.files
 
 import android.content.Context
-import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.database.getStringOrNull
+import androidx.core.net.toUri
 import de.mm20.launcher2.files.providers.LocalFile
 import de.mm20.launcher2.files.providers.NextcloudFile
 import de.mm20.launcher2.files.providers.OwncloudFile
@@ -285,8 +285,8 @@ internal class PluginFileDeserializer(
                     size = json.size ?: 0,
                     metaData = json.metadata?.toImmutableMap() ?: persistentMapOf(),
                     label = json.label ?: return null,
-                    uri = Uri.parse(json.uri ?: return null),
-                    thumbnailUri = json.thumbnailUri?.let { Uri.parse(it) },
+                    uri = json.uri?.toUri() ?: return null,
+                    thumbnailUri = json.thumbnailUri?.toUri(),
                     storageStrategy = StorageStrategy.StoreCopy,
                     isDirectory = json.isDirectory ?: false,
                     authority = authority,

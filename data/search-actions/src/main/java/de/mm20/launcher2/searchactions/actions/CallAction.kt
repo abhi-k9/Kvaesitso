@@ -2,7 +2,7 @@ package de.mm20.launcher2.searchactions.actions
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import de.mm20.launcher2.ktx.tryStartActivity
 import de.mm20.launcher2.searchactions.R
 
@@ -17,7 +17,7 @@ data class CallAction(
 
     override fun start(context: Context) {
         val intent = Intent(Intent.ACTION_DIAL).apply {
-            data = Uri.parse("tel:$number")
+            data = "tel:$number".toUri()
         }
         context.tryStartActivity(intent)
     }

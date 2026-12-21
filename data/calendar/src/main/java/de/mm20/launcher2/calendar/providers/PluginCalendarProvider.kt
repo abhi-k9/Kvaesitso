@@ -4,8 +4,8 @@ import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
-import android.os.CancellationSignal
 import android.util.Log
+import androidx.core.net.toUri
 import de.mm20.launcher2.plugin.QueryPluginApi
 import de.mm20.launcher2.plugin.contracts.CalendarPluginContract
 import de.mm20.launcher2.plugin.contracts.CalendarPluginContract.CalendarListColumns
@@ -15,13 +15,9 @@ import de.mm20.launcher2.plugin.data.withColumns
 import de.mm20.launcher2.search.CalendarEvent
 import de.mm20.launcher2.search.UpdateResult
 import de.mm20.launcher2.search.calendar.CalendarQuery
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
-import kotlin.coroutines.resume
 
 class PluginCalendarProvider(
-    private val context: Context,
+    context: Context,
     private val pluginAuthority: String,
 ) : QueryPluginApi<CalendarQuery, PluginCalendarEvent>(
     context, pluginAuthority
@@ -92,7 +88,7 @@ class PluginCalendarProvider(
                 results += PluginCalendarEvent(
                     id = cursor[EventColumns.Id] ?: continue,
                     authority = pluginAuthority,
-                    uri = Uri.parse(cursor[EventColumns.Uri] ?: continue),
+                    uri = cursor[EventColumns.Uri]?.toUri() ?: continue,
                     color = cursor[EventColumns.Color],
                     label = cursor[EventColumns.Title] ?: continue,
                     description = cursor[EventColumns.Description],
@@ -132,55 +128,29 @@ class PluginCalendarProvider(
         }
     }
 
-    override suspend fun getCalendarLists(): List<CalendarList> = withContext(Dispatchers.IO) {
+    override suspend fun getCalendarLists(): List<CalendarList> {
         val uri = Uri.Builder()
             .scheme("content")
             .authority(pluginAuthority)
             .path(CalendarPluginContract.Paths.CalendarLists)
             .build()
-        val cancellationSignal = CancellationSignal()
-
-        return@withContext suspendCancellableCoroutine {
-            it.invokeOnCancellation {
-                cancellationSignal.cancel()
-            }
-            val cursor = try {
-                context.contentResolver.query(
-                    uri,
-                    null,
-                    null,
-                    cancellationSignal
-                )
-            } catch (e: Exception) {
-                Log.e("MM20", "Plugin $pluginAuthority threw exception", e)
-                it.resume(emptyList())
-                return@suspendCancellableCoroutine
-            }
-
-            if (cursor == null) {
-                Log.e("MM20", "Plugin $pluginAuthority returned null cursor")
-                it.resume(emptyList())
-                return@suspendCancellableCoroutine
-            }
-
+        return plugin.query<List<CalendarList>>(uri) {
+            val cursor = this
             val results = mutableListOf<CalendarList>()
-            cursor.use {
-                cursor.withColumns(CalendarListColumns) {
-                    while (cursor.moveToNext()) {
-                        results += CalendarList(
-                            id = "${pluginAuthority}:" + (cursor[CalendarListColumns.Id] ?: continue),
-                            color = cursor[CalendarListColumns.Color] ?: 0,
-                            name = cursor[CalendarListColumns.Name] ?: continue,
-                            owner = cursor[CalendarListColumns.AccountName],
-                            types = cursor[CalendarListColumns.ContentTypes] ?: continue,
-                            providerId = pluginAuthority,
-                        )
-                    }
+            cursor.withColumns(CalendarListColumns) {
+                while (cursor.moveToNext()) {
+                    results += CalendarList(
+                        id = "$pluginAuthority:" + (cursor[CalendarListColumns.Id] ?: continue),
+                        color = cursor[CalendarListColumns.Color] ?: 0,
+                        name = cursor[CalendarListColumns.Name] ?: continue,
+                        owner = cursor[CalendarListColumns.AccountName],
+                        types = cursor[CalendarListColumns.ContentTypes] ?: continue,
+                        providerId = pluginAuthority,
+                    )
                 }
             }
-
-            it.resume(results)
-        }
+            results
+        }.getOrDefault(emptyList())
     }
 
     override val namespace: String = pluginAuthority

@@ -15,7 +15,7 @@
  */
 package com.android.launcher3
 
-import android.annotation.TargetApi
+import androidx.annotation.RequiresApi
 import android.content.ComponentName
 import android.content.Intent
 import android.graphics.RectF
@@ -35,7 +35,7 @@ class GestureNavContract(
     /**
      * Sends the position information to the receiver
      */
-    @TargetApi(Build.VERSION_CODES.R)
+    @RequiresApi(Build.VERSION_CODES.R)
     fun sendEndPosition(position: RectF? = null, surfaceControl: SurfaceControl? = null) {
         val result = Bundle()
         result.putParcelable(EXTRA_ICON_POSITION, position)

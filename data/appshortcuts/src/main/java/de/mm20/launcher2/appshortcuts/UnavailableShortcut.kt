@@ -2,6 +2,7 @@ package de.mm20.launcher2.appshortcuts
 
 import android.content.ComponentName
 import android.content.Context
+import androidx.appcompat.content.res.AppCompatResources
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Process
@@ -42,7 +43,7 @@ internal class UnavailableShortcut(
     override fun getPlaceholderIcon(context: Context): StaticLauncherIcon {
         return StaticLauncherIcon(
             foregroundLayer = TintedIconLayer(
-                icon = context.getDrawable(R.drawable.android_24px)!!,
+                icon = AppCompatResources.getDrawable(context, R.drawable.android_24px)!!,
                 color = 0xFF333333.toInt()
             ),
             backgroundLayer = ColorLayer(0xFF333333.toInt()),

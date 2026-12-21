@@ -1,11 +1,9 @@
 package de.mm20.launcher2.weather.metno
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
-import android.util.Base64
 import android.util.Log
 import androidx.annotation.WorkerThread
+import de.mm20.launcher2.ktx.signingFingerprintBase64
 import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.preferences.weather.WeatherLocation
 import de.mm20.launcher2.preferences.weather.WeatherSettings
@@ -18,7 +16,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import org.shredzone.commons.suncalc.SunTimes
 import java.io.IOException
-import java.security.MessageDigest
 import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.time.ZoneId
@@ -158,24 +155,7 @@ internal class MetNoProvider(
     private fun getUserAgent(): String? {
         val contactData = getContactInfo() ?: return null
 
-        val signature = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val pi = context.packageManager.getPackageInfo(
-                context.packageName,
-                PackageManager.GET_SIGNING_CERTIFICATES
-            )
-            pi.signingInfo?.apkContentsSigners?.firstOrNull()
-        } else {
-            val pi = context.packageManager.getPackageInfo(
-                context.packageName,
-                PackageManager.GET_SIGNATURES
-            )
-            pi.signatures?.firstOrNull()
-        }
-        val signatureHash = if (signature != null) {
-            val digest = MessageDigest.getInstance("SHA")
-            digest.update(signature.toByteArray())
-            Base64.encodeToString(digest.digest(), Base64.NO_WRAP)
-        } else "null"
+        val signatureHash = context.packageManager.signingFingerprintBase64(context.packageName)
         return "${context.packageName}/signature:$signatureHash $contactData"
     }
 

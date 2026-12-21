@@ -3,9 +3,9 @@ package de.mm20.launcher2.calendar
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.util.Log
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import de.mm20.launcher2.calendar.providers.AndroidCalendarEvent
 import de.mm20.launcher2.calendar.providers.AndroidCalendarProvider
 import de.mm20.launcher2.calendar.providers.PluginCalendarEvent
@@ -159,7 +159,7 @@ class PluginCalendarEventDeserializer(
                     location = json.location,
                     attendees = json.attendees ?: emptyList(),
                     label = json.label ?: return null,
-                    uri = Uri.parse(json.uri ?: return null),
+                    uri = json.uri?.toUri() ?: return null,
                     isCompleted = json.completed,
                     storageStrategy = StorageStrategy.StoreCopy,
                     authority = authority,

@@ -2,11 +2,14 @@ package de.mm20.launcher2.sdk.weather
 
 import android.content.ContentValues
 import android.database.Cursor
-import android.location.Geocoder
 import android.net.Uri
 import android.os.Bundle
 import android.os.CancellationSignal
-import android.util.Log
+import de.mm20.launcher2.location.CoordinateQuery
+import de.mm20.launcher2.location.displayLocality
+import de.mm20.launcher2.location.findPlaces
+import de.mm20.launcher2.location.formatCoordinates
+import de.mm20.launcher2.location.lookupLocality
 import de.mm20.launcher2.plugin.PluginType
 import de.mm20.launcher2.plugin.config.WeatherPluginConfig
 import de.mm20.launcher2.plugin.contracts.WeatherPluginContract
@@ -15,14 +18,10 @@ import de.mm20.launcher2.plugin.contracts.WeatherPluginContract.LocationColumns
 import de.mm20.launcher2.plugin.data.buildCursor
 import de.mm20.launcher2.sdk.base.BasePluginProvider
 import de.mm20.launcher2.sdk.config.toBundle
-import de.mm20.launcher2.sdk.ktx.formatToString
 import de.mm20.launcher2.sdk.utils.launchWithCancellationSignal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import java.util.Locale
-import kotlin.math.absoluteValue
-import kotlin.math.roundToInt
 
 abstract class WeatherProvider(
     private val config: WeatherPluginConfig,
@@ -179,32 +178,15 @@ abstract class WeatherProvider(
         if (config.managedLocation) {
             return listOf(WeatherLocation.Managed)
         }
-        val parts = query.split(" ", limit = 3)
-        val lat = parts.getOrNull(0)?.toDoubleOrNull()
-        val lon = parts.getOrNull(1)?.toDoubleOrNull()
-        if (lat != null && lon != null && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
-            val name = parts.getOrElse(2) { getLocationName(lat, lon) }
-            return listOf(
-                WeatherLocation.LatLon(name, lat, lon)
-            )
+        val coordinates = CoordinateQuery.parse(query)
+        if (coordinates != null) {
+            if (!coordinates.isValid) return emptyList()
+            val (lat, lon, label) = coordinates
+            return listOf(WeatherLocation.LatLon(label ?: getLocationName(lat, lon), lat, lon))
         }
-        if (!Geocoder.isPresent()) return emptyList()
-        val geocoder = Geocoder(context)
-        val locations =
-            withContext(Dispatchers.IO) {
-                try {
-                    geocoder.getFromLocationName(query, 10)
-                } catch (e: IOException) {
-                    Log.e("WeatherProvider", "Failed to lookup location", e)
-                    emptyList()
-                }
-            } ?: emptyList()
-        return locations.mapNotNull {
-            WeatherLocation.LatLon(
-                lat = it.latitude,
-                lon = it.longitude,
-                name = it.formatToString()
-            )
+        return findPlaces(context, query).map {
+            val name = it.displayLocality().ifBlank { formatCoordinates(it.latitude, it.longitude) }
+            WeatherLocation.LatLon(name, it.latitude, it.longitude)
         }
     }
 
@@ -214,36 +196,10 @@ abstract class WeatherProvider(
      * If the Geocoder is not available, the lat/lon coordinates are formatted as a string.
      */
     open suspend fun getLocationName(lat: Double, lon: Double): String {
-        val context = context ?: return formatLatLon(lat, lon)
-        if (!Geocoder.isPresent()) return formatLatLon(lat, lon)
+        val context = context ?: return formatCoordinates(lat, lon)
         return withContext(Dispatchers.IO) {
-            try {
-                Geocoder(context).getFromLocation(lat, lon, 1)
-                    ?.firstOrNull()
-                    ?.formatToString() ?: formatLatLon(lat, lon)
-            } catch (e: IOException) {
-                formatLatLon(lat, lon)
-            }
+            lookupLocality(context, lat, lon) ?: formatCoordinates(lat, lon)
         }
-    }
-
-    private fun formatLatLon(lat: Double, lon: Double): String {
-        val absLat = lat.absoluteValue
-        val absLon = lon.absoluteValue
-
-        val dLat = absLat.toInt()
-        val dLon = absLon.toInt()
-
-        val mLat = ((absLat - dLat) * 60).roundToInt()
-
-        val mLon = ((absLon - dLon) * 60).roundToInt()
-
-
-        val dmsLat = "$dLat°$mLat'${if (lat >= 0) "N" else "S"}"
-
-        val dmsLon = "$dLon°$mLon'${if (lon >= 0) "E" else "W"}"
-
-        return "$dmsLat $dmsLon"
     }
 
     /**

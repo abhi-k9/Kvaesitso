@@ -10,13 +10,12 @@ import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.graphics.drawable.AdaptiveIconDrawable
-import android.net.Uri
 import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
 import android.util.Log
-import de.mm20.launcher2.ktx.shareGeneratedFile
 import androidx.core.content.getSystemService
+import androidx.core.net.toUri
 import de.mm20.launcher2.compat.PackageManagerCompat
 import de.mm20.launcher2.icons.ColorLayer
 import de.mm20.launcher2.icons.LauncherIcon
@@ -26,14 +25,15 @@ import de.mm20.launcher2.icons.TintedIconLayer
 import de.mm20.launcher2.icons.TransparentLayer
 import de.mm20.launcher2.ktx.getSerialNumber
 import de.mm20.launcher2.ktx.isAtLeastApiLevel
+import de.mm20.launcher2.ktx.shareGeneratedFile
 import de.mm20.launcher2.ktx.tryStartActivity
 import de.mm20.launcher2.search.Application
 import de.mm20.launcher2.search.ResultScore
 import de.mm20.launcher2.search.SearchableSerializer
 import de.mm20.launcher2.search.StoreLink
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 internal data class LauncherApp(
     private val launcherActivityInfo: LauncherActivityInfo,
@@ -212,7 +212,7 @@ internal data class LauncherApp(
 
     override fun uninstall(context: Context) {
         val intent = Intent(Intent.ACTION_DELETE)
-        intent.data = Uri.parse("package:${componentName.packageName}")
+        intent.data = "package:${componentName.packageName}".toUri()
         context.tryStartActivity(intent)
     }
 

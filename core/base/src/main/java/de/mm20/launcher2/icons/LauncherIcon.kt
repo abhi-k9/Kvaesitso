@@ -1,5 +1,6 @@
 package de.mm20.launcher2.icons
 
+import androidx.core.graphics.createBitmap
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -48,7 +49,7 @@ data class StaticLauncherIcon(
             renderSemaphore.withPermit {
                 val bmp =
                     if (cachedBmp == null || cachedBmp.width != settings.size || cachedBmp.height != settings.size) {
-                        Bitmap.createBitmap(settings.size, settings.size, Bitmap.Config.ARGB_8888)!!
+                        createBitmap(settings.size, settings.size)
                     } else cachedBmp
                 val canvas = Canvas(bmp)
                 canvas.drawRect(

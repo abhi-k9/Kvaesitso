@@ -4,12 +4,14 @@ internal data class Markdown(val title: String, val headings: List<String>, val 
     /** Lower ranks appear first. Every word must match somewhere in the note's metadata. */
     fun rank(words: List<String>, filename: String): Int? {
         if (words.isEmpty()) return null
+        val stem = filename.substringBeforeLast('.')
         var rank = 0
         for (word in words) {
+            val tag = word.removePrefix("#")
             val part = when {
-                word.startsWith('#') && tags.any { it.contains(word.drop(1), true) } -> 0
+                word.startsWith('#') && tags.any { it.contains(tag, true) } -> 0
                 word.startsWith('#') -> return null
-                title.equals(word, true) || filename.substringBeforeLast('.').equals(word, true) -> 0
+                title.equals(word, true) || stem.equals(word, true) -> 0
                 title.contains(word, true) || filename.contains(word, true) -> 1
                 headings.any { it.contains(word, true) } -> 2
                 tags.any { it.contains(word, true) } -> 3
@@ -24,7 +26,7 @@ internal data class Markdown(val title: String, val headings: List<String>, val 
 internal fun queryWords(query: String) = query.trim().split(Whitespace).filter(String::isNotEmpty)
 
 private val Whitespace = Regex("""\s+""")
-private val Heading = Regex("""^ {0,3}(#{1,6})\s+(.+?)(?:\s+#+)?\s*$""")
+private val Heading = Regex("""^ {0,3}(#{1,6})\s+""")
 private val Tag = Regex("""(?<![\p{L}\p{N}_/])#([\p{L}\p{N}_][\p{L}\p{N}_/-]*)""")
 private val Fence = Regex("""^ {0,3}(\x60{3,}|~{3,})(.*)$""")
 
@@ -78,9 +80,13 @@ internal fun readMarkdown(lines: Sequence<String>, filename: String): Markdown {
             continue
         }
         previousText = trimmed
-        Heading.matchEntire(line)?.let {
+        Heading.find(line)?.let {
             previousText = ""
-            val heading = it.groupValues[2]
+            val content = line.substring(it.range.last + 1).trimEnd()
+            // Only whitespace-separated trailing hashes close a Markdown heading.
+            val prefix = content.trimEnd('#')
+            val heading = if (prefix.lastOrNull()?.isWhitespace() == true) prefix.trimEnd() else content
+            if (heading.isEmpty()) return@let
             headings += heading
             if (firstHeading == null && it.groupValues[1] == "#") firstHeading = heading
         }

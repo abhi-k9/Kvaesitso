@@ -17,6 +17,15 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class FeedRepositoryTest {
+    @Test fun calendarLimitCountsBytesIncludingTheLastChunk() {
+        val data = "a".repeat(16 * 1024) + "é"
+        val size = data.toByteArray().size
+        assertEquals(data, runBlocking { FeedRepository.readLimited(data.byteInputStream(), size) })
+        assertThrows(java.io.IOException::class.java) {
+            runBlocking { FeedRepository.readLimited(data.byteInputStream(), size - 1) }
+        }
+    }
+
     @Test fun incompleteResponseKeepsCopyAndLateResponseCannotUndoDelete() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
