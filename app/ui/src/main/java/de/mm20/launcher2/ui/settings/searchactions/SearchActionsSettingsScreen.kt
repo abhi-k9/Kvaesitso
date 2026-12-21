@@ -1,6 +1,6 @@
 package de.mm20.launcher2.ui.settings.searchactions
 
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.activity.compose.LocalActivity
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabColorSchemeParams
@@ -133,7 +133,7 @@ fun SearchActionsSettingsScreen() {
                             )
                             .build().tryLaunchUrl(
                                 context,
-                                Uri.parse("https://kvaesitso.mm20.de/docs/user-guide/search/quickactions")
+                                "https://kvaesitso.mm20.de/docs/user-guide/search/quickactions".toUri()
                             )
                     }) {
                         Icon(

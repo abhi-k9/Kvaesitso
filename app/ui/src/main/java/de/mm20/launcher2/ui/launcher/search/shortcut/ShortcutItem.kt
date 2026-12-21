@@ -2,7 +2,7 @@ package de.mm20.launcher2.ui.launcher.search.shortcut
 
 
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedContent
@@ -249,7 +249,7 @@ fun AppShortcutItem(
                             ) {
                                 context.tryStartActivity(
                                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                        data = Uri.parse("package:$packageName")
+                                        data = "package:$packageName".toUri()
                                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                     }
                                 )

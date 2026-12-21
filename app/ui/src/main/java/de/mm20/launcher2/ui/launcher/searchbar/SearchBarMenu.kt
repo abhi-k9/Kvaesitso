@@ -1,7 +1,7 @@
 package de.mm20.launcher2.ui.launcher.searchbar
 
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.animation.graphics.res.animatedVectorResource
@@ -121,7 +121,7 @@ fun RowScope.SearchBarMenu(
                             .build()
                             .tryLaunchUrl(
                                 context,
-                                Uri.parse("https://kvaesitso.mm20.de/docs/user-guide")
+                                "https://kvaesitso.mm20.de/docs/user-guide".toUri()
                             )
                         showOverflowMenu = false
                     },

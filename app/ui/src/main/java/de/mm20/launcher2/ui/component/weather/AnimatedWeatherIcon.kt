@@ -99,7 +99,7 @@ private fun SunMoon(icon: WeatherIcon, night: Boolean, colors: WeatherIconColors
             else -> 0f
         }
     }
-    val offset by transition.animateOffset(label = "sunOffset") {
+    val offset = transition.animateOffset(label = "sunOffset") {
         when (it) {
             WeatherIcon.Clear,
             WeatherIcon.Haze -> Offset.Zero
@@ -114,7 +114,7 @@ private fun SunMoon(icon: WeatherIcon, night: Boolean, colors: WeatherIconColors
         null,
         modifier = Modifier
             .size(32.dp)
-            .offset(offset.x.dp, offset.y.dp)
+            .animatedOffset(offset)
             .scale(scale),
         tint = color
     )
@@ -132,7 +132,7 @@ private fun LightningBolt(icon: WeatherIcon, colors: WeatherIconColors) {
             else -> 0f
         }
     }
-    val offset by transition.animateOffset(label = "offset") {
+    val offset = transition.animateOffset(label = "offset") {
         when (it) {
             WeatherIcon.Thunder,
             WeatherIcon.Thunderstorm -> Offset(1f, 8f)
@@ -146,7 +146,7 @@ private fun LightningBolt(icon: WeatherIcon, colors: WeatherIconColors) {
         null,
         modifier = Modifier
             .size(32.dp)
-            .offset(offset.x.dp, offset.y.dp)
+            .animatedOffset(offset)
             .scale(scale),
         tint = colors.lightningBolt
     )
@@ -177,7 +177,7 @@ private fun Cloud1(icon: WeatherIcon, colors: WeatherIconColors) {
             else -> 0f
         }
     }
-    val offset by transition.animateOffset(label = "offset") {
+    val offset = transition.animateOffset(label = "offset") {
         when (it) {
             WeatherIcon.LightRain,
             WeatherIcon.Rain,
@@ -222,7 +222,7 @@ private fun Cloud1(icon: WeatherIcon, colors: WeatherIconColors) {
         null,
         modifier = Modifier
             .size(32.dp)
-            .offset(offset.x.dp, offset.y.dp)
+            .animatedOffset(offset)
             .scale(scale),
         tint = color
     )
@@ -249,7 +249,7 @@ private fun Cloud2(icon: WeatherIcon, colors: WeatherIconColors) {
             else -> 0f
         }
     }
-    val offset by transition.animateOffset(label = "offset") {
+    val offset = transition.animateOffset(label = "offset") {
         when (it) {
             WeatherIcon.Rain,
             WeatherIcon.LightRain,
@@ -292,7 +292,7 @@ private fun Cloud2(icon: WeatherIcon, colors: WeatherIconColors) {
         null,
         modifier = Modifier
             .size(32.dp)
-            .offset(offset.x.dp, offset.y.dp)
+            .animatedOffset(offset)
             .scale(scale),
         tint = color
     )
@@ -318,7 +318,7 @@ private fun Cloud3(icon: WeatherIcon, colors: WeatherIconColors) {
             else -> 0f
         }
     }
-    val offset by transition.animateOffset(label = "offset") {
+    val offset = transition.animateOffset(label = "offset") {
         when (it) {
             WeatherIcon.LightRain,
             WeatherIcon.HeavyRain,
@@ -359,7 +359,7 @@ private fun Cloud3(icon: WeatherIcon, colors: WeatherIconColors) {
         null,
         modifier = Modifier
             .size(32.dp)
-            .offset(offset.x.dp, offset.y.dp)
+            .animatedOffset(offset)
             .scale(scale),
         tint = color
     )
@@ -593,6 +593,11 @@ private fun fallingProgress(durationMillis: Int, animate: Boolean): State<Float>
  * Moves drops or flakes down by [progress]. It's read when the layout is placed, so that the icon
  * isn't recomposed on every frame.
  */
+private fun Modifier.animatedOffset(position: State<Offset>): Modifier = offset {
+    val value = position.value
+    IntOffset(value.x.dp.roundToPx(), value.y.dp.roundToPx())
+}
+
 private fun Modifier.falling(progress: State<Float>, sway: Boolean = false): Modifier {
     return offset {
         val p = progress.value

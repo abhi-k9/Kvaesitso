@@ -26,9 +26,8 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,17 +79,13 @@ internal class ClockAndWidgetsHomeComponent : ScaffoldComponent() {
         if (fillHeight == null) return
 
         val topPadding by animateDpAsState(if (editMode) 80.dp else 0.dp)
-        val previousScroll = remember { mutableIntStateOf(scrollState.value) }
 
-        LaunchedEffect(
-            scrollState.value,
-            scrollState.canScrollForward,
-            scrollState.canScrollBackward
-        ) {
-            val delta = scrollState.value - previousScroll.intValue
-            previousScroll.intValue = scrollState.value
-            if (!editMode) {
-                state.onComponentScroll(delta.toFloat())
+        LaunchedEffect(scrollState, state) {
+            var previous = scrollState.value
+            snapshotFlow { scrollState.value }.collect { position ->
+                val delta = position - previous
+                previous = position
+                if (!editMode && delta != 0) state.onComponentScroll(delta.toFloat())
             }
         }
 
@@ -102,7 +97,7 @@ internal class ClockAndWidgetsHomeComponent : ScaffoldComponent() {
                 .padding(insets),
         ) {
             val bottomPadding by animateDpAsState(
-                if (fillHeight == true && scrollState.value == 0) insets.calculateBottomPadding()
+                if (fillHeight == true && isAtTop.value == true) insets.calculateBottomPadding()
                 else 0.dp
             )
 

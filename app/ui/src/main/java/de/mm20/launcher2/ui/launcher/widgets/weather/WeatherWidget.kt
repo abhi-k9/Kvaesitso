@@ -3,8 +3,9 @@ package de.mm20.launcher2.ui.launcher.widgets.weather
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.content.res.Resources
-import android.net.Uri
+import androidx.core.net.toUri
 import android.text.format.DateUtils
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.AnimatedContent
@@ -243,7 +244,8 @@ fun CurrentWeather(
     timeFormat: TimeFormat,
 ) {
     val context = LocalContext.current
-    val weatherApp = remember {
+    val weatherApp = remember(context) {
+        if (Build.VERSION.SDK_INT < 33) return@remember null
         context.packageManager.resolveActivity(
             Intent(Intent.ACTION_MAIN).also {
                 it.addCategory(Intent.CATEGORY_APP_WEATHER)
@@ -341,7 +343,7 @@ fun CurrentWeather(
                     .offset(-16.dp, 4.dp)
                     .clickable(onClick = {
                         val intent = Intent(Intent.ACTION_VIEW).apply {
-                            data = Uri.parse(forecast.providerUrl)
+                            data = forecast.providerUrl.toUri()
                                 ?: return@clickable
                         }
                         context.tryStartActivity(intent)

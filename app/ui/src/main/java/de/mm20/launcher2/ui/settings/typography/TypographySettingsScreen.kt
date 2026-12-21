@@ -105,17 +105,17 @@ fun TypographySettingsScreen(themeId: UUID) {
 
     val context = LocalContext.current
 
-    val theme by remember(
+    val theme = remember(
         viewModel,
         themeId
-    ) { viewModel.getTypography(themeId) }.collectAsStateWithLifecycle(null)
+    ) { viewModel.getTypography(themeId) }.collectAsStateWithLifecycle(null).value
 
     val previewTypography = theme?.let { typographyOf(it) }
 
     var editName by remember { mutableStateOf(false) }
 
-    if (editName) {
-        var name by remember(theme) { mutableStateOf(theme?.name ?: "") }
+    if (editName && theme != null) {
+        var name by remember(theme) { mutableStateOf(theme.name) }
         AlertDialog(
             onDismissRequest = { editName = false },
             text = {
@@ -128,7 +128,7 @@ fun TypographySettingsScreen(themeId: UUID) {
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.updateTypography(theme!!.copy(name = name))
+                        viewModel.updateTypography(theme.copy(name = name))
                         editName = false
                     }
                 ) {
@@ -142,7 +142,7 @@ fun TypographySettingsScreen(themeId: UUID) {
         title = {
             Text(
                 theme?.name ?: "",
-                modifier = Modifier.clickable {
+                modifier = Modifier.clickable(enabled = theme != null) {
                     editName = true
                 },
             )
@@ -153,32 +153,32 @@ fun TypographySettingsScreen(themeId: UUID) {
 
         item {
             PreferenceCategory(title = stringResource(R.string.preference_typography_fonts)) {
-                FontPreference(title = "Brand", theme!!.fonts["brand"], onValueChange = {
+                FontPreference(title = "Brand", theme.fonts["brand"], onValueChange = {
                     viewModel.updateTypography(
-                        theme!!.copy(
-                            fonts = theme!!.fonts.toMutableMap().apply { put("brand", it) })
+                        theme.copy(
+                            fonts = theme.fonts.toMutableMap().apply { put("brand", it) })
                     )
                 })
                 FontPreference(
                     title = "Plain",
-                    theme!!.fonts["plain"],
+                    theme.fonts["plain"],
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                fonts = theme!!.fonts.toMutableMap().apply { put("plain", it) })
+                            theme.copy(
+                                fonts = theme.fonts.toMutableMap().apply { put("plain", it) })
                         )
                     }
                 )
-                for (key in theme!!.fonts.keys.sorted()) {
+                for (key in theme.fonts.keys.sorted()) {
                     if (key == "plain" || key == "brand") continue
                     FontPreference(
                         title = key.capitalize(Locale.current),
-                        theme!!.fonts[key],
+                        theme.fonts[key],
                         removable = true,
                         onValueChange = {
                             viewModel.updateTypography(
-                                theme!!.copy(
-                                    fonts = theme!!.fonts.toMutableMap().apply {
+                                theme.copy(
+                                    fonts = theme.fonts.toMutableMap().apply {
                                         if (it == null) {
                                             remove(key)
                                         } else {
@@ -192,18 +192,18 @@ fun TypographySettingsScreen(themeId: UUID) {
                 }
             }
         }
-        if (theme!!.fonts.size < 8) {
+        if (theme.fonts.size < 8) {
             item {
                 FilledTonalButton(
                     contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
                     onClick = {
                     val firstFreeIndex = (1 .. 8).firstOrNull {
-                        !theme!!.fonts.containsKey("custom $it")
+                        !theme.fonts.containsKey("custom $it")
                     }
                     if (firstFreeIndex != null) {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                fonts = theme!!.fonts.toMutableMap()
+                            theme.copy(
+                                fonts = theme.fonts.toMutableMap()
                                     .apply { put("custom $firstFreeIndex", ThemeFontFamily.SansSerif) })
                         )
                     }
@@ -237,13 +237,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Body Small",
                     textStyle = previewTypography.bodySmall,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.bodySmall,
+                    fonts = theme.fonts,
+                    value = theme.styles.bodySmall,
                     defaultValue = DefaultTextStyles.bodySmall,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(bodySmall = it)
+                            theme.copy(
+                                styles = theme.styles.copy(bodySmall = it)
                             )
                         )
                     },
@@ -251,13 +251,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Body Medium",
                     textStyle = previewTypography.bodyMedium,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.bodyMedium,
+                    fonts = theme.fonts,
+                    value = theme.styles.bodyMedium,
                     defaultValue = DefaultTextStyles.bodyMedium,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(bodyMedium = it)
+                            theme.copy(
+                                styles = theme.styles.copy(bodyMedium = it)
                             )
                         )
                     },
@@ -265,13 +265,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Body Large",
                     textStyle = previewTypography.bodyLarge,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.bodyLarge,
+                    fonts = theme.fonts,
+                    value = theme.styles.bodyLarge,
                     defaultValue = DefaultTextStyles.bodyLarge,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(bodyLarge = it)
+                            theme.copy(
+                                styles = theme.styles.copy(bodyLarge = it)
                             )
                         )
                     },
@@ -279,15 +279,15 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Body Small Emphasized",
                     textStyle = previewTypography.bodySmallEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.bodySmall,
-                    parentValue = theme!!.styles.bodySmall,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.bodySmall,
+                    parentValue = theme.styles.bodySmall,
                     defaultValue = DefaultEmphasizedTextStyles.bodySmall,
                     defaultValueParent = DefaultTextStyles.bodySmall,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                emphasizedStyles = theme!!.emphasizedStyles.copy(bodySmall = it)
+                            theme.copy(
+                                emphasizedStyles = theme.emphasizedStyles.copy(bodySmall = it)
                             )
                         )
                     },
@@ -295,15 +295,15 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Body Medium Emphasized",
                     textStyle = previewTypography.bodyMediumEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.bodyMedium,
-                    parentValue = theme!!.styles.bodyMedium,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.bodyMedium,
+                    parentValue = theme.styles.bodyMedium,
                     defaultValue = DefaultEmphasizedTextStyles.bodyMedium,
                     defaultValueParent = DefaultTextStyles.bodyMedium,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                emphasizedStyles = theme!!.emphasizedStyles.copy(bodyMedium = it)
+                            theme.copy(
+                                emphasizedStyles = theme.emphasizedStyles.copy(bodyMedium = it)
                             )
                         )
                     },
@@ -311,15 +311,15 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Body Large Emphasized",
                     textStyle = previewTypography.bodyLargeEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.bodyLarge,
-                    parentValue = theme!!.styles.bodyLarge,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.bodyLarge,
+                    parentValue = theme.styles.bodyLarge,
                     defaultValue = DefaultEmphasizedTextStyles.bodyLarge,
                     defaultValueParent = DefaultTextStyles.bodyLarge,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                emphasizedStyles = theme!!.emphasizedStyles.copy(bodyLarge = it)
+                            theme.copy(
+                                emphasizedStyles = theme.emphasizedStyles.copy(bodyLarge = it)
                             )
                         )
                     },
@@ -352,13 +352,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Label Small",
                     textStyle = previewTypography.labelSmall,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.labelSmall,
+                    fonts = theme.fonts,
+                    value = theme.styles.labelSmall,
                     defaultValue = DefaultTextStyles.labelSmall,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(labelSmall = it)
+                            theme.copy(
+                                styles = theme.styles.copy(labelSmall = it)
                             )
                         )
                     },
@@ -366,13 +366,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Label Medium",
                     textStyle = previewTypography.labelMedium,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.labelMedium,
+                    fonts = theme.fonts,
+                    value = theme.styles.labelMedium,
                     defaultValue = DefaultTextStyles.labelMedium,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(labelMedium = it)
+                            theme.copy(
+                                styles = theme.styles.copy(labelMedium = it)
                             )
                         )
                     },
@@ -380,13 +380,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Label Large",
                     textStyle = previewTypography.labelLarge,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.labelLarge,
+                    fonts = theme.fonts,
+                    value = theme.styles.labelLarge,
                     defaultValue = DefaultTextStyles.labelLarge,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(labelLarge = it)
+                            theme.copy(
+                                styles = theme.styles.copy(labelLarge = it)
                             )
                         )
                     },
@@ -394,15 +394,15 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Label Small Emphasized",
                     textStyle = previewTypography.labelSmallEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.labelSmall,
-                    parentValue = theme!!.styles.labelSmall,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.labelSmall,
+                    parentValue = theme.styles.labelSmall,
                     defaultValue = DefaultEmphasizedTextStyles.labelSmall,
                     defaultValueParent = DefaultTextStyles.labelSmall,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                emphasizedStyles = theme!!.emphasizedStyles.copy(labelSmall = it)
+                            theme.copy(
+                                emphasizedStyles = theme.emphasizedStyles.copy(labelSmall = it)
                             )
                         )
                     },
@@ -410,15 +410,15 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Label Medium Emphasized",
                     textStyle = previewTypography.labelMediumEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.labelMedium,
-                    parentValue = theme!!.styles.labelMedium,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.labelMedium,
+                    parentValue = theme.styles.labelMedium,
                     defaultValue = DefaultEmphasizedTextStyles.labelMedium,
                     defaultValueParent = DefaultTextStyles.labelMedium,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                emphasizedStyles = theme!!.emphasizedStyles.copy(labelMedium = it)
+                            theme.copy(
+                                emphasizedStyles = theme.emphasizedStyles.copy(labelMedium = it)
                             )
                         )
                     },
@@ -426,15 +426,15 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Label Large Emphasized",
                     textStyle = previewTypography.labelLargeEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.labelLarge,
-                    parentValue = theme!!.styles.labelLarge,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.labelLarge,
+                    parentValue = theme.styles.labelLarge,
                     defaultValue = DefaultEmphasizedTextStyles.labelLarge,
                     defaultValueParent = DefaultTextStyles.labelLarge,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                emphasizedStyles = theme!!.emphasizedStyles.copy(labelLarge = it)
+                            theme.copy(
+                                emphasizedStyles = theme.emphasizedStyles.copy(labelLarge = it)
                             )
                         )
                     },
@@ -472,13 +472,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Title Small",
                     textStyle = previewTypography.titleSmall,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.titleSmall,
+                    fonts = theme.fonts,
+                    value = theme.styles.titleSmall,
                     defaultValue = DefaultTextStyles.titleSmall,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(titleSmall = it)
+                            theme.copy(
+                                styles = theme.styles.copy(titleSmall = it)
                             )
                         )
                     },
@@ -486,13 +486,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Title Medium",
                     textStyle = previewTypography.titleMedium,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.titleMedium,
+                    fonts = theme.fonts,
+                    value = theme.styles.titleMedium,
                     defaultValue = DefaultTextStyles.titleMedium,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(titleMedium = it)
+                            theme.copy(
+                                styles = theme.styles.copy(titleMedium = it)
                             )
                         )
                     },
@@ -500,13 +500,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Title Large",
                     textStyle = previewTypography.titleLarge,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.titleLarge,
+                    fonts = theme.fonts,
+                    value = theme.styles.titleLarge,
                     defaultValue = DefaultTextStyles.titleLarge,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(titleLarge = it)
+                            theme.copy(
+                                styles = theme.styles.copy(titleLarge = it)
                             )
                         )
                     },
@@ -514,15 +514,15 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Title Small Emphasized",
                     textStyle = previewTypography.titleSmallEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.titleSmall,
-                    parentValue = theme!!.styles.titleSmall,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.titleSmall,
+                    parentValue = theme.styles.titleSmall,
                     defaultValue = DefaultEmphasizedTextStyles.titleSmall,
                     defaultValueParent = DefaultTextStyles.titleSmall,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                emphasizedStyles = theme!!.emphasizedStyles.copy(titleSmall = it)
+                            theme.copy(
+                                emphasizedStyles = theme.emphasizedStyles.copy(titleSmall = it)
                             )
                         )
                     },
@@ -530,15 +530,15 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Title Medium Emphasized",
                     textStyle = previewTypography.titleMediumEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.titleMedium,
-                    parentValue = theme!!.styles.titleMedium,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.titleMedium,
+                    parentValue = theme.styles.titleMedium,
                     defaultValue = DefaultEmphasizedTextStyles.titleMedium,
                     defaultValueParent = DefaultTextStyles.titleMedium,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                emphasizedStyles = theme!!.emphasizedStyles.copy(titleMedium = it)
+                            theme.copy(
+                                emphasizedStyles = theme.emphasizedStyles.copy(titleMedium = it)
                             )
                         )
                     },
@@ -546,15 +546,15 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Title Large Emphasized",
                     textStyle = previewTypography.titleLargeEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.titleLarge,
-                    parentValue = theme!!.styles.titleLarge,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.titleLarge,
+                    parentValue = theme.styles.titleLarge,
                     defaultValue = DefaultEmphasizedTextStyles.titleLarge,
                     defaultValueParent = DefaultTextStyles.titleLarge,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                emphasizedStyles = theme!!.emphasizedStyles.copy(titleLarge = it)
+                            theme.copy(
+                                emphasizedStyles = theme.emphasizedStyles.copy(titleLarge = it)
                             )
                         )
                     },
@@ -566,13 +566,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Headline Small",
                     textStyle = previewTypography.headlineSmall,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.headlineSmall,
+                    fonts = theme.fonts,
+                    value = theme.styles.headlineSmall,
                     defaultValue = DefaultTextStyles.headlineSmall,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(headlineSmall = it)
+                            theme.copy(
+                                styles = theme.styles.copy(headlineSmall = it)
                             )
                         )
                     },
@@ -580,13 +580,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Headline Medium",
                     textStyle = previewTypography.headlineMedium,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.headlineMedium,
+                    fonts = theme.fonts,
+                    value = theme.styles.headlineMedium,
                     defaultValue = DefaultTextStyles.headlineMedium,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(headlineMedium = it)
+                            theme.copy(
+                                styles = theme.styles.copy(headlineMedium = it)
                             )
                         )
                     },
@@ -594,13 +594,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Headline Large",
                     textStyle = previewTypography.headlineLarge,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.headlineLarge,
+                    fonts = theme.fonts,
+                    value = theme.styles.headlineLarge,
                     defaultValue = DefaultTextStyles.headlineLarge,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(headlineLarge = it)
+                            theme.copy(
+                                styles = theme.styles.copy(headlineLarge = it)
                             )
                         )
                     },
@@ -608,16 +608,16 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Headline Small Emphasized",
                     textStyle = previewTypography.headlineSmallEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.headlineSmall,
-                    parentValue = theme!!.styles.headlineSmall,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.headlineSmall,
+                    parentValue = theme.styles.headlineSmall,
                     defaultValue = DefaultEmphasizedTextStyles.headlineSmall,
                     defaultValueParent = DefaultTextStyles.headlineSmall,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
+                            theme.copy(
                                 emphasizedStyles =
-                                    theme!!.emphasizedStyles.copy(headlineSmall = it)
+                                    theme.emphasizedStyles.copy(headlineSmall = it)
                             )
                         )
                     },
@@ -625,16 +625,16 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Headline Medium Emphasized",
                     textStyle = previewTypography.headlineMediumEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.headlineMedium,
-                    parentValue = theme!!.styles.headlineMedium,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.headlineMedium,
+                    parentValue = theme.styles.headlineMedium,
                     defaultValue = DefaultEmphasizedTextStyles.headlineMedium,
                     defaultValueParent = DefaultTextStyles.headlineMedium,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
+                            theme.copy(
                                 emphasizedStyles =
-                                    theme!!.emphasizedStyles.copy(headlineMedium = it)
+                                    theme.emphasizedStyles.copy(headlineMedium = it)
                             )
                         )
                     },
@@ -642,16 +642,16 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Headline Large Emphasized",
                     textStyle = previewTypography.headlineLargeEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.headlineLarge,
-                    parentValue = theme!!.styles.headlineLarge,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.headlineLarge,
+                    parentValue = theme.styles.headlineLarge,
                     defaultValue = DefaultEmphasizedTextStyles.headlineLarge,
                     defaultValueParent = DefaultTextStyles.headlineLarge,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
+                            theme.copy(
                                 emphasizedStyles =
-                                    theme!!.emphasizedStyles.copy(headlineLarge = it)
+                                    theme.emphasizedStyles.copy(headlineLarge = it)
                             )
                         )
                     },
@@ -663,13 +663,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Display Small",
                     textStyle = previewTypography.displaySmall,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.displaySmall,
+                    fonts = theme.fonts,
+                    value = theme.styles.displaySmall,
                     defaultValue = DefaultTextStyles.displaySmall,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(displaySmall = it)
+                            theme.copy(
+                                styles = theme.styles.copy(displaySmall = it)
                             )
                         )
                     },
@@ -677,13 +677,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Display Medium",
                     textStyle = previewTypography.displayMedium,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.displayMedium,
+                    fonts = theme.fonts,
+                    value = theme.styles.displayMedium,
                     defaultValue = DefaultTextStyles.displayMedium,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(displayMedium = it)
+                            theme.copy(
+                                styles = theme.styles.copy(displayMedium = it)
                             )
                         )
                     },
@@ -691,13 +691,13 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Display Large",
                     textStyle = previewTypography.displayLarge,
-                    fonts = theme!!.fonts,
-                    value = theme!!.styles.displayLarge,
+                    fonts = theme.fonts,
+                    value = theme.styles.displayLarge,
                     defaultValue = DefaultTextStyles.displayLarge,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
-                                styles = theme!!.styles.copy(displayLarge = it)
+                            theme.copy(
+                                styles = theme.styles.copy(displayLarge = it)
                             )
                         )
                     },
@@ -705,16 +705,16 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Display Small Emphasized",
                     textStyle = previewTypography.displaySmallEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.displaySmall,
-                    parentValue = theme!!.styles.displaySmall,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.displaySmall,
+                    parentValue = theme.styles.displaySmall,
                     defaultValue = DefaultEmphasizedTextStyles.displaySmall,
                     defaultValueParent = DefaultTextStyles.displaySmall,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
+                            theme.copy(
                                 emphasizedStyles =
-                                    theme!!.emphasizedStyles.copy(displaySmall = it)
+                                    theme.emphasizedStyles.copy(displaySmall = it)
                             )
                         )
                     },
@@ -722,16 +722,16 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Display Medium Emphasized",
                     textStyle = previewTypography.displayMediumEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.displayMedium,
-                    parentValue = theme!!.styles.displayMedium,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.displayMedium,
+                    parentValue = theme.styles.displayMedium,
                     defaultValue = DefaultEmphasizedTextStyles.displayMedium,
                     defaultValueParent = DefaultTextStyles.displayMedium,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
+                            theme.copy(
                                 emphasizedStyles =
-                                    theme!!.emphasizedStyles.copy(displayMedium = it)
+                                    theme.emphasizedStyles.copy(displayMedium = it)
                             )
                         )
                     },
@@ -739,16 +739,16 @@ fun TypographySettingsScreen(themeId: UUID) {
                 TextStylePreference(
                     title = "Display Large Emphasized",
                     textStyle = previewTypography.displayLargeEmphasized,
-                    fonts = theme!!.fonts,
-                    value = theme!!.emphasizedStyles.displayLarge,
-                    parentValue = theme!!.styles.displayLarge,
+                    fonts = theme.fonts,
+                    value = theme.emphasizedStyles.displayLarge,
+                    parentValue = theme.styles.displayLarge,
                     defaultValue = DefaultEmphasizedTextStyles.displayLarge,
                     defaultValueParent = DefaultTextStyles.displayLarge,
                     onValueChange = {
                         viewModel.updateTypography(
-                            theme!!.copy(
+                            theme.copy(
                                 emphasizedStyles =
-                                    theme!!.emphasizedStyles.copy(displayLarge = it)
+                                    theme.emphasizedStyles.copy(displayLarge = it)
                             )
                         )
                     },
