@@ -1,0 +1,23 @@
+name: Build documentation
+description: Generate the SDK reference and build the documentation site for validation or Pages
+runs:
+  using: composite
+  steps:
+    - name: Generate SDK reference
+      shell: bash
+      run: |
+        ./gradlew --configure-on-demand :dokkaGenerateHtml
+        mv build/dokka/html docs/public/reference
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        cache: npm
+        cache-dependency-path: docs/package-lock.json
+    - name: Build site
+      shell: bash
+      working-directory: docs
+      env:
+        DOCS_BASE: /${{ github.event.repository.name }}/
+      run: |
+        npm ci --ignore-scripts
+        npm run docs:build

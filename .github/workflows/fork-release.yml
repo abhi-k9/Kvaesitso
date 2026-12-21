@@ -58,12 +58,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          # AGP's lint and some unit test dependencies need Java 21
-          java-version: '21'
-          distribution: 'temurin'
-
       # Fail fast on configuration errors, before spending time on the build
       - name: Validate release target
         if: ${{ !inputs.build_only }}
@@ -88,7 +82,7 @@ jobs:
             exit 1
           fi
 
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - uses: ./.github/actions/setup-android
 
       # Before the build, so that a failing smoke test stops a release early
       - name: Run unit tests
@@ -109,8 +103,7 @@ jobs:
           export VERSION_CODE_OVERRIDE
           echo "VERSION_CODE_OVERRIDE=$VERSION_CODE_OVERRIDE" >> "$GITHUB_ENV"
           source .github/scripts/plugin-apks.sh
-          mapfile -t tasks < <(plugin_tasks assembleRelease)
-          ./gradlew assembleDefaultRelease "${tasks[@]}"
+          assemble_release_apks
 
       - name: Run lint
         if: ${{ inputs.lint && !cancelled() }}
