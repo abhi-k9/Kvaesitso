@@ -144,6 +144,7 @@ Tasks are a special type of calendar event, because they can be completed or unc
 `endTime` is the due date. The `startTime` is the time from which the task should be displayed, and
 it can be `null` to always display the task.
 
-## Examples
+## Example
 
-- **[Tasks.org plugin (deprecated)](https://github.com/Kvaesitso/Plugin-TasksOrg)**  
+See [`CalendarFeedsProvider`](https://github.com/abhi-k9/Kvaesitso/blob/main/plugins/calendarfeeds/src/main/java/io/github/abhik9/kvaesitso/plugin/calendarfeeds/CalendarFeedsProvider.kt)
+in the fork’s `plugins/calendarfeeds` module.

@@ -113,6 +113,7 @@ internal class UnitConverterRepositoryImpl(
         includeCurrencies: Boolean
     ): UnitConverter? {
         FeetAndInches.parse(query)?.let {
+            if (!it.value.isFinite()) return null
             val converter = LengthConverter(context)
             val unit = context.getString(
                 if (it.inFeet) R.string.unit_foot_symbol else R.string.unit_inch_symbol
@@ -121,11 +122,8 @@ internal class UnitConverterRepositoryImpl(
             return converter.convert(context, unit, it.value, it.targetUnit)
         }
 
-        val regex = Regex("""([+\-]?[\d+\-e,.]+|[^\d>\-]+)""")
+        val matches = expressionParts.findAll(query)
 
-        val matches = regex.findAll(query)
-
-        var inputStr: String? = null
         var inputValue: Double? = null
         var inputUnit: String? = null
         var outputUnit: String? = null
@@ -133,7 +131,7 @@ internal class UnitConverterRepositoryImpl(
         for ((i, match) in matches.withIndex()) {
             when (i) {
                 0 -> {
-                    inputStr = match.value.trim()
+                    val inputStr = match.value.trim()
                     inputValue = inputStr.toDoubleOrNull()
                         ?: inputStr.replace(',', '.').toDoubleOrNull()
                                 ?: return null
@@ -156,7 +154,7 @@ internal class UnitConverterRepositoryImpl(
             }
         }
 
-        if (inputValue == null || inputUnit == null) {
+        if (inputValue == null || !inputValue.isFinite() || inputUnit == null) {
             return null
         }
 
@@ -170,3 +168,5 @@ internal class UnitConverterRepositoryImpl(
         return null
     }
 }
+
+private val expressionParts = Regex("""([+\-]?[\d+\-e,.]+|[^\d>\-]+)""")

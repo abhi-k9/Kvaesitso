@@ -2,9 +2,9 @@ package de.mm20.launcher2.wikipedia
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.text.TextUtils
+import androidx.core.net.toUri
+import androidx.core.text.htmlEncode
 import de.mm20.launcher2.icons.ColorLayer
 import de.mm20.launcher2.icons.StaticLauncherIcon
 import de.mm20.launcher2.icons.VectorLayer
@@ -29,7 +29,7 @@ internal data class PluginArticle(
 ) : Article {
     override val domain = Domain
     override val key = "$Domain://$authority:$id"
-    override val text: String get() = TextUtils.htmlEncode(excerpt)
+    override val text: String get() = excerpt.htmlEncode()
     override val imageUrl: String? = null
     override val canShare = true
     override fun overrideLabel(label: String) = copy(labelOverride = label)
@@ -40,7 +40,7 @@ internal data class PluginArticle(
     )
 
     override fun launch(context: Context, options: Bundle?) =
-        context.tryStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(sourceUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options)
+        context.tryStartActivity(Intent(Intent.ACTION_VIEW, sourceUrl.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), options)
 
     override fun share(context: Context) {
         val intent = Intent(Intent.ACTION_SEND).setType("text/plain")

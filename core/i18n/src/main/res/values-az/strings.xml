@@ -96,4 +96,22 @@
     <string name="file_type_archive">Arxiv faylı</string>
     <string name="file_type_drawing">Rəsm</string>
     <string name="alert_delete_directory">%1$s direktoriyası və onun bütün məzmunu həmişəlik silinəcək. Davam edilsin?</string>
+    <string name="plugin_type_articles">Məqalələr</string>
+    <string name="plugin_type_calendar">Təqvim</string>
+    <string name="plugin_type_filesearch">Fayllar</string>
+    <string name="plugin_type_contacts">Kontaktlar</string>
+    <string name="plugin_type_weather">Hava məlumatı təminatçısı</string>
+    <string name="plugin_type_locationsearch">Məkan axtarışı</string>
+    <string name="preference_screen_plugins">Plaginlər</string>
+    <string name="preference_screen_search">Axtarış</string>
+    <string name="save">Saxla</string>
+    <string name="edit">Redaktə et</string>
+    <string name="preference_screen_folders">Qovluqlar</string>
+    <string name="folder_name">Qovluğun adı</string>
+    <string name="new_folder_title">Yeni qovluq</string>
+    <string name="menu_add_to_folder">Qovluğa əlavə et</string>
+    <string name="tag_show_as_folder">Qovluq kimi göstər</string>
+    <string name="widget_width">En</string>
+    <string name="spacer_widget_height">Hündürlük</string>
+    <string name="favorites_card_all">Hamısı</string>
 </resources>

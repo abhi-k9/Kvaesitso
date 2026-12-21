@@ -3,13 +3,11 @@ package de.mm20.launcher2.sdk.base
 import android.app.PendingIntent
 import android.content.ContentProvider
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Bundle
 import de.mm20.launcher2.plugin.PluginType
 import de.mm20.launcher2.plugin.contracts.PluginContract
 import de.mm20.launcher2.sdk.PluginState
 import de.mm20.launcher2.sdk.permissions.PluginPermissionManager
-import de.mm20.launcher2.sdk.permissions.permissionsDataStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 

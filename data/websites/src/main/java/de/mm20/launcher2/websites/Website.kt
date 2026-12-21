@@ -2,9 +2,9 @@ package de.mm20.launcher2.websites
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import coil.imageLoader
 import coil.request.ImageRequest
 import de.mm20.launcher2.icons.*
@@ -81,7 +81,7 @@ internal data class WebsiteImpl(
 
     private fun getLaunchIntent(): Intent {
         val intent = Intent(Intent.ACTION_VIEW)
-        intent.data = Uri.parse(url)
+        intent.data = url.toUri()
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
         return intent
     }

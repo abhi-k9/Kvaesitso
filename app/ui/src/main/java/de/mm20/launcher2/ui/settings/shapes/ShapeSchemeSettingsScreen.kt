@@ -86,17 +86,17 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
 
     val context = LocalContext.current
 
-    val theme by remember(
+    val theme = remember(
         viewModel,
         themeId
-    ) { viewModel.getShapes(themeId) }.collectAsStateWithLifecycle(null)
+    ) { viewModel.getShapes(themeId) }.collectAsStateWithLifecycle(null).value
     val previewShapes = theme?.let { shapesOf(it) }
 
 
     var editName by remember { mutableStateOf(false) }
 
-    if (editName) {
-        var name by remember(theme) { mutableStateOf(theme?.name ?: "") }
+    if (editName && theme != null) {
+        var name by remember(theme) { mutableStateOf(theme.name) }
         AlertDialog(
             onDismissRequest = { editName = false },
             text = {
@@ -109,7 +109,7 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.updateShapes(theme!!.copy(name = name))
+                        viewModel.updateShapes(theme.copy(name = name))
                         editName = false
                     }
                 ) {
@@ -123,7 +123,7 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
         title = {
             Text(
                 theme?.name ?: "",
-                modifier = Modifier.clickable {
+                modifier = Modifier.clickable(enabled = theme != null) {
                     editName = true
                 },
             )
@@ -131,7 +131,7 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
         helpUrl = "https://kvaesitso.mm20.de/docs/user-guide/customization/color-schemes",
     ) {
         if (theme == null || previewShapes == null) return@PreferenceScreen
-        val baseShape = theme!!.baseShape
+        val baseShape = theme.baseShape
 
         item {
             PreferenceCategory {
@@ -142,7 +142,7 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
                     factor = 1f,
                     onValueChange = {
                         viewModel.updateShapes(
-                            theme!!.copy(
+                            theme.copy(
                                 baseShape = it ?: ThemeShape(
                                     corners = CornerStyle.Rounded,
                                     radii = intArrayOf(12, 12, 12, 12)
@@ -213,12 +213,12 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
                 }
                 ShapePreference(
                     title = "Extra small",
-                    shape = theme!!.extraSmall,
+                    shape = theme.extraSmall,
                     baseShape = baseShape,
                     factor = 1f / 3f,
                     onValueChange = {
                         viewModel.updateShapes(
-                            theme!!.copy(extraSmall = it)
+                            theme.copy(extraSmall = it)
                         )
                     }
                 )
@@ -239,12 +239,12 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
                 }
                 ShapePreference(
                     title = "Small",
-                    shape = theme!!.small,
+                    shape = theme.small,
                     baseShape = baseShape,
                     factor = 2f / 3f,
                     onValueChange = {
                         viewModel.updateShapes(
-                            theme!!.copy(small = it)
+                            theme.copy(small = it)
                         )
                     }
                 )
@@ -274,12 +274,12 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
                 }
                 ShapePreference(
                     title = "Medium",
-                    shape = theme!!.medium,
+                    shape = theme.medium,
                     baseShape = baseShape,
                     factor = 1f,
                     onValueChange = {
                         viewModel.updateShapes(
-                            theme!!.copy(medium = it)
+                            theme.copy(medium = it)
                         )
                     }
                 )
@@ -296,12 +296,12 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
                 }
                 ShapePreference(
                     title = "Large",
-                    shape = theme!!.large,
+                    shape = theme.large,
                     baseShape = baseShape,
                     factor = 4f / 3f,
                     onValueChange = {
                         viewModel.updateShapes(
-                            theme!!.copy(large = it)
+                            theme.copy(large = it)
                         )
                     }
                 )
@@ -311,12 +311,12 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
             PreferenceCategory {
                 ShapePreference(
                     title = "Large increased",
-                    shape = theme!!.largeIncreased,
+                    shape = theme.largeIncreased,
                     baseShape = baseShape,
                     factor = 5f / 3f,
                     onValueChange = {
                         viewModel.updateShapes(
-                            theme!!.copy(largeIncreased = it)
+                            theme.copy(largeIncreased = it)
                         )
                     }
                 )
@@ -345,12 +345,12 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
                 }
                 ShapePreference(
                     title = "Extra large",
-                    shape = theme!!.extraLarge,
+                    shape = theme.extraLarge,
                     baseShape = baseShape,
                     factor = 7f / 3f,
                     onValueChange = {
                         viewModel.updateShapes(
-                            theme!!.copy(extraLarge = it)
+                            theme.copy(extraLarge = it)
                         )
                     }
                 )
@@ -360,12 +360,12 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
             PreferenceCategory {
                 ShapePreference(
                     title = "Extra large increased",
-                    shape = theme!!.extraLargeIncreased,
+                    shape = theme.extraLargeIncreased,
                     baseShape = baseShape,
                     factor = 8f / 3f,
                     onValueChange = {
                         viewModel.updateShapes(
-                            theme!!.copy(extraLargeIncreased = it)
+                            theme.copy(extraLargeIncreased = it)
                         )
                     }
                 )
@@ -375,12 +375,12 @@ fun ShapeSchemeSettingsScreen(themeId: UUID) {
             PreferenceCategory {
                 ShapePreference(
                     title = "Extra extra large",
-                    shape = theme!!.extraExtraLarge,
+                    shape = theme.extraExtraLarge,
                     baseShape = baseShape,
                     factor = 12f / 3f,
                     onValueChange = {
                         viewModel.updateShapes(
-                            theme!!.copy(extraExtraLarge = it)
+                            theme.copy(extraExtraLarge = it)
                         )
                     }
                 )

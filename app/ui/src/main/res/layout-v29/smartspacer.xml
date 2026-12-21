@@ -3,8 +3,7 @@
     android:id="@+id/bc_smartspace_view"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_gravity="center_vertical"
-    android:layout_marginLeft="12px">
+    android:layout_gravity="center_vertical">
 
     <androidx.viewpager.widget.ViewPager
         android:id="@+id/smartspace_card_pager"
@@ -16,7 +15,7 @@
         android:id="@+id/smartspace_page_indicator"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|left|center_vertical|center_horizontal|center|start"
+        android:layout_gravity="bottom|start"
         android:importantForAccessibility="no"
         android:visibility="visible" />
 

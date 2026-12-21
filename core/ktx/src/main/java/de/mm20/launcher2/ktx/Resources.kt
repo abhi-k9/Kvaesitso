@@ -3,6 +3,7 @@ package de.mm20.launcher2.ktx
 import android.content.res.Resources
 import android.content.res.TypedArray
 import android.graphics.drawable.Drawable
+import androidx.core.content.res.ResourcesCompat
 
 fun Resources.getIntArrayOrNull(id: Int): IntArray? {
     return try {
@@ -14,7 +15,7 @@ fun Resources.getIntArrayOrNull(id: Int): IntArray? {
 
 fun Resources.getDrawableOrNull(id: Int, theme: Resources.Theme? = null): Drawable? {
     return try {
-        getDrawable(id, theme)
+        ResourcesCompat.getDrawable(this, id, theme)
     } catch (e: Resources.NotFoundException) {
         null
     }

@@ -4,7 +4,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
-import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -66,6 +65,7 @@ import de.mm20.launcher2.ui.launcher.sheets.LocalBottomSheetManager
 import de.mm20.launcher2.ui.locals.LocalFavoritesEnabled
 import de.mm20.launcher2.ui.locals.LocalGridSettings
 import de.mm20.launcher2.ui.modifier.scale
+import android.net.Uri
 import androidx.core.net.toUri
 import de.mm20.launcher2.ktx.checkPermission
 import de.mm20.launcher2.ktx.getApplicationIconOrNull
@@ -125,7 +125,7 @@ fun ContactItem(
                         context.packageManager.queryIntentActivities(
                             Intent(
                                 Intent.ACTION_VIEW,
-                                Uri.parse("google.navigation:q=")
+                                "google.navigation:q=".toUri()
                             ),
                             0
                         ).isNotEmpty()
@@ -155,7 +155,7 @@ fun ContactItem(
                                         viewModel.reportUsage(contact)
                                         context.tryStartActivity(
                                             Intent(Intent.ACTION_SENDTO).apply {
-                                                data = Uri.parse("smsto:${it.number}")
+                                                data = Uri.fromParts("smsto", it.number, null)
                                             }
                                         )
                                     }) {
@@ -205,7 +205,7 @@ fun ContactItem(
                                     viewModel.reportUsage(contact)
                                     context.tryStartActivity(
                                         Intent(Intent.ACTION_SENDTO).apply {
-                                            data = Uri.parse("mailto:${it.address}")
+                                            data = Uri.fromParts("mailto", it.address, null)
                                         }
                                     )
                                 },
@@ -230,7 +230,7 @@ fun ContactItem(
                                             context.tryStartActivity(
                                                 Intent(Intent.ACTION_VIEW).apply {
                                                     data =
-                                                        Uri.parse("google.navigation:q=${it.address}")
+                                                        "google.navigation:q=${Uri.encode(it.address)}".toUri()
                                                 }
                                             )
                                         }) {
@@ -253,7 +253,7 @@ fun ContactItem(
                                     viewModel.reportUsage(contact)
                                     context.tryStartActivity(
                                         Intent(Intent.ACTION_VIEW).apply {
-                                            data = Uri.parse("geo:0,0?q=${it.address}")
+                                            data = "geo:0,0?q=${Uri.encode(it.address)}".toUri()
                                         }
                                     )
                                 },

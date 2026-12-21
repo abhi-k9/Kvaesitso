@@ -4,11 +4,8 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.BitmapDrawable
-import android.location.Geocoder
 import android.media.MediaMetadataRetriever
 import android.media.ThumbnailUtils
-import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
@@ -16,6 +13,8 @@ import android.provider.MediaStore
 import android.text.format.DateUtils
 import android.util.Size
 import androidx.core.content.FileProvider
+import androidx.core.graphics.drawable.toDrawable
+import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
 import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.files.LocalFileSerializer
@@ -24,21 +23,21 @@ import de.mm20.launcher2.icons.LauncherIcon
 import de.mm20.launcher2.icons.StaticIconLayer
 import de.mm20.launcher2.icons.StaticLauncherIcon
 import de.mm20.launcher2.icons.TransparentLayer
-import de.mm20.launcher2.ktx.formatToString
 import de.mm20.launcher2.ktx.tryStartActivity
+import de.mm20.launcher2.location.lookupLocality
 import de.mm20.launcher2.media.ThumbnailUtilsCompat
 import de.mm20.launcher2.search.File
 import de.mm20.launcher2.search.FileMetaType
 import de.mm20.launcher2.search.SearchableSerializer
+import java.io.File as JavaIOFile
+import java.io.FileInputStream
+import java.io.IOException
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
-import java.io.FileInputStream
-import java.io.IOException
-import java.io.File as JavaIOFile
 
 internal data class LocalFile(
     val id: Long,
@@ -94,7 +93,7 @@ internal data class LocalFile(
 
                 return StaticLauncherIcon(
                     foregroundLayer = StaticIconLayer(
-                        icon = BitmapDrawable(context.resources, thumbnail),
+                        icon = thumbnail.toDrawable(context.resources),
                         scale = 1f,
                     ),
                     backgroundLayer = ColorLayer()
@@ -111,7 +110,7 @@ internal data class LocalFile(
 
                 return StaticLauncherIcon(
                     foregroundLayer = StaticIconLayer(
-                        icon = BitmapDrawable(context.resources, thumbnail),
+                        icon = thumbnail.toDrawable(context.resources),
                         scale = 1f,
                     ),
                     backgroundLayer = ColorLayer()
@@ -145,7 +144,7 @@ internal data class LocalFile(
 
                 return StaticLauncherIcon(
                     foregroundLayer = StaticIconLayer(
-                        icon = BitmapDrawable(context.resources, thumbnail),
+                        icon = thumbnail.toDrawable(context.resources),
                         scale = 1f,
                     ),
                     backgroundLayer = ColorLayer()
@@ -194,7 +193,7 @@ internal data class LocalFile(
 
     private fun getLaunchIntent(context: Context): Intent {
         val uri = if (isDirectory) {
-            Uri.parse(path)
+            path.toUri()
         } else {
             FileProvider.getUriForFile(
                 context,
@@ -372,23 +371,9 @@ internal data class LocalFile(
                                 }
                         val loc =
                             retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_LOCATION)
-                        if (Geocoder.isPresent() && loc != null) {
-                            val lon =
-                                loc.substring(0, loc.lastIndexOfAny(charArrayOf('+', '-')))
-                                    .toDouble()
-                            val lat = loc.substring(
-                                loc.lastIndexOfAny(charArrayOf('+', '-')),
-                                loc.indexOf('/')
-                            ).toDouble()
-                            val list = try {
-                                Geocoder(context).getFromLocation(lon, lat, 1)
-                            } catch (e: IOException) {
-                                null
-                            } catch (e: IllegalArgumentException) {
-                                null
-                            }
-                            if (list != null && list.size > 0) {
-                                metaData[FileMetaType.Location] = list[0].formatToString()
+                        loc?.let(::parseVideoLocation)?.let { (latitude, longitude) ->
+                            lookupLocality(context, latitude, longitude)?.let {
+                                metaData[FileMetaType.Location] = it
                             }
                         }
                     } catch (e: RuntimeException) {
@@ -415,17 +400,9 @@ internal data class LocalFile(
                         // the end of the file, so limit how much of the file it can read.
                         val exif = LimitedInputStream(FileInputStream(path), MaxMetaDataBytes)
                             .use { ExifInterface(it) }
-                        val loc = exif.latLong
-                        if (loc != null && Geocoder.isPresent()) {
-                            val list = try {
-                                Geocoder(context).getFromLocation(loc[0], loc[1], 1)
-                            } catch (e: IllegalArgumentException) {
-                                null
-                            } catch (e: IOException) {
-                                null
-                            }
-                            if (list != null && list.size > 0) {
-                                metaData[FileMetaType.Location] = list[0].formatToString()
+                        exif.latLong?.let { (latitude, longitude) ->
+                            lookupLocality(context, latitude, longitude)?.let {
+                                metaData[FileMetaType.Location] = it
                             }
                         }
                     } catch (_: IOException) {
@@ -470,4 +447,14 @@ internal data class LocalFile(
     override fun getSerializer(): SearchableSerializer {
         return LocalFileSerializer()
     }
+}
+
+// MediaMetadataRetriever uses signed ISO 6709 decimal degrees, optionally followed by altitude.
+private val videoLocation = Regex("""([+-]\d{2}(?:\.\d+)?)([+-]\d{3}(?:\.\d+)?)(?:[+-]\d+(?:\.\d+)?)?/?""")
+
+internal fun parseVideoLocation(value: String): Pair<Double, Double>? {
+    val match = videoLocation.matchEntire(value) ?: return null
+    val lat = match.groupValues[1].toDoubleOrNull() ?: return null
+    val lon = match.groupValues[2].toDoubleOrNull() ?: return null
+    return if (lat in -90.0..90.0 && lon in -180.0..180.0) lat to lon else null
 }

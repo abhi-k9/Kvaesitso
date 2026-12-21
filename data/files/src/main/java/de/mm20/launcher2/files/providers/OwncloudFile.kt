@@ -2,8 +2,8 @@ package de.mm20.launcher2.files.providers
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
+import androidx.core.net.toUri
 import de.mm20.launcher2.files.OwncloudFileSerializer
 import de.mm20.launcher2.files.R
 import de.mm20.launcher2.ktx.tryStartActivity
@@ -37,7 +37,7 @@ internal data class OwncloudFile(
 
     private fun getLaunchIntent(): Intent {
         return Intent(Intent.ACTION_VIEW).apply {
-            data = Uri.parse("$server/f/$fileId")
+            data = "$server/f/$fileId".toUri()
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
     }

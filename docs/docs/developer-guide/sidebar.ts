@@ -38,10 +38,6 @@ export const DeveloperGuideSidebar: DefaultTheme.SidebarItem[] = [
         text: 'Modules',
         link: '/docs/developer-guide/project-structure/modules',
       },
-      {
-        text: 'Libraries',
-        link: '/docs/developer-guide/project-structure/libraries',
-      },
     ],
   },
   {

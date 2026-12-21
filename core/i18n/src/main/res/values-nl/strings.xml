@@ -940,4 +940,13 @@
     <string name="action_fix">Herstellen</string>
     <string name="missing_permission_local_network">%1$s heeft momenteel geen toestemming om apparaten op het lokale netwerk te zoeken.</string>
     <string name="preference_measurement_system_metric_scientific">Metrisch (wetenschappelijk)</string>
+    <string name="plugin_type_articles">Artikelen</string>
+    <string name="preference_screen_folders">Mappen</string>
+    <string name="folder_name">Mapnaam</string>
+    <string name="new_folder_title">Nieuwe map</string>
+    <string name="menu_add_to_folder">Toevoegen aan map</string>
+    <string name="tag_show_as_folder">Weergeven als map</string>
+    <string name="widget_width">Breedte</string>
+    <string name="spacer_widget_height">Hoogte</string>
+    <string name="favorites_card_all">Alle</string>
 </resources>

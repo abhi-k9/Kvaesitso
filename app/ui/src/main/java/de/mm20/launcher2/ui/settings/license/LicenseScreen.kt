@@ -1,6 +1,6 @@
 package de.mm20.launcher2.ui.settings.license
 
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Column
@@ -74,7 +74,7 @@ fun LicenseScreen(libraryName: String?) {
                                 .setToolbarColor(colorScheme.primaryContainer.toArgb())
                                 .build())
                             .build()
-                            .tryLaunchUrl(context, Uri.parse(library.url))
+                            .tryLaunchUrl(context, library.url.toUri())
                     }) {
                         Icon(
                             painterResource(R.drawable.open_in_browser_24px),

@@ -33,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,10 +81,10 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
     val context = LocalContext.current
     val dark = LocalDarkTheme.current
 
-    val theme by remember(
+    val theme = remember(
         viewModel,
         themeId
-    ) { viewModel.getTheme(themeId) }.collectAsStateWithLifecycle(null)
+    ) { viewModel.getTheme(themeId) }.collectAsStateWithLifecycle(null).value
 
     var previewDarkTheme by remember(dark) { mutableStateOf(dark) }
     val previewColorScheme =
@@ -95,16 +94,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
 
     // A theme can override individual palette entries. The picker previews unset entries
     // using the system palette so it matches the colors available to the launcher.
-    val mergedCorePalette by remember(theme?.corePalette, systemPalette) {
-        derivedStateOf {
-            theme?.corePalette?.merge(systemPalette) ?: systemPalette
-        }
+    val mergedCorePalette = remember(theme?.corePalette, systemPalette) {
+        theme?.corePalette?.merge(systemPalette) ?: systemPalette
     }
 
     var editName by remember { mutableStateOf(false) }
 
-    if (editName) {
-        var name by remember(theme) { mutableStateOf(theme?.name ?: "") }
+    if (editName && theme != null) {
+        var name by remember(theme) { mutableStateOf(theme.name) }
         AlertDialog(
             onDismissRequest = { editName = false },
             text = {
@@ -117,7 +114,7 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.updateTheme(theme!!.copy(name = name))
+                        viewModel.updateTheme(theme.copy(name = name))
                         editName = false
                     }
                 ) {
@@ -131,7 +128,7 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
         title = {
             Text(
                 theme?.name ?: "",
-                modifier = Modifier.clickable {
+                modifier = Modifier.clickable(enabled = theme != null) {
                     editName = true
                 }
             )
@@ -140,7 +137,7 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
     ) {
         if (theme == null || previewColorScheme == null) return@PreferenceScreen
         val selectedColorScheme =
-            if (previewDarkTheme) theme!!.darkColorScheme else theme!!.lightColorScheme
+            if (previewDarkTheme) theme.darkColorScheme else theme.lightColorScheme
         val selectedDefaultScheme =
             if (previewDarkTheme) DefaultDarkColorScheme else DefaultLightColorScheme
         item {
@@ -150,11 +147,11 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
             ) {
                 CorePaletteColorPreference(
                     title = "Primary",
-                    value = theme?.corePalette?.primary,
+                    value = theme.corePalette.primary,
                     onValueChange = {
                         viewModel.updateTheme(
-                            theme!!.copy(
-                                corePalette = theme!!.corePalette.copy(
+                            theme.copy(
+                                corePalette = theme.corePalette.copy(
                                     primary = it
                                 )
                             )
@@ -164,11 +161,11 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                 )
                 CorePaletteColorPreference(
                     title = "Secondary",
-                    value = theme?.corePalette?.secondary,
+                    value = theme.corePalette.secondary,
                     onValueChange = {
                         viewModel.updateTheme(
-                            theme!!.copy(
-                                corePalette = theme!!.corePalette.copy(
+                            theme.copy(
+                                corePalette = theme.corePalette.copy(
                                     secondary = it
                                 )
                             )
@@ -176,7 +173,7 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                     },
                     defaultValue = systemPalette.secondary,
                     autoGenerate = {
-                        theme!!.corePalette.primary?.let {
+                        theme.corePalette.primary?.let {
                             SchemeExpressive(
                                 Hct.fromInt(it), false, 0.0,
                             ).secondaryPaletteKeyColor
@@ -185,11 +182,11 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                 )
                 CorePaletteColorPreference(
                     title = "Tertiary",
-                    value = theme?.corePalette?.tertiary,
+                    value = theme.corePalette.tertiary,
                     onValueChange = {
                         viewModel.updateTheme(
-                            theme!!.copy(
-                                corePalette = theme!!.corePalette.copy(
+                            theme.copy(
+                                corePalette = theme.corePalette.copy(
                                     tertiary = it
                                 )
                             )
@@ -197,7 +194,7 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                     },
                     defaultValue = systemPalette.tertiary,
                     autoGenerate = {
-                        theme!!.corePalette.primary?.let {
+                        theme.corePalette.primary?.let {
                             SchemeExpressive(
                                 Hct.fromInt(it), false, 0.0,
                             ).tertiaryPaletteKeyColor
@@ -206,11 +203,11 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                 )
                 CorePaletteColorPreference(
                     title = "Neutral",
-                    value = theme?.corePalette?.neutral,
+                    value = theme.corePalette.neutral,
                     onValueChange = {
                         viewModel.updateTheme(
-                            theme!!.copy(
-                                corePalette = theme!!.corePalette.copy(
+                            theme.copy(
+                                corePalette = theme.corePalette.copy(
                                     neutral = it
                                 )
                             )
@@ -218,7 +215,7 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                     },
                     defaultValue = systemPalette.neutral,
                     autoGenerate = {
-                        theme!!.corePalette.primary?.let {
+                        theme.corePalette.primary?.let {
                             SchemeExpressive(
                                 Hct.fromInt(it), false, 0.0,
                             ).neutralPaletteKeyColor
@@ -227,11 +224,11 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                 )
                 CorePaletteColorPreference(
                     title = "Neutral Variant",
-                    value = theme?.corePalette?.neutralVariant,
+                    value = theme.corePalette.neutralVariant,
                     onValueChange = {
                         viewModel.updateTheme(
-                            theme!!.copy(
-                                corePalette = theme!!.corePalette.copy(
+                            theme.copy(
+                                corePalette = theme.corePalette.copy(
                                     neutralVariant = it
                                 )
                             )
@@ -239,7 +236,7 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                     },
                     defaultValue = systemPalette.neutralVariant,
                     autoGenerate = {
-                        theme!!.corePalette.primary?.let {
+                        theme.corePalette.primary?.let {
                             SchemeExpressive(
                                 Hct.fromInt(it), false, 0.0,
                             ).neutralVariantPaletteKeyColor
@@ -248,11 +245,11 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                 )
                 CorePaletteColorPreference(
                     title = "Error",
-                    value = theme?.corePalette?.error,
+                    value = theme.corePalette.error,
                     onValueChange = {
                         viewModel.updateTheme(
-                            theme!!.copy(
-                                corePalette = theme!!.corePalette.copy(
+                            theme.copy(
+                                corePalette = theme.corePalette.copy(
                                     error = it
                                 )
                             )
@@ -260,7 +257,7 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                     },
                     defaultValue = systemPalette.error,
                     autoGenerate = {
-                        theme!!.corePalette.primary?.let {
+                        theme.corePalette.primary?.let {
                             SchemeExpressive(
                                 Hct.fromInt(it), false, 0.0,
                             ).errorPalette.keyColor.toInt()
@@ -283,14 +280,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             primary = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             primary = it
                                         )
                                     )
@@ -306,14 +303,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             onPrimary = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             onPrimary = it
                                         )
                                     )
@@ -329,14 +326,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             primaryContainer = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             primaryContainer = it
                                         )
                                     )
@@ -352,14 +349,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             onPrimaryContainer = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             onPrimaryContainer = it
                                         )
                                     )
@@ -424,14 +421,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             secondary = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             secondary = it
                                         )
                                     )
@@ -447,14 +444,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             onSecondary = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             onSecondary = it
                                         )
                                     )
@@ -470,14 +467,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             secondaryContainer = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             secondaryContainer = it
                                         )
                                     )
@@ -493,14 +490,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             onSecondaryContainer = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             onSecondaryContainer = it
                                         )
                                     )
@@ -558,14 +555,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             tertiary = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             tertiary = it
                                         )
                                     )
@@ -581,14 +578,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             onTertiary = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             onTertiary = it
                                         )
                                     )
@@ -604,14 +601,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             tertiaryContainer = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             tertiaryContainer = it
                                         )
                                     )
@@ -627,14 +624,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             onTertiaryContainer = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             onTertiaryContainer = it
                                         )
                                     )
@@ -665,14 +662,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             surfaceDim = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             surfaceDim = it
                                         )
                                     )
@@ -688,14 +685,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             surface = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             surface = it
                                         )
                                     )
@@ -711,14 +708,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             surfaceBright = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             surfaceBright = it
                                         )
                                     )
@@ -734,14 +731,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             surfaceTint = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             surfaceTint = it
                                         )
                                     )
@@ -825,14 +822,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             surfaceContainerLowest = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             surfaceContainerLowest = it
                                         )
                                     )
@@ -848,14 +845,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             surfaceContainerLow = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             surfaceContainerLow = it
                                         )
                                     )
@@ -871,14 +868,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             surfaceContainer = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             surfaceContainer = it
                                         )
                                     )
@@ -894,14 +891,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             surfaceContainerHigh = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             surfaceContainerHigh = it
                                         )
                                     )
@@ -917,14 +914,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             surfaceContainerHighest = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             surfaceContainerHighest = it
                                         )
                                     )
@@ -940,14 +937,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             surfaceVariant = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             surfaceVariant = it
                                         )
                                     )
@@ -989,14 +986,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             onSurface = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             onSurface = it
                                         )
                                     )
@@ -1014,14 +1011,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             onSurfaceVariant = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             onSurfaceVariant = it
                                         )
                                     )
@@ -1038,14 +1035,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             onBackground = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             onBackground = it
                                         )
                                     )
@@ -1140,14 +1137,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             outline = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             outline = it
                                         )
                                     )
@@ -1163,14 +1160,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             outlineVariant = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             outlineVariant = it
                                         )
                                     )
@@ -1230,14 +1227,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             error = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             error = it
                                         )
                                     )
@@ -1253,14 +1250,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             onError = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             onError = it
                                         )
                                     )
@@ -1276,14 +1273,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             errorContainer = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             errorContainer = it
                                         )
                                     )
@@ -1299,14 +1296,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             onErrorContainer = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             onErrorContainer = it
                                         )
                                     )
@@ -1340,14 +1337,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             inverseSurface = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             inverseSurface = it
                                         )
                                     )
@@ -1363,14 +1360,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             inverseOnSurface = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             inverseOnSurface = it
                                         )
                                     )
@@ -1386,14 +1383,14 @@ fun ColorSchemeSettingsScreen(themeId: UUID) {
                         onValueChange = {
                             viewModel.updateTheme(
                                 if (previewDarkTheme) {
-                                    theme!!.copy(
-                                        darkColorScheme = theme!!.darkColorScheme.copy(
+                                    theme.copy(
+                                        darkColorScheme = theme.darkColorScheme.copy(
                                             inversePrimary = it
                                         )
                                     )
                                 } else {
-                                    theme!!.copy(
-                                        lightColorScheme = theme!!.lightColorScheme.copy(
+                                    theme.copy(
+                                        lightColorScheme = theme.lightColorScheme.copy(
                                             inversePrimary = it
                                         )
                                     )

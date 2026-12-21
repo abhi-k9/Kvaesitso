@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -31,7 +32,7 @@ class EntryActivity : Activity() {
                         uri.pathSegments.size != 2) return@withContext null
                     val index = uri.pathSegments[1].toIntOrNull() ?: return@withContext null
                     DictionaryStore.read(this@EntryActivity) {
-                        if (it.uuid.toString() == uri.pathSegments[0]) it.get(index) else null
+                        if (it.uuid.toString() == uri.pathSegments[0]) it.get(index) { ensureActive() } else null
                     }
                 }
             } catch (e: CancellationException) {

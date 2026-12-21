@@ -556,4 +556,13 @@
     <string name="preference_use_system_default">Kasuta süsteemi vaikeväärtust</string>
     <string name="item_visibility_calendar_default">Kalendri vidin ja otsingutulemused</string>
     <string name="import_theme_exists">Teema on juba olemas ja seda uuendatakse</string>
+    <string name="plugin_type_articles">Artiklid</string>
+    <string name="preference_screen_folders">Kaustad</string>
+    <string name="folder_name">Kausta nimi</string>
+    <string name="new_folder_title">Uus kaust</string>
+    <string name="menu_add_to_folder">Lisa kausta</string>
+    <string name="tag_show_as_folder">Näita kaustana</string>
+    <string name="widget_width">Laius</string>
+    <string name="spacer_widget_height">Kõrgus</string>
+    <string name="favorites_card_all">Kõik</string>
 </resources>

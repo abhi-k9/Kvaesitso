@@ -925,4 +925,13 @@
     <string name="typo_preview_medium2">ถนนจตุรทิศ</string>
     <string name="typo_preview_long">นายสมศักดิ์ ภูมิใจ\nหมายเลขบัตร 124790</string>
     <string name="preference_category_donate">สนับสนุนการพัฒนา</string>
+    <string name="plugin_type_articles">บทความ</string>
+    <string name="preference_screen_folders">โฟลเดอร์</string>
+    <string name="folder_name">ชื่อโฟลเดอร์</string>
+    <string name="new_folder_title">โฟลเดอร์ใหม่</string>
+    <string name="menu_add_to_folder">เพิ่มลงในโฟลเดอร์</string>
+    <string name="tag_show_as_folder">แสดงเป็นโฟลเดอร์</string>
+    <string name="widget_width">ความกว้าง</string>
+    <string name="spacer_widget_height">ความสูง</string>
+    <string name="favorites_card_all">ทั้งหมด</string>
 </resources>

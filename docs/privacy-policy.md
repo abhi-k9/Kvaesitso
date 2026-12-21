@@ -20,6 +20,8 @@ Android backup settings and actions such as sharing or exporting can move data o
     - **Contacts**: Name, phone numbers, email addresses, and photos.
     - **Local files:** File names, paths, sizes, types, metadata (e.g., EXIF, ID3 tags), and
       thumbnails.
+    - **Linked notes** keep a local copy and can write edits to the file you choose. The document
+      provider may synchronize the file with its own service.
     - **Cloud files:** Metadata for supported cloud services (e.g., file name, size, owner).
 - **Media playback metadata:** Details about currently playing media.
 - **Crash and error reports:** Debugging information to identify and resolve issues.
@@ -128,5 +130,6 @@ or uninstall it to remove its private data.
 | Markdown Notes | Android grants read access to the selected folder and subfolders. Search runs locally. A viewer gets read access to the selected note. A cloud document provider may sync it independently. | The plugin persists the folder selection and read grant. The search index is held in memory. Disconnect the folder to release access. Saved references include document identifiers. |
 | Offline Dictionary | The plugin copies the selected SLOB file into its own storage. It searches entries and opens definitions locally. | The imported file remains until replaced or removed. Decoded text and a recently used data block may be held in memory. Saved references identify a dictionary and entry. |
 
+All four plugin apps opt out of Android cloud backup and device transfer.
 Markdown Notes and Offline Dictionary have no internet permission. Other apps you choose to open a
 result with have their own permissions and privacy policies.

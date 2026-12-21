@@ -6,6 +6,7 @@ import android.content.res.Resources
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.util.TypedValue
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Box
@@ -94,7 +95,7 @@ data class SplashScreenData(
 fun rememberSplashScreenData(searchable: SavableSearchable?): SplashScreenData {
     val context = LocalContext.current
     val defaultBackgroundColor = MaterialTheme.colorScheme.background
-    val state = remember {
+    val state = remember(searchable, defaultBackgroundColor) {
         mutableStateOf(
             SplashScreenData(
                 backgroundColor = defaultBackgroundColor,
@@ -103,7 +104,7 @@ fun rememberSplashScreenData(searchable: SavableSearchable?): SplashScreenData {
         )
     }
 
-    LaunchedEffect(searchable) {
+    LaunchedEffect(searchable, defaultBackgroundColor) {
         withContext(Dispatchers.IO) {
             if (searchable is Application) {
                 val activityInfo = searchable.getActivityInfo(context) ?: return@withContext
@@ -111,7 +112,7 @@ fun rememberSplashScreenData(searchable: SavableSearchable?): SplashScreenData {
                 val ctx = try {
                     context.createPackageContext(
                         searchable.componentName.packageName,
-                        Context.CONTEXT_IGNORE_SECURITY
+                        0
                     )
                 } catch (e: PackageManager.NameNotFoundException) {
                     return@withContext
@@ -120,81 +121,38 @@ fun rememberSplashScreenData(searchable: SavableSearchable?): SplashScreenData {
                 ctx.setTheme(themeRes)
                 val theme = ctx.theme
 
-                val typedValue = TypedValue()
-                theme.resolveAttribute(
-                    android.R.attr.windowSplashScreenBackground,
-                    typedValue,
-                    true
-                )
-                if (!typedValue.isColor || typedValue.data == 0) {
-                    theme.resolveAttribute(
-                        android.R.attr.windowBackground,
-                        typedValue,
-                        true
-                    )
+                fun colorAttribute(id: Int): Int? {
+                    val value = TypedValue()
+                    return if (theme.resolveAttribute(id, value, true) && value.isColor && value.data != 0) {
+                        value.data
+                    } else null
                 }
-                if (!typedValue.isColor || typedValue.data == 0) {
-                    theme.resolveAttribute(
-                        android.R.attr.colorBackground,
-                        typedValue,
-                        true
-                    )
-                }
-                if (!typedValue.isColor || typedValue.data == 0) {
-                    theme.resolveAttribute(
-                        android.R.attr.background,
-                        typedValue,
-                        true
-                    )
-                }
-                val backgroundColor = typedValue.takeIf { it.isColor && it.data != 0 }?.data
 
-                theme.resolveAttribute(
-                    android.R.attr.windowSplashScreenAnimatedIcon,
-                    typedValue,
-                    true
-                )
-
-                var icon = if (typedValue.resourceId != 0) {
-                    try {
-                        ContextCompat.getDrawable(ctx, typedValue.resourceId)
-                    } catch (e: Resources.NotFoundException) {
+                fun drawableAttribute(id: Int): Drawable? {
+                    val value = TypedValue()
+                    if (!theme.resolveAttribute(id, value, true) || value.resourceId == 0) return null
+                    return try {
+                        ContextCompat.getDrawable(ctx, value.resourceId)
+                    } catch (_: Resources.NotFoundException) {
                         null
                     }
-                } else {
-                    null
                 }
 
-                theme.resolveAttribute(
-                    android.R.attr.windowSplashScreenBrandingImage,
-                    typedValue,
-                    true
-                )
-
-                val brandingIcon = if (typedValue.resourceId != 0) {
-                    try {
-                        ContextCompat.getDrawable(ctx, typedValue.resourceId)
-                    } catch (e: Resources.NotFoundException) {
-                        null
-                    }
-                } else {
-                    null
+                var icon: Drawable? = null
+                var brandingIcon: Drawable? = null
+                var iconBackground: Color? = null
+                var splashBackground: Int? = null
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    splashBackground = colorAttribute(android.R.attr.windowSplashScreenBackground)
+                    icon = drawableAttribute(android.R.attr.windowSplashScreenAnimatedIcon)
+                    brandingIcon = drawableAttribute(android.R.attr.windowSplashScreenBrandingImage)
+                    iconBackground = colorAttribute(android.R.attr.windowSplashScreenIconBackgroundColor)?.let { Color(it) }
                 }
-
-                theme.resolveAttribute(
-                    android.R.attr.windowSplashScreenIconBackgroundColor,
-                    typedValue,
-                    true
-                )
-
-                var iconSize = 288.dp
-
-                val iconBackground = if (typedValue.isColor && typedValue.data != 0) {
-                    iconSize = 240.dp
-                    Color(typedValue.data)
-                } else {
-                    null
-                }
+                val backgroundColor = splashBackground
+                    ?: colorAttribute(android.R.attr.windowBackground)
+                    ?: colorAttribute(android.R.attr.colorBackground)
+                    ?: colorAttribute(android.R.attr.background)
+                var iconSize = if (iconBackground == null) 288.dp else 240.dp
 
                 if (icon == null) {
                     icon = activityInfo.loadIcon(context.packageManager)

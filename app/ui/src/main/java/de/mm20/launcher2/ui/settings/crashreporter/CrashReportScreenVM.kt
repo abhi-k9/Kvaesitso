@@ -4,7 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.PersistableBundle
 import androidx.core.content.getSystemService
 import androidx.lifecycle.ViewModel
@@ -31,7 +31,7 @@ class CrashReportScreenVM : ViewModel() {
     // Browser URLs appear in history, logs and network requests before the user submits a
     // report. Only send a static issue link. Copying or sharing diagnostics is a separate action.
     fun createIssue(context: Context) {
-        val uri = Uri.parse("https://github.com/abhi-k9/Kvaesitso/issues/new?labels=crash+report")
+        val uri = "https://github.com/abhi-k9/Kvaesitso/issues/new?labels=crash+report".toUri()
         context.tryStartActivity(Intent(Intent.ACTION_VIEW, uri))
     }
 

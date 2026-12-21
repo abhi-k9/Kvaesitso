@@ -949,4 +949,13 @@
     <string name="missing_permission_local_network">%1$s איננו מורשה כרגע למצוא התקנים ברשת המקומית.</string>
     <string name="favorites_skip_rows">דילוג על שורות</string>
     <string name="preference_measurement_system_metric_scientific">מידות מטריות (מדעיות)</string>
+    <string name="plugin_type_articles">מאמרים</string>
+    <string name="preference_screen_folders">תיקיות</string>
+    <string name="folder_name">שם התיקייה</string>
+    <string name="new_folder_title">תיקייה חדשה</string>
+    <string name="menu_add_to_folder">הוספה לתיקייה</string>
+    <string name="tag_show_as_folder">הצגה כתיקייה</string>
+    <string name="widget_width">רוחב</string>
+    <string name="spacer_widget_height">גובה</string>
+    <string name="favorites_card_all">הכול</string>
 </resources>

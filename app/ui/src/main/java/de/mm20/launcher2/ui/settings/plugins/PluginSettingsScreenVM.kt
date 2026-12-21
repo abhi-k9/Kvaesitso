@@ -3,7 +3,7 @@ package de.mm20.launcher2.ui.settings.plugins
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
-import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -108,7 +108,7 @@ class PluginSettingsScreenVM : ViewModel(), KoinComponent {
     fun openAppInfo(context: Context) {
         val plugin = pluginPackage.value ?: return
         context.tryStartActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.parse("package:${plugin.packageName}")
+            data = "package:${plugin.packageName}".toUri()
         })
     }
 

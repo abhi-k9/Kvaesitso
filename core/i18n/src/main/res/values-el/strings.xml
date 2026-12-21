@@ -562,4 +562,18 @@
     <string name="preference_launch_smartspacer_app">Άνοιγμα Smartspacer</string>
     <string name="preference_contacts_call_on_tap">Πατήστε για κλήση</string>
     <string name="preference_contacts_call_on_tap_summary">Πραγματοποίηση κλήσης χωρίς επιβεβαίωση κατά το πάτημα στον αριθμό τηλεφώνου</string>
+    <string name="plugin_type_articles">Άρθρα</string>
+    <string name="plugin_type_calendar">Ημερολόγιο</string>
+    <string name="plugin_type_filesearch">Αρχεία</string>
+    <string name="plugin_type_contacts">Επαφές</string>
+    <string name="plugin_type_weather">Πάροχος καιρού</string>
+    <string name="plugin_type_locationsearch">Αναζήτηση τοποθεσιών</string>
+    <string name="preference_screen_folders">Φάκελοι</string>
+    <string name="folder_name">Όνομα φακέλου</string>
+    <string name="new_folder_title">Νέος φάκελος</string>
+    <string name="menu_add_to_folder">Προσθήκη σε φάκελο</string>
+    <string name="tag_show_as_folder">Εμφάνιση ως φάκελος</string>
+    <string name="widget_width">Πλάτος</string>
+    <string name="spacer_widget_height">Ύψος</string>
+    <string name="favorites_card_all">Όλα</string>
 </resources>

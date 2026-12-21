@@ -121,8 +121,8 @@
     <string name="calendar_widget_next_events">Neste hendelse</string>
     <string name="calendar_widget_no_events">Ingen aktiviteter i dag</string>
     <string name="calendar_event_allday">hele dagen</string>
-    <string name="music_widget_default_title">%1$s spiller media</string>
-    <string name="music_widget_no_data">Ingen media har blitt spilt ennå</string>
+    <string name="music_widget_default_title">%1$s spiller medier</string>
+    <string name="music_widget_no_data">Ingen medier er spilt av ennå</string>
     <string name="weather_condition_sleetshowers">Sludd</string>
     <string name="weather_condition_heavysleet">Kraftig sludd</string>
     <string name="weather_condition_heavyrain">Kraftig regn</string>
@@ -167,7 +167,7 @@
     <string name="preference_clockwidget_dynamic_zone">Dynamisk sone</string>
     <string name="preference_clockwidget_date_part">Dato</string>
     <string name="preference_clockwidget_favorites_part">Dokk</string>
-    <string name="preference_clockwidget_music_part">Media</string>
+    <string name="preference_clockwidget_music_part">Medier</string>
     <string name="preference_clockwidget_music_part_summary">Vis mediakontroller når der er en aktiv mediaøkt</string>
     <string name="preference_clockwidget_battery_part">Batteri</string>
     <string name="preference_clockwidget_alarm_part">Alarmer</string>
@@ -294,7 +294,7 @@
     <string name="preference_screen_debug_summary">Feilsøkingsverktøy</string>
     <string name="preference_category_widgets">Widgets</string>
     <string name="preference_screen_weatherwidget">Vær</string>
-    <string name="preference_category_media_apps">Media-apper</string>
+    <string name="preference_category_media_apps">Medieapper</string>
     <string name="preference_screen_clockwidget">Klokke</string>
     <string name="preference_screen_clockwidget_summary">Konfigurer klokkestil og -komponenter</string>
     <string name="preference_clockwidget_date_part_summary">Vis dagens dato</string>
@@ -369,7 +369,7 @@
     <string name="preference_search_localfiles_summary">Søk dokumenter, foto og andre filer lagret på denne enheten</string>
     <string name="missing_permission_file_search_settings">Tilgang til ekstern lagring kreves for å søke i denne enhetens filer</string>
     <string name="preference_blur_wallpaper">Tilslør bakgrunn</string>
-    <string name="missing_permission_files_search">Gi tilgang til lagring for å søke i bilder, media og dokumenter på denne enheten.</string>
+    <string name="missing_permission_files_search">Gi tilgang til lagring for å søke i bilder, medier og dokumenter på denne enheten.</string>
     <string name="preference_screen_homescreen_summary">Klokke, søkefelt, bakgrunn, systemlinjer</string>
     <string name="backup_complete">Sikkerhetskopiering fullført.</string>
     <string name="preference_search_localfiles">Lokale filer</string>
@@ -768,4 +768,14 @@
     <string name="clock_style_orbit">Bane</string>
     <string name="clock_variant_outlined">Omriss</string>
     <string name="poi_category_government_building">Statlig bygning</string>
+    <string name="plugin_type_articles">Artikler</string>
+    <string name="plugin_type_locationsearch">Stedssøk</string>
+    <string name="preference_screen_folders">Mapper</string>
+    <string name="folder_name">Mappenavn</string>
+    <string name="new_folder_title">Ny mappe</string>
+    <string name="menu_add_to_folder">Legg til i mappe</string>
+    <string name="tag_show_as_folder">Vis som mappe</string>
+    <string name="widget_width">Bredde</string>
+    <string name="spacer_widget_height">Høyde</string>
+    <string name="favorites_card_all">Alle</string>
 </resources>

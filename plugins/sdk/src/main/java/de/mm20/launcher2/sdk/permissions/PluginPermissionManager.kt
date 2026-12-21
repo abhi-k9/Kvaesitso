@@ -14,23 +14,18 @@ class PluginPermissionManager(
         return dataStore.data.map { it.granted.contains(pluginPackage) }
     }
 
-    fun grantPermission(pluginPackage: String) {
-        runBlocking {
-            dataStore.updateData {
-                it.copy(
-                    granted = it.granted + pluginPackage
-                )
-            }
+    internal suspend fun setPermission(pluginPackage: String, granted: Boolean) {
+        dataStore.updateData { permissions ->
+            val packages = permissions.granted
+            permissions.copy(granted = if (granted) packages + pluginPackage else packages - pluginPackage)
         }
     }
 
+    fun grantPermission(pluginPackage: String) {
+        runBlocking { setPermission(pluginPackage, true) }
+    }
+
     fun revokePermission(pluginPackage: String) {
-        runBlocking {
-            dataStore.updateData {
-                it.copy(
-                    granted = it.granted - pluginPackage
-                )
-            }
-        }
+        runBlocking { setPermission(pluginPackage, false) }
     }
 }

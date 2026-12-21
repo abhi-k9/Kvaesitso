@@ -449,7 +449,7 @@
     <string name="favorites_empty">Os itens fixados e usados com frequência aparecerão aqui</string>
     <string name="favorites_empty_tag">Não há itens com esta etiqueta</string>
     <string name="frequently_used_show_in_favorites">Mostrar nos favoritos</string>
-    <string name="frequently_used_rows">Numero de linhas</string>
+    <string name="frequently_used_rows">Número de linhas</string>
     <string name="preference_screen_search_actions">Ações rápidas</string>
     <string name="search_action_alarm">Programar alarme</string>
     <string name="search_action_timer">Iniciar cronômetro</string>
@@ -500,7 +500,7 @@
     <string name="note_widget_conflict">Conflito</string>
     <string name="note_widget_conflict_action_resolve">Resolver</string>
     <string name="note_widget_conflict_keep_selected">Manter selencionado</string>
-    <string name="note_widget_conflict_local_version">Ultima versão salva:</string>
+    <string name="note_widget_conflict_local_version">Última versão salva:</string>
     <string name="note_widget_link_file">Ligar a um arquivo</string>
     <string name="note_widget_conflict_file_version">Conteúdo do atual arquivo:</string>
     <string name="note_widget_file_read_error">Erro ao ler anotação</string>
@@ -694,7 +694,7 @@
     <string name="widget_removed">Widget removido</string>
     <string name="action_install">Instalar</string>
     <plurals name="departure_time_in">
-        <item quantity="one">em um minuto</item>
+        <item quantity="one">em %1$d minuto</item>
         <item quantity="many">em %1$d minutos</item>
         <item quantity="other">em %1$d minutos</item>
     </plurals>
@@ -931,4 +931,13 @@
     <string name="create_search_action_title">Nova ação rápida</string>
     <string name="preference_transliteration">Transliteração preferida</string>
     <string name="tag_icon_emoji">Emoji</string>
+    <string name="plugin_type_articles">Artigos</string>
+    <string name="preference_screen_folders">Pastas</string>
+    <string name="folder_name">Nome da pasta</string>
+    <string name="new_folder_title">Nova pasta</string>
+    <string name="menu_add_to_folder">Adicionar à pasta</string>
+    <string name="tag_show_as_folder">Mostrar como pasta</string>
+    <string name="widget_width">Largura</string>
+    <string name="spacer_widget_height">Altura</string>
+    <string name="favorites_card_all">Tudo</string>
 </resources>

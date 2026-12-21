@@ -112,16 +112,17 @@ internal class SlobReader(private val file: RandomAccessFile, private val shared
             checkCancelled()
             val ref = reference(index)
             if (compare(ref.title) != 0) break
-            entry(index, ref, preview = true)?.let(results::add)
+            entry(index, ref, preview = true, checkCancelled)?.let(results::add)
             if (results.size == 12) break
         }
         return results
     }
 
-    fun get(index: Int, preview: Boolean = false): Entry? =
-        if (index in 0 until refs.count) entry(index, reference(index), preview) else null
+    fun get(index: Int, preview: Boolean = false, checkCancelled: () -> Unit = {}): Entry? =
+        if (index in 0 until refs.count) entry(index, reference(index), preview, checkCancelled) else null
 
-    private fun entry(index: Int, ref: Ref, preview: Boolean): Entry? {
+    private fun entry(index: Int, ref: Ref, preview: Boolean, checkCancelled: () -> Unit): Entry? {
+        checkCancelled()
         seek(bins, ref.bin)
         val count = file.readInt()
         checkFormat(count in 1..65536 && ref.item < count, "Invalid bin")
@@ -132,7 +133,7 @@ internal class SlobReader(private val file: RandomAccessFile, private val shared
         if (mime !in TextTypes) return null
         if (cachedBin != ref.bin) {
             file.seek(typeStart + count)
-            cachedBytes = shared?.get(ref.bin) ?: readBin().also { shared?.put(ref.bin, it) }
+            cachedBytes = shared?.get(ref.bin) ?: readBin(checkCancelled).also { shared?.put(ref.bin, it) }
             cachedBin = ref.bin
         }
         val data = ByteBuffer.wrap(cachedBytes)
@@ -144,11 +145,12 @@ internal class SlobReader(private val file: RandomAccessFile, private val shared
         checkFormat(length >= 0 && length <= data.limit() - offset - 4, "Invalid blob length")
         if (length > MaxArticleBytes) return null
         val charset = CharsetParam.find(type)?.groupValues?.get(1)?.let(Charset::forName) ?: Charsets.UTF_8
+        checkCancelled()
         val body = articleText(cachedBytes, offset + 4, length, charset, mime, ref.fragment, preview)
         return Entry(index, ref.title, body)
     }
 
-    private fun readBin(): ByteArray {
+    private fun readBin(checkCancelled: () -> Unit): ByteArray {
         val length = file.readInt()
         checkFormat(length in 0..MaxBinBytes && length <= size - file.filePointer, "Invalid compressed bin size")
         val bytes = ByteArray(length)
@@ -157,7 +159,15 @@ internal class SlobReader(private val file: RandomAccessFile, private val shared
         val input = bytes.inputStream()
         val decoder = when (compression) {
             "zlib" -> InflaterInputStream(input)
-            "bz2" -> BZip2CompressorInputStream(input)
+            "bz2" -> {
+                // Before itkach/slob@994727f2a the reference writer used zlib level 9
+                // for bz2 bins. Only accept that specific header for legacy files.
+                if (bytes.size >= 2 && bytes[0] == 0x78.toByte() && bytes[1] == 0xda.toByte()) {
+                    InflaterInputStream(input)
+                } else {
+                    BZip2CompressorInputStream(input)
+                }
+            }
             "lzma2" -> LZMA2InputStream(input, 8 * 1024 * 1024)
             else -> throw IOException("Unsupported compression")
         }
@@ -165,6 +175,7 @@ internal class SlobReader(private val file: RandomAccessFile, private val shared
             val output = ByteArrayOutputStream()
             val buffer = ByteArray(8192)
             while (true) {
+                checkCancelled()
                 val n = it.read(buffer)
                 if (n < 0) break
                 checkFormat(n > 0 && n <= MaxBinBytes - output.size(), "Invalid decompressed bin size")
@@ -215,12 +226,18 @@ internal fun articleText(
         return (section ?: doc.body()).text()
     }
 
+    fun String.previewText(): String {
+        if (this.length <= 360) return this
+        // Keep the UTF-16 limit without leaving half a supplementary character.
+        return take(if (this[359].isHighSurrogate()) 359 else 360)
+    }
+
     // Most definitions start near the beginning. A section anchor can occur anywhere, and a
     // long document header can hide the first paragraph, so retain the full parse as fallback.
     if (!preview) return extract(length)
     if (fragment.isBlank() && length > 8192) {
         val prefix = extract(8192)
-        if (prefix.length > 360) return prefix.take(360)
+        if (prefix.length > 360) return prefix.previewText()
     }
-    return extract(length).take(360)
+    return extract(length).previewText()
 }

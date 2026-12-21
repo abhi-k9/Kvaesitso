@@ -35,7 +35,7 @@
     <string name="file_meta_app_pkgname">Apk pavadinimas: %1$s</string>
     <string name="file_meta_owner">Savininkas: %1$s</string>
     <string name="file_type_directory">Aplankas</string>
-    <string name="file_type_archive">Archyvinis failas (zip,rar...)</string>
+    <string name="file_type_archive">Archyvinis failas (zip, rar…)</string>
     <string name="file_type_android">APK</string>
     <string name="file_type_source_code">Šaltininis kodo failas</string>
     <string name="file_type_document">Dokumentas</string>
@@ -289,7 +289,8 @@
     <plurals name="calendar_widget_running_events">
         <item quantity="one">+%1$d įvykis šiuo metu</item>
         <item quantity="few">+%1$d įvykiai šiuo metu</item>
-        <item quantity="other">+%1$d ivykių šiuo metu</item>
+        <item quantity="many">+%1$d įvykio šiuo metu</item>
+        <item quantity="other">+%1$d įvykių šiuo metu</item>
     </plurals>
     <string name="file_meta_location">Vietovė: %1$s</string>
     <string name="calendar_event_allday">Visa diena</string>
@@ -349,6 +350,7 @@
     <plurals name="debug_cleanup_database_result">
         <item quantity="one">%1$d įrašas buvo pašalintas.</item>
         <item quantity="few">%1$d įrašai buvo pašalinti.</item>
+        <item quantity="many">Pašalinta %1$d įrašo.</item>
         <item quantity="other">%1$d įrašų buvo pašalinti.</item>
     </plurals>
     <string name="preference_dim_wallpaper">Patamsinti foną</string>
@@ -418,6 +420,7 @@
     <plurals name="battery_part_remaining_charge_time">
         <item quantity="one">Pilnas po %1$s minutės</item>
         <item quantity="few">Pilnas po %1$s minučių</item>
+        <item quantity="many">Pilnas po %1$s minutės</item>
         <item quantity="other">Pilnas po %1$s minučių</item>
     </plurals>
     <string name="restore_different_minor_version">Ši atsarginė kopija buvo sukurta %1$s versijoje. Kažkurie duomenys gali būti neteisingai atstatyti.</string>
@@ -438,6 +441,7 @@
     <plurals name="tag_selected_items">
         <item quantity="one">%1$d jau pažymėtas</item>
         <item quantity="few">%1$d jau pažymėti</item>
+        <item quantity="many">Pažymėta %1$d elemento</item>
         <item quantity="other">%1$d jau pažymėtų</item>
     </plurals>
     <string name="preference_layout_open_search">Ieškoti / programų stalčius</string>
@@ -557,4 +561,18 @@
     <string name="location_open">Atidarytas</string>
     <string name="location_closed">Uždaryta</string>
     <string name="location_closes">Užsidaro %1$s</string>
+    <string name="plugin_type_articles">Straipsniai</string>
+    <string name="plugin_type_calendar">Kalendorius</string>
+    <string name="plugin_type_filesearch">Failai</string>
+    <string name="plugin_type_contacts">Adresatai</string>
+    <string name="plugin_type_weather">Orų informacijos teikėjas</string>
+    <string name="plugin_type_locationsearch">Vietų paieška</string>
+    <string name="preference_screen_folders">Aplankai</string>
+    <string name="folder_name">Aplanko pavadinimas</string>
+    <string name="new_folder_title">Naujas aplankas</string>
+    <string name="menu_add_to_folder">Pridėti prie aplanko</string>
+    <string name="tag_show_as_folder">Rodyti kaip aplanką</string>
+    <string name="widget_width">Plotis</string>
+    <string name="spacer_widget_height">Aukštis</string>
+    <string name="favorites_card_all">Visi</string>
 </resources>

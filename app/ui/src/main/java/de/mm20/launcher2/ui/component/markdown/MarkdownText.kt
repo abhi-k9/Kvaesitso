@@ -1,7 +1,7 @@
 package de.mm20.launcher2.ui.component.markdown
 
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -180,7 +180,7 @@ fun ParagraphNode(node: ASTNode, text: String) {
                 val upAnnotation = text.getUrlAnnotations(upPosition, upPosition).firstOrNull()
                 val url = upAnnotation?.item?.url ?: return@awaitEachGesture
                 if (url == downUrl) {
-                    context.tryStartActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    context.tryStartActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
                     up.consume()
                 }
             }

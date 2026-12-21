@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="request_permission_message"><![CDATA[<b>%1$s</b>에서 <b>%2$s</b>의 데이터에 액세스하려고 합니다.]]></string>
     <string name="request_permission_deny_button">거부</string>
     <string name="request_permission_allow_button">허용</string>
 </resources>

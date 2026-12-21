@@ -33,44 +33,9 @@ internal class TemperatureConverter(context: Context) : Converter {
         context: Context,
         fromUnit: String,
         value: Double,
-        toUnit: String?
-    ): UnitConverter {
-        val from = units.first { it.symbol == fromUnit }
-        val to = toUnit?.let { unit -> units.first { it.symbol == unit } }
-
-        val values = mutableListOf<UnitValue>()
-
-        if (to != null) {
-            val toValue = convertTemperature(value, from.unit, to.unit)
-
-            values += UnitValue(
-                value = toValue,
-                symbol = toUnit,
-                formattedName = ConverterUtils.formatName(context, to, toValue),
-                formattedValue = ConverterUtils.formatValue(context, to, toValue),
-            )
-        } else {
-            for (to in units) {
-                if (to.symbol == from.symbol) continue
-                val v = convertTemperature(value, from.unit, to.unit)
-                values += UnitValue(
-                    v,
-                    to.symbol,
-                    ConverterUtils.formatName(context, to, v),
-                    ConverterUtils.formatValue(context, to, v)
-                )
-            }
-        }
-        return UnitConverter(
-            dimension = Dimension.Temperature,
-            inputValue = UnitValue(
-                value = value,
-                symbol = fromUnit,
-                formattedName = ConverterUtils.formatName(context, from, value),
-                formattedValue = ConverterUtils.formatValue(context, from, value),
-            ),
-            values = values
-        )
+        toUnit: String?,
+    ): UnitConverter = convertUnits(context, units, fromUnit, value, toUnit) { from, to ->
+        convertTemperature(value, from.unit, to.unit)
     }
 
     private fun convertTemperature(

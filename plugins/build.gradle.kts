@@ -12,6 +12,7 @@ subprojects {
                     minorApiLevel = versions.compileSdkMinor.get().toInt()
                 }
             }
+            sourceSets.getByName("main").res.srcDir(rootProject.file("plugins/common/res"))
             defaultConfig {
                 testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
                 minSdk = versions.minSdk.get().toInt()

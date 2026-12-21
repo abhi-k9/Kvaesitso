@@ -17,6 +17,7 @@
     <plurals name="calendar_widget_running_events">
         <item quantity="one">+%1$d probíhající událost z nedávných dnů</item>
         <item quantity="few">+%1$d probíhající události z nedávných dnů</item>
+        <item quantity="many">+%1$d probíhající události z nedávných dnů</item>
         <item quantity="other">+%1$d probíhajících událostí z nedávných dnů</item>
     </plurals>
     <string name="weather_condition_lightrainandthunder">Slabý déšť a bouřka</string>
@@ -48,6 +49,7 @@
     <plurals name="battery_part_remaining_charge_time">
         <item quantity="one">Plná za %1$s minutu</item>
         <item quantity="few">Plná za %1$s minuty</item>
+        <item quantity="many">Plná za %1$s minuty</item>
         <item quantity="other">Plná za %1$s minut</item>
     </plurals>
     <string name="restore_invalid_file">Zdá se, že vybraný soubor není záloha. Opravdu jste vybrali správný soubor\?</string>
@@ -380,6 +382,7 @@
     <plurals name="debug_cleanup_database_result">
         <item quantity="one">Odebrána %1$d položka</item>
         <item quantity="few">Odebrány %1$d položky</item>
+        <item quantity="many">Odebráno %1$d položky</item>
         <item quantity="other">Odebráno %1$d položek</item>
     </plurals>
     <string name="preference_icon_shape_teardrop">Kapka</string>
@@ -413,6 +416,7 @@
     <plurals name="tag_selected_items">
         <item quantity="one">Vybrána %1$d položka</item>
         <item quantity="few">Vybrány %1$d položky</item>
+        <item quantity="many">Vybráno %1$d položky</item>
         <item quantity="other">Vybráno %1$d položek</item>
     </plurals>
     <string name="preference_force_themed_icons_summary">Použít barevné schéma aplikace na všechny ikony, včetně nepodporovaných (není doporučeno)</string>
@@ -728,6 +732,7 @@
     <plurals name="contact_phone_numbers">
         <item quantity="one">%1$s telefonní číslo</item>
         <item quantity="few">%1$s telefonní čísla</item>
+        <item quantity="many">%1$s telefonního čísla</item>
         <item quantity="other">%1$s telefonních čísel</item>
     </plurals>
     <string name="contact_info_mobile">Mobil</string>
@@ -735,16 +740,19 @@
     <plurals name="contact_email_addresses">
         <item quantity="one">%1$s e-mailová adresa</item>
         <item quantity="few">%1$s e-mailové adresy</item>
+        <item quantity="many">%1$s e-mailové adresy</item>
         <item quantity="other">%1$s e-mailové adresy</item>
     </plurals>
     <plurals name="contact_postal_addresses">
         <item quantity="one">%1$s poštovní adresa</item>
         <item quantity="few">%1$s poštovní adresy</item>
+        <item quantity="many">%1$s poštovní adresy</item>
         <item quantity="other">%1$s poštovních adres</item>
     </plurals>
     <plurals name="app_info_notifications">
         <item quantity="one">%1$s oznámení</item>
         <item quantity="few">%1$s oznámení</item>
+        <item quantity="many">%1$s oznámení</item>
         <item quantity="other">%1$s oznámení</item>
     </plurals>
     <string name="weather_widget_no_provider">Nebyl vybrán poskytovatel počasí nebo vybraný poskytovatel není dostupný</string>
@@ -776,6 +784,7 @@
     <plurals name="calendar_search_enabled_lists">
         <item quantity="one">Vybrán %1$s seznam</item>
         <item quantity="few">Vybrány %1$s seznamy</item>
+        <item quantity="many">Vybráno %1$s seznamu</item>
         <item quantity="other">Vybráno %1$s seznamů</item>
     </plurals>
     <string name="task_due_time">Dokončit do %1$s</string>
@@ -795,6 +804,7 @@
     <plurals name="departure_time_in">
         <item quantity="one">za minutu</item>
         <item quantity="few">za %1$d minuty</item>
+        <item quantity="many">za %1$d minuty</item>
         <item quantity="other">za %1$d minut</item>
     </plurals>
     <string name="preference_search_local_calendar_summary">Hledat kalendáře na tomto zařízení</string>
@@ -827,6 +837,7 @@
     <plurals name="calendar_widget_running_tasks">
         <item quantity="one">+%1$d nedokončený úkol</item>
         <item quantity="few">+%1$d nedokončené úkoly</item>
+        <item quantity="many">+%1$d nedokončeného úkolu</item>
         <item quantity="other">+%1$d nedokončených úkolů</item>
     </plurals>
     <string name="preference_widgets_on_home_screen">Widgety na domovské obrazovce</string>
@@ -951,4 +962,13 @@
     <string name="action_fix">Opravit</string>
     <string name="missing_permission_local_network">Aplikace %1$s nemá povoleno hledat zařízení v místní síti.</string>
     <string name="preference_measurement_system_metric_scientific">Metrické (vědecké)</string>
+    <string name="plugin_type_articles">Články</string>
+    <string name="preference_screen_folders">Složky</string>
+    <string name="folder_name">Název složky</string>
+    <string name="new_folder_title">Nová složka</string>
+    <string name="menu_add_to_folder">Přidat do složky</string>
+    <string name="tag_show_as_folder">Zobrazit jako složku</string>
+    <string name="widget_width">Šířka</string>
+    <string name="spacer_widget_height">Výška</string>
+    <string name="favorites_card_all">Vše</string>
 </resources>

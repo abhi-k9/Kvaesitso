@@ -1,6 +1,6 @@
 package de.mm20.launcher2.ui.settings.searchactions
 
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.browser.customtabs.CustomTabColorSchemeParams
@@ -543,7 +543,7 @@ fun CustomizeWebSearch(viewModel: EditSearchActionSheetVM) {
                                             .build()
                                             .tryLaunchUrl(
                                                 context,
-                                                Uri.parse("https://kvaesitso.mm20.de/docs/user-guide/search/quickactions#web-search")
+                                                "https://kvaesitso.mm20.de/docs/user-guide/search/quickactions#web-search".toUri()
                                             )
                                     },
                                 color = MaterialTheme.colorScheme.secondary,

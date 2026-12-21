@@ -4,6 +4,9 @@ sidebar_position: 3
 
 # Modules
 
+The version catalog in `gradle/libs.versions.toml` lists dependencies. The launcher uses Compose
+for UI, Koin for dependency injection, Room for SQLite data and DataStore for preferences.
+
 ## Follow a launcher action
 
 - **Typing a query.** Start at `SearchVM` in `:app:ui`. `SearchServiceImpl` in

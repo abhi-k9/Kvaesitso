@@ -5,6 +5,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
+import androidx.core.net.toUri
 import de.mm20.launcher2.plugin.PluginApi
 import de.mm20.launcher2.plugin.QueryPluginApi
 import de.mm20.launcher2.plugin.config.QueryPluginConfig
@@ -45,12 +46,12 @@ internal class PluginContactProvider(
                     PluginContact(
                         id = cursor[ContactColumns.Id] ?: continue,
                         name = cursor[ContactColumns.Name] ?: continue,
-                        uri = Uri.parse(cursor[ContactColumns.Uri] ?: continue),
+                        uri = cursor[ContactColumns.Uri]?.toUri() ?: continue,
                         phoneNumbers = cursor[ContactColumns.PhoneNumbers] ?: emptyList(),
                         emailAddresses = cursor[ContactColumns.EmailAddresses] ?: emptyList(),
                         postalAddresses = cursor[ContactColumns.PostalAddresses] ?: emptyList(),
                         customActions = cursor[ContactColumns.CustomActions] ?: emptyList(),
-                        photoUri = cursor[ContactColumns.PhotoUri]?.let { Uri.parse(it) },
+                        photoUri = cursor[ContactColumns.PhotoUri]?.toUri(),
                         authority = authority,
                         storageStrategy = config.storageStrategy,
                         timestamp = timestamp,

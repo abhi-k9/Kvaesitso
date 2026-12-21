@@ -1,5 +1,6 @@
 package de.mm20.launcher2.ui.launcher.transitions
 
+import android.os.Build
 import android.view.Window
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.toAndroidRect
@@ -19,6 +20,7 @@ class EnterHomeTransitionManager {
     private val secondaryHandlers = mutableSetOf<EnterHomeTransitionHandler>()
 
     fun resolve(gestureNavContract: GestureNavContract, window: Window, page: ScaffoldPage) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         val handlers = if (page === ScaffoldPage.Secondary) secondaryHandlers else homeHandlers
 
         for (handler in handlers) {

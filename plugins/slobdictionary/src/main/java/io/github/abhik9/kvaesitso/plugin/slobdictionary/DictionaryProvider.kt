@@ -30,11 +30,12 @@ class DictionaryProvider : ArticleProvider() {
 
     override suspend fun get(id: String, params: GetParams): Article? {
         val context = requireNotNull(context)
+        val job = currentCoroutineContext()
         val index = id.substringAfter('/', "").toIntOrNull() ?: return null
         return DictionaryStore.read(context) { reader ->
             // Pins from a different dictionary become available again if it is reimported.
             check(reader.uuid.toString() == id.substringBefore('/')) { "Dictionary unavailable" }
-            reader.get(index, preview = true)?.let { reader.article(context, it) }
+            reader.get(index, preview = true) { job.ensureActive() }?.let { reader.article(context, it) }
         }
     }
 

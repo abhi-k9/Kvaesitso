@@ -235,7 +235,7 @@
     <string name="websearch_dialog_query_encoding_none">Нема</string>
     <string name="menu_edit_widgets">Налаштувати віджети</string>
     <string name="widget_name_calendar">Календар</string>
-    <string name="notes_widget_placeholder">Напишіть нотатку...</string>
+    <string name="notes_widget_placeholder">Напишіть нотатку…</string>
     <string name="notes_widget_action_new">Нова нотатка</string>
     <string name="widget_name_weather">Погода</string>
     <string name="notes_widget_action_save">Зберегти</string>
@@ -381,4 +381,19 @@
         <item quantity="many">Було видалено %1$d записів</item>
         <item quantity="other">Було видалено %1$d записів</item>
     </plurals>
+    <string name="plugin_type_articles">Статті</string>
+    <string name="plugin_type_calendar">Календар</string>
+    <string name="plugin_type_filesearch">Файли</string>
+    <string name="plugin_type_contacts">Контакти</string>
+    <string name="plugin_type_weather">Постачальник даних про погоду</string>
+    <string name="plugin_type_locationsearch">Пошук місць</string>
+    <string name="preference_screen_search">Пошук</string>
+    <string name="preference_screen_folders">Папки</string>
+    <string name="folder_name">Назва папки</string>
+    <string name="new_folder_title">Нова папка</string>
+    <string name="menu_add_to_folder">Додати до папки</string>
+    <string name="tag_show_as_folder">Показувати як папку</string>
+    <string name="widget_width">Ширина</string>
+    <string name="spacer_widget_height">Висота</string>
+    <string name="favorites_card_all">Усі</string>
 </resources>

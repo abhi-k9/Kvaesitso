@@ -1115,4 +1115,13 @@
     <string name="gesture_action_widgets_new">Yeni widget sayfası</string>
     <string name="gesture_action_widgets_empty">Boş</string>
     <string name="gesture_action_launch_select_app">Uygulama veya kısayol seç</string>
+    <string name="plugin_type_articles">Makaleler</string>
+    <string name="preference_screen_folders">Klasörler</string>
+    <string name="folder_name">Klasör adı</string>
+    <string name="new_folder_title">Yeni klasör</string>
+    <string name="menu_add_to_folder">Klasöre ekle</string>
+    <string name="tag_show_as_folder">Klasör olarak göster</string>
+    <string name="widget_width">Genişlik</string>
+    <string name="spacer_widget_height">Yükseklik</string>
+    <string name="favorites_card_all">Tümü</string>
 </resources>

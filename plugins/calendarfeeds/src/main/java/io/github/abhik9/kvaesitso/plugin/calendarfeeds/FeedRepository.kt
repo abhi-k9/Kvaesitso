@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
@@ -103,7 +104,7 @@ internal object FeedRepository {
                     }
                     if (saving) {
                         val name = feed.name.ifBlank {
-                            calendar?.name ?: parsed[id]?.second?.name ?: Uri.parse(feed.url).host ?: feed.url
+                            calendar?.name ?: parsed[id]?.second?.name ?: Uri.parse(feed.url).host ?: context.getString(R.string.app_name)
                         }
                         val saved = feed.copy(name = name)
                         val feeds = store.getFeeds()
@@ -248,10 +249,11 @@ internal object FeedRepository {
 
     private data class Download(val text: String?, val etag: String?, val modified: String?)
 
-    private fun download(url: String, etag: String?, modified: String?): Download {
+    private suspend fun download(url: String, etag: String?, modified: String?): Download {
         var location = URL(normalizeUrl(url))
         // Redirects are followed by hand: HttpURLConnection doesn't follow them from http to https
         repeat(5) {
+            currentCoroutineContext().ensureActive()
             val connection = location.openConnection() as HttpURLConnection
             try {
                 connection.connectTimeout = 15_000
@@ -266,7 +268,7 @@ internal object FeedRepository {
                     modified?.let { connection.setRequestProperty("If-Modified-Since", it) }
                 }
                 when (val code = connection.responseCode) {
-                    HttpURLConnection.HTTP_OK -> return Download(readLimited(connection),
+                    HttpURLConnection.HTTP_OK -> return Download(connection.inputStream.use { input -> readLimited(input) },
                         if (it == 0) connection.getHeaderField("ETag") else null,
                         if (it == 0) connection.getHeaderField("Last-Modified") else null)
                     HttpURLConnection.HTTP_NOT_MODIFIED -> {
@@ -293,18 +295,17 @@ internal object FeedRepository {
         throw IOException("Too many redirects")
     }
 
-    private fun readLimited(connection: HttpURLConnection): String {
+    internal suspend fun readLimited(input: InputStream, limit: Int = MaxSize): String {
+        val job = currentCoroutineContext()
         val output = ByteArrayOutputStream()
-        connection.inputStream.use { input ->
-            val buffer = ByteArray(16 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                output.write(buffer, 0, read)
-                if (output.size() > MaxSize) throw IOException("The calendar is too large")
-            }
+        val buffer = ByteArray(16 * 1024)
+        while (true) {
+            job.ensureActive()
+            val read = input.read(buffer)
+            if (read < 0) break
+            if (read > limit - output.size()) throw IOException("The calendar is too large")
+            output.write(buffer, 0, read)
         }
-        // iCalendar files are UTF-8
         return output.toString("UTF-8")
     }
 }

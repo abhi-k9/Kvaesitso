@@ -8,10 +8,10 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.net.Uri
-import android.os.Build
-import android.util.Base64
 import android.util.Log
+import androidx.core.net.toUri
 import de.mm20.launcher2.ktx.getDrawableOrNull
+import de.mm20.launcher2.ktx.signingFingerprintBase64
 import de.mm20.launcher2.ktx.tryStartActivity
 import de.mm20.launcher2.plugin.Plugin
 import de.mm20.launcher2.plugin.PluginPackage
@@ -31,7 +31,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.security.MessageDigest
 
 data class PluginWithState(
     val plugin: Plugin,
@@ -214,7 +213,7 @@ internal class PluginServiceImpl(
                     },
                     0
                 ).firstOrNull()
-                val signature = getSignature(packageName)
+                val signature = context.packageManager.signingFingerprintBase64(packageName)
                 val author = appInfo.metaData?.getString("de.mm20.launcher2.plugin.author")
                 PluginPackage(
                     packageName = packageName,
@@ -248,7 +247,7 @@ internal class PluginServiceImpl(
             },
             0
         ).firstOrNull()
-        val signature = getSignature(packageName)
+        val signature = context.packageManager.signingFingerprintBase64(packageName)
         val author = appInfo.metaData?.getString("de.mm20.launcher2.plugin.author")
         return repository.findMany(packageName = packageName)
             .map {
@@ -271,27 +270,6 @@ internal class PluginServiceImpl(
             .flowOn(Dispatchers.Default)
     }
 
-    private fun getSignature(packageName: String): String? {
-        val signature = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val pi = context.packageManager.getPackageInfo(
-                packageName,
-                PackageManager.GET_SIGNING_CERTIFICATES
-            )
-            pi.signingInfo?.apkContentsSigners?.firstOrNull()
-        } else {
-            val pi = context.packageManager.getPackageInfo(
-                packageName,
-                PackageManager.GET_SIGNATURES
-            )
-            pi.signatures?.firstOrNull()
-        }
-        return if (signature != null) {
-            val digest = MessageDigest.getInstance("SHA")
-            digest.update(signature.toByteArray())
-            Base64.encodeToString(digest.digest(), Base64.NO_WRAP)
-        } else null
-    }
-
     private inner class AppUpdateReceiver : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             refreshPlugins()
@@ -300,7 +278,7 @@ internal class PluginServiceImpl(
 
     override fun uninstallPluginPackage(context: Context, plugin: PluginPackage) {
         val intent = Intent(Intent.ACTION_DELETE)
-        intent.data = Uri.parse("package:${plugin.packageName}")
+        intent.data = "package:${plugin.packageName}".toUri()
         context.tryStartActivity(intent)
     }
 

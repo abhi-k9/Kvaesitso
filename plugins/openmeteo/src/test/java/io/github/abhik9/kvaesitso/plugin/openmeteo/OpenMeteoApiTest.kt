@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class OpenMeteoApiTest {
 
@@ -133,5 +134,35 @@ class OpenMeteoApiTest {
         assertEquals(listOf(2.0, 8.0, 8.0), hours.map { it.dayMin })
         assertEquals(listOf(24.0, null, null), hours.map { it.dayMax })
         assertNull(parseHourlyForecast(forecast).first().dayMin)
+    }
+
+    @Test
+    fun malformedValuesDoNotDiscardGoodHoursOrOverflowMilliseconds() {
+        val hours = parseHourlyForecast("""{"hourly":{
+            "time":[1,2,{},9223372036854775807],
+            "temperature_2m":["NaN",12],
+            "relative_humidity_2m":[{},101],
+            "precipitation_probability":[-1,75],
+            "cloud_cover":["Infinity",0]}}""")
+        assertEquals(listOf(1L, 2L), hours.map { it.time })
+        assertEquals(listOf(null, 12.0), hours.map { it.temperature })
+        assertTrue(hours.all { it.humidity == null })
+        assertEquals(listOf(null, 75.0), hours.map { it.precipitationProbability })
+        assertEquals(listOf(null, 0.0), hours.map { it.cloudCover })
+    }
+
+    @Test
+    fun invalidPlacesAreSkippedIndividually() {
+        val places = parseGeocodingResults("""{"results":[
+            {"name":"A","latitude":91,"longitude":0},
+            {"name":"B","latitude":0,"longitude":"NaN"},
+            {"name":"C","latitude":{},"longitude":0},
+            {"name":"D","latitude":-90,"longitude":180}]}""")
+        assertEquals(listOf("D"), places.map { it.name })
+    }
+
+    @Test(expected = IOException::class)
+    fun overlyLargeResponseIsRejectedBeforeParsing() {
+        readWeatherResponse(ByteArray(1024 * 1024 + 1).inputStream())
     }
 }

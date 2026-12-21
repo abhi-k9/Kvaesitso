@@ -1,6 +1,7 @@
 package de.mm20.launcher2.badges.providers
 
 import android.content.Context
+import de.mm20.launcher2.ktx.getDrawableOrNull
 import de.mm20.launcher2.badges.Badge
 import de.mm20.launcher2.badges.BadgeIcon
 import de.mm20.launcher2.badges.MutableBadge
@@ -13,12 +14,8 @@ class CloudBadgeProvider(
     private val context: Context
 ) : BadgeProvider {
     override fun getBadge(searchable: Searchable): Flow<Badge?> {
-        if (searchable is File) {
-            val iconResId = searchable.providerIconRes
-            if (iconResId != null) {
-                return flowOf(MutableBadge(icon = BadgeIcon(context.getDrawable(iconResId)!!)))
-            }
-        }
-        return flowOf(null)
+        val iconResId = (searchable as? File)?.providerIconRes ?: return flowOf(null)
+        val icon = context.resources.getDrawableOrNull(iconResId, context.theme) ?: return flowOf(null)
+        return flowOf(MutableBadge(icon = BadgeIcon(icon)))
     }
 }

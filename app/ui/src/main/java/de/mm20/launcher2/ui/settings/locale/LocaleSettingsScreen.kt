@@ -131,7 +131,7 @@ fun LocaleSettingsScreen() {
                     },
                     enabled = isAtLeastApiLevel(33),
                     onClick = {
-                        context.tryStartActivity(
+                        if (isAtLeastApiLevel(33)) context.tryStartActivity(
                             Intent(android.provider.Settings.ACTION_APP_LOCALE_SETTINGS).apply {
                                 setData("package:${context.packageName}".toUri())
                             }

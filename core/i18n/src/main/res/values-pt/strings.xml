@@ -765,7 +765,7 @@
     <string name="weather_condition_heavyrainshowersandthunder">Aguaceiros intensos e trovoada</string>
     <string name="weather_condition_heavyrainshowers">Aguaceiros intensos</string>
     <plurals name="departure_time_in">
-        <item quantity="one">dentro de um minuto</item>
+        <item quantity="one">em %1$d minuto</item>
         <item quantity="many">dentro de %1$d minutos</item>
         <item quantity="other">dentro de %1$d minutos</item>
     </plurals>
@@ -875,4 +875,13 @@
     <string name="preference_transliteration_auto">Automática</string>
     <string name="preference_value_disabled">Inativa</string>
     <string name="select_tag">Selecione a etiqueta</string>
+    <string name="plugin_type_articles">Artigos</string>
+    <string name="preference_screen_folders">Pastas</string>
+    <string name="folder_name">Nome da pasta</string>
+    <string name="new_folder_title">Nova pasta</string>
+    <string name="menu_add_to_folder">Adicionar à pasta</string>
+    <string name="tag_show_as_folder">Mostrar como pasta</string>
+    <string name="widget_width">Largura</string>
+    <string name="spacer_widget_height">Altura</string>
+    <string name="favorites_card_all">Tudo</string>
 </resources>

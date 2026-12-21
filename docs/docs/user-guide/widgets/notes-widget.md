@@ -54,11 +54,14 @@ of a note widget. In this case the note widget's content will be cleared instead
 
 ## File linking
 
-An instance of a notes widget can be linked to a file. If a file is linked, the content of the file
-is kept in sync with the note widget's content. To link a file, tap on
-the <span class="material-symbols-rounded">link</span> icon and select a file. If the notes widget
-is not empty and you select a file that is not empty, you will be asked which content you want to
-keep.
+Tap <span class="material-symbols-rounded">link</span> and choose a text file. If the widget
+and the file both have content and they differ when you link them, choose which copy to keep.
+After synchronization, reopening the launcher picks up external edits. Editing the widget
+writes back to the file.
 
-To unlink a file, tap
-on **<span class="material-symbols-rounded">link_off</span> Unlink**. 
+If a file cannot be read, the widget keeps its local copy. Check the document provider’s
+access and the file size. Linked notes support up to 262,144 UTF-16 code units. Export the
+local copy before resolving a conflict if you need to keep both versions.
+
+Use **Unlink** to stop synchronizing. The file stays with its document provider.
+The [Markdown Notes plugin](../concepts/plugins) has a separate, read-only folder grant.

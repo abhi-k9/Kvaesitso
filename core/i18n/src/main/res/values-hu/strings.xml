@@ -938,4 +938,13 @@
     <string name="preference_measurement_system_metric_scientific">Metrikus (tudományos)</string>
     <string name="action_fix">Javítás</string>
     <string name="missing_permission_local_network">A(z) %1$s jelenleg nem kereshet eszközöket a helyi hálózaton.</string>
+    <string name="plugin_type_articles">Cikkek</string>
+    <string name="preference_screen_folders">Mappák</string>
+    <string name="folder_name">Mappa neve</string>
+    <string name="new_folder_title">Új mappa</string>
+    <string name="menu_add_to_folder">Hozzáadás mappához</string>
+    <string name="tag_show_as_folder">Megjelenítés mappaként</string>
+    <string name="widget_width">Szélesség</string>
+    <string name="spacer_widget_height">Magasság</string>
+    <string name="favorites_card_all">Összes</string>
 </resources>

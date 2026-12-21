@@ -46,7 +46,7 @@
     <plurals name="unit_sqkilometer">
         <item quantity="one">quilómetro quadrado</item>
         <item quantity="many">quilómetros quadrados</item>
-        <item quantity="other">quilómetro quadrado</item>
+        <item quantity="other">quilómetros quadrados</item>
     </plurals>
     <plurals name="unit_sqcentimeter">
         <item quantity="one">centímetro quadrado</item>

@@ -558,4 +558,18 @@
     <string name="location_closed">Suljettu</string>
     <string name="location_open">Avoinna</string>
     <string name="menu_map">Näytä kartalla</string>
+    <string name="plugin_type_articles">Artikkelit</string>
+    <string name="plugin_type_calendar">Kalenteri</string>
+    <string name="plugin_type_filesearch">Tiedostot</string>
+    <string name="plugin_type_contacts">Yhteystiedot</string>
+    <string name="plugin_type_weather">Säätietojen tarjoaja</string>
+    <string name="plugin_type_locationsearch">Paikkahaku</string>
+    <string name="preference_screen_folders">Kansiot</string>
+    <string name="folder_name">Kansion nimi</string>
+    <string name="new_folder_title">Uusi kansio</string>
+    <string name="menu_add_to_folder">Lisää kansioon</string>
+    <string name="tag_show_as_folder">Näytä kansiona</string>
+    <string name="widget_width">Leveys</string>
+    <string name="spacer_widget_height">Korkeus</string>
+    <string name="favorites_card_all">Kaikki</string>
 </resources>

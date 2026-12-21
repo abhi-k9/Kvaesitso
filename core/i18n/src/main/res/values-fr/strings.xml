@@ -652,7 +652,7 @@
     <string name="preference_search_locations_show_map">Carte</string>
     <string name="menu_dial">Appeler</string>
     <string name="menu_bugreport">Reporter un bug</string>
-    <string name="location_open_24_7">Ouvert 24h/24 - 7j/7</string>
+    <string name="location_open_24_7">Ouvert 24 h/24 – 7 j/7</string>
     <string name="unavailable_searchable">Cet élément n\'existe plus</string>
     <string name="preference_location_managed">Géré par un plugin</string>
     <string name="missing_permission_location_search">Accorder la permission d\'accès à la localisation pour chercher des emplacements proches.</string>
@@ -825,7 +825,7 @@
     <string name="widget_removed">Widget supprimé</string>
     <string name="departure_time_now">maintenant</string>
     <plurals name="departure_time_in">
-        <item quantity="one">dans une minute</item>
+        <item quantity="one">dans %1$d minute</item>
         <item quantity="many">dans %1$d minutes</item>
         <item quantity="other">dans %1$d minutes</item>
     </plurals>
@@ -975,4 +975,13 @@
     <string name="preference_currencies">Devise</string>
     <string name="preference_add_currency">Ajouter une devise</string>
     <string name="preference_search_apps_show_details_summary">Afficher la version et le nom de paquet de l\'application dans son menu de contexte</string>
+    <string name="plugin_type_articles">Articles</string>
+    <string name="preference_screen_folders">Dossiers</string>
+    <string name="folder_name">Nom du dossier</string>
+    <string name="new_folder_title">Nouveau dossier</string>
+    <string name="menu_add_to_folder">Ajouter à un dossier</string>
+    <string name="tag_show_as_folder">Afficher comme dossier</string>
+    <string name="widget_width">Largeur</string>
+    <string name="spacer_widget_height">Hauteur</string>
+    <string name="favorites_card_all">Tout</string>
 </resources>

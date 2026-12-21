@@ -7,7 +7,6 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import io.ktor.http.path
 import io.ktor.http.takeFrom
@@ -149,7 +148,7 @@ internal class OverpassApi(
         }
 
         if (!response.status.isSuccess()) {
-            throw IOException("Overpass returned error: ${response.status} ${response.bodyAsText()}")
+            throw IOException("Overpass returned error: ${response.status.value}")
         }
 
         return response.body()

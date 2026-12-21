@@ -33,7 +33,7 @@ class DictionaryIntegrationTest {
     }
 
     @Test fun readsReferenceWriterFixturesAcrossCompressionModes() = runBlocking {
-        for (codec in listOf("plain", "zlib", "bz2", "lzma2")) {
+        for (codec in listOf("plain", "zlib", "bz2", "bz2-legacy", "lzma2")) {
             importFile(codec)
             DictionaryStore.read(context) { reader ->
                 assertEquals("Mini dictionary", reader.label)

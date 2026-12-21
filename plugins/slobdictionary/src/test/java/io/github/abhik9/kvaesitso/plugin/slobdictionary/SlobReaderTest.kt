@@ -4,6 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
+import org.junit.Assert.assertThrows
+import java.io.RandomAccessFile
+import java.util.concurrent.CancellationException
 
 class SlobReaderTest {
     private fun read(html: String, fragment: String = "", preview: Boolean = true): String {
@@ -17,6 +20,27 @@ class SlobReaderTest {
         assertEquals(read(html, preview = false).take(360), read(html))
         assertEquals("second definition", read(html, "anchor"))
         assertEquals("After header", read("<head><style>$text</style></head><body>After header</body>"))
+    }
+
+    @Test fun previewsNeverSplitSurrogatePairs() {
+        val prefix = "x".repeat(359)
+        for (suffix in listOf("short", "x".repeat(9000))) {
+            assertEquals(prefix, read("$prefix🌍$suffix"))
+            assertEquals(prefix.drop(1) + "🌍", read("${prefix.drop(1)}🌍$suffix"))
+        }
+    }
+
+    @Test fun compressionFormatsSurviveCancellationAndRetry() {
+        for (codec in listOf("plain", "zlib", "bz2", "bz2-legacy", "lzma2")) {
+            RandomAccessFile("src/androidTest/assets/$codec.slob", "r").use { file ->
+                val reader = SlobReader(file)
+                var checks = 0
+                assertThrows(CancellationException::class.java) {
+                    reader.get(0) { if (++checks == 2) throw CancellationException() }
+                }
+                assertEquals(codec, "A small coffeehouse.", reader.get(0)?.body)
+            }
+        }
     }
 
     @Test fun binCacheIsBoundedAndIsolatedBetweenInstalls() {

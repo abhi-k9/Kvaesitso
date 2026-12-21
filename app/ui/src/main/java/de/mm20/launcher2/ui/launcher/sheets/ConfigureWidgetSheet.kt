@@ -84,7 +84,7 @@ import androidx.compose.ui.zIndex
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import de.mm20.launcher2.calendar.CalendarRepository
-import de.mm20.launcher2.crashreporter.CrashReporter
+import de.mm20.launcher2.ui.launcher.widgets.notes.releaseNoteFile
 import de.mm20.launcher2.data.customattrs.CustomAttributesRepository
 import de.mm20.launcher2.ktx.backgroundActivityStartOptions
 import de.mm20.launcher2.ktx.isAtLeastApiLevel
@@ -1067,7 +1067,7 @@ fun ColumnScope.ConfigureCalendarWidget(
                     )
                     .build().tryLaunchUrl(
                         context,
-                        Uri.parse("https://kvaesitso.mm20.de/docs/user-guide/widgets/calendar-widget#my-calendars-dont-show-up")
+                        "https://kvaesitso.mm20.de/docs/user-guide/widgets/calendar-widget#my-calendars-dont-show-up".toUri()
                     )
             }) {
             Icon(
@@ -1097,16 +1097,7 @@ fun ConfigureNotesWidget(
                 it,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             )
-            if (widget.config.linkedFile != null) {
-                try {
-                    context.contentResolver.releasePersistableUriPermission(
-                        Uri.parse(widget.config.linkedFile),
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    )
-                } catch (e: SecurityException) {
-                    CrashReporter.logException(e)
-                }
-            }
+            if (widget.config.linkedFile != it.toString()) context.releaseNoteFile(widget.config.linkedFile)
             onWidgetUpdated(
                 widget.copy(
                     config = widget.config.copy(
@@ -1115,8 +1106,8 @@ fun ConfigureNotesWidget(
                     )
                 )
             )
-        } catch (e: SecurityException) {
-            CrashReporter.logException(e)
+        } catch (_: SecurityException) {
+            // Keep the original link if the provider cannot persist access.
         }
     }
     OutlinedCard {
@@ -1133,14 +1124,7 @@ fun ConfigureNotesWidget(
                     )
                 },
                 onClick = {
-                    try {
-                        context.contentResolver.releasePersistableUriPermission(
-                            Uri.parse(widget.config.linkedFile),
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                        )
-                    } catch (e: SecurityException) {
-                        CrashReporter.logException(e)
-                    }
+                    context.releaseNoteFile(widget.config.linkedFile)
                     onWidgetUpdated(widget.copy(config = widget.config.copy(linkedFile = null)))
                 }
             )

@@ -29,6 +29,11 @@ class MarkdownTest {
         assertNull(note.rank(queryWords("alpha missing"), "A.md"))
     }
 
+    @Test fun headingSuffixPreservesLanguageNamesAndHandlesLongWhitespace() {
+        val note = readMarkdown(sequenceOf("# Title" + " ".repeat(50000) + "###", "## C# ##"), "plan.md")
+        assertEquals(listOf("Title", "C#"), note.headings)
+    }
+
     @Test fun setextHeadingAndLiteralTrailingHash() {
         val note = readMarkdown(sequenceOf("Project plan", "============", "", "## C#", "", "Week one", "--------"), "plan.md")
         assertEquals("Project plan", note.title)

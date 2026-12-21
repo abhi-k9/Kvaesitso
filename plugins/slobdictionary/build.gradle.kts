@@ -22,3 +22,8 @@ dependencies {
     implementation(libs.commons.compress)
     androidTestImplementation(libs.androidx.uiautomator)
 }
+
+// Unit and device tests read the same dictionary fixtures.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/androidTest/assets").withPathSensitivity(PathSensitivity.RELATIVE)
+}

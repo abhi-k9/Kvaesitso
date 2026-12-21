@@ -2,7 +2,7 @@ package de.mm20.launcher2.ui.launcher.search.location
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Bundle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateOffsetAsState
@@ -249,10 +249,12 @@ fun MapTiles(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .size(20.dp)
-                            .absoluteOffset(
-                                userIndicatorOffset.x.dp,
-                                userIndicatorOffset.y.dp
-                            )
+                            .absoluteOffset {
+                                IntOffset(
+                                    userIndicatorOffset.x.dp.roundToPx(),
+                                    userIndicatorOffset.y.dp.roundToPx(),
+                                )
+                            }
                             .background(MaterialTheme.colorScheme.onTertiary, CircleShape)
                             .shadow(1.dp, CircleShape)
                     ) {
@@ -520,7 +522,7 @@ private object MockLocation : Location {
         context.tryStartActivity(
             Intent(
                 Intent.ACTION_VIEW,
-                Uri.parse("https://en.wikipedia.org/wiki/Brandenburg_Gate")
+                "https://en.wikipedia.org/wiki/Brandenburg_Gate".toUri()
             )
         )
 

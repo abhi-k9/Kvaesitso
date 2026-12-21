@@ -951,4 +951,13 @@
     <string name="missing_permission_local_network">%1$s al momento non è autorizzato a trovare dispositivi sulla rete locale.</string>
     <string name="preference_measurement_system_metric_scientific">Metrico (scientifico)</string>
     <string name="action_fix">Fisso</string>
+    <string name="plugin_type_articles">Articoli</string>
+    <string name="preference_screen_folders">Cartelle</string>
+    <string name="folder_name">Nome cartella</string>
+    <string name="new_folder_title">Nuova cartella</string>
+    <string name="menu_add_to_folder">Aggiungi a una cartella</string>
+    <string name="tag_show_as_folder">Mostra come cartella</string>
+    <string name="widget_width">Larghezza</string>
+    <string name="spacer_widget_height">Altezza</string>
+    <string name="favorites_card_all">Tutto</string>
 </resources>

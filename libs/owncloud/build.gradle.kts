@@ -26,7 +26,6 @@ dependencies {
     implementation(libs.bundles.ktor)
 
     api(project(":libs:webdav"))
-    implementation(project(":core:crashreporter"))
     implementation(project(":core:ktx"))
     implementation(project(":core:i18n"))
     implementation(project(":core:base"))

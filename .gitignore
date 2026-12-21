@@ -119,3 +119,7 @@ fabric.properties
 *.key
 keystore.properties
 signing.properties
+
+# Local validation reports
+/source-checklist.csv
+/translation-gaps.csv

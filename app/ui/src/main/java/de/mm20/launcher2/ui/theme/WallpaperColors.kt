@@ -25,7 +25,8 @@ data class WallpaperColors(
     private val hints: Int = 0,
 ) {
     val supportsDarkText: Boolean
-        get() = hints and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                hints and android.app.WallpaperColors.HINT_SUPPORTS_DARK_TEXT != 0
 
     companion object {
         @RequiresApi(Build.VERSION_CODES.O_MR1)

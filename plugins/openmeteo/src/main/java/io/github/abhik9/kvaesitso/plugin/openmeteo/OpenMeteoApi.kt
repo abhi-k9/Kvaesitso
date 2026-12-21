@@ -6,9 +6,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import java.io.IOException
+import java.io.InputStream
+import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
@@ -130,11 +132,26 @@ internal object OpenMeteoApi {
             if (code != HttpURLConnection.HTTP_OK) {
                 throw IOException("Open-Meteo returned HTTP $code")
             }
-            return connection.inputStream.bufferedReader().use { it.readText() }
+            return connection.inputStream.use(::readWeatherResponse)
         } finally {
             connection.disconnect()
         }
     }
+}
+
+// The API returns a week of hourly data or ten places. Bound decoded bytes even for gzip
+// and chunked responses, where Content-Length cannot bound the JSON parser's input.
+internal fun readWeatherResponse(input: InputStream): String {
+    val limit = 1024 * 1024
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val count = input.read(buffer)
+        if (count == -1) break
+        if (count > limit - output.size()) throw IOException("Weather response too large")
+        output.write(buffer, 0, count)
+    }
+    return output.toString("UTF-8")
 }
 
 /**
@@ -169,22 +186,23 @@ internal fun parseHourlyForecast(body: String): List<HourlyWeather> {
     // Both sets of timestamps use Unix seconds. Comparing the returned boundaries also
     // handles days that span 23 or 25 hours without assuming an offset or array stride.
     val days = java.util.TreeMap<Long, Int>()
-    dayStarts?.forEachIndexed { i, start -> start.jsonPrimitive.longOrNull?.let { days[it] = i } }
+    dayStarts?.forEachIndexed { i, start -> (start as? JsonPrimitive)?.longOrNull?.let { days[it] = i } }
 
     return times.indices.mapNotNull { i ->
-        val time = times[i].jsonPrimitive.longOrNull ?: return@mapNotNull null
+        val time = (times[i] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null
+        if (time !in 0..Long.MAX_VALUE / 1000) return@mapNotNull null
         val day = days.floorEntry(time)?.value
         HourlyWeather(
             time = time,
             temperature = temperature.doubleAt(i),
             dayMin = day?.let { minima.doubleAt(it) },
             dayMax = day?.let { maxima.doubleAt(it) },
-            humidity = humidity.doubleAt(i),
-            precipitationProbability = precipitationProbability.doubleAt(i),
+            humidity = humidity.doubleAt(i)?.takeIf { it in 0.0..100.0 },
+            precipitationProbability = precipitationProbability.doubleAt(i)?.takeIf { it in 0.0..100.0 },
             precipitation = precipitation.doubleAt(i),
             weatherCode = weatherCode.doubleAt(i)?.toInt(),
             pressure = pressure.doubleAt(i),
-            cloudCover = cloudCover.doubleAt(i),
+            cloudCover = cloudCover.doubleAt(i)?.takeIf { it in 0.0..100.0 },
             windSpeed = windSpeed.doubleAt(i),
             windDirection = windDirection.doubleAt(i),
             uvIndex = uvIndex.doubleAt(i),
@@ -203,8 +221,10 @@ internal fun parseGeocodingResults(body: String): List<GeocodingResult> {
     return results.mapNotNull { element ->
         val place = element as? JsonObject ?: return@mapNotNull null
         val name = place.string("name") ?: return@mapNotNull null
-        val lat = place["latitude"]?.jsonPrimitive?.doubleOrNull ?: return@mapNotNull null
-        val lon = place["longitude"]?.jsonPrimitive?.doubleOrNull ?: return@mapNotNull null
+        val lat = (place["latitude"] as? JsonPrimitive)?.doubleOrNull
+            ?.takeIf { it in -90.0..90.0 } ?: return@mapNotNull null
+        val lon = (place["longitude"] as? JsonPrimitive)?.doubleOrNull
+            ?.takeIf { it in -180.0..180.0 } ?: return@mapNotNull null
         val label = listOfNotNull(name, place.string("admin1"), place.string("country"))
             .filter { it.isNotBlank() }
             .distinct()
@@ -214,9 +234,9 @@ internal fun parseGeocodingResults(body: String): List<GeocodingResult> {
 }
 
 private fun JsonArray?.doubleAt(index: Int): Double? {
-    return (this?.getOrNull(index) ?: return null).jsonPrimitive.doubleOrNull
+    return (this?.getOrNull(index) as? JsonPrimitive)?.doubleOrNull?.takeIf(Double::isFinite)
 }
 
 private fun JsonObject.string(key: String): String? {
-    return (this[key] ?: return null).jsonPrimitive.contentOrNull
+    return (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim()?.takeIf(String::isNotEmpty)
 }

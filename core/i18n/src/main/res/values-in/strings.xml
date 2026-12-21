@@ -425,4 +425,18 @@
     <string name="preference_screen_plugins_summary">Kelola ekstensi yang terinstal</string>
     <string name="no_plugins_installed">Tidak ada plugin yang terpasang</string>
     <string name="preference_icon_shape_squircle">Tupai</string>
+    <string name="plugin_type_articles">Artikel</string>
+    <string name="plugin_type_calendar">Kalender</string>
+    <string name="plugin_type_filesearch">Berkas</string>
+    <string name="plugin_type_contacts">Kontak</string>
+    <string name="plugin_type_weather">Penyedia cuaca</string>
+    <string name="plugin_type_locationsearch">Pencarian tempat</string>
+    <string name="preference_screen_folders">Folder</string>
+    <string name="folder_name">Nama folder</string>
+    <string name="new_folder_title">Folder baru</string>
+    <string name="menu_add_to_folder">Tambahkan ke folder</string>
+    <string name="tag_show_as_folder">Tampilkan sebagai folder</string>
+    <string name="widget_width">Lebar</string>
+    <string name="spacer_widget_height">Tinggi</string>
+    <string name="favorites_card_all">Semua</string>
 </resources>

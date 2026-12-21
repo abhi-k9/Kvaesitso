@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.format.DateUtils
 import android.util.Log
+import androidx.core.net.toUri
 import de.mm20.launcher2.plugin.PluginApi
 import de.mm20.launcher2.plugin.QueryPluginApi
 import de.mm20.launcher2.plugin.config.QueryPluginConfig
@@ -82,8 +83,8 @@ class PluginFileProvider(
                             }
                         }.toPersistentMap(),
                         label = cursor[FileColumns.DisplayName] ?: continue,
-                        uri = cursor[FileColumns.ContentUri]?.let { Uri.parse(it) } ?: continue,
-                        thumbnailUri = cursor[FileColumns.ThumbnailUri]?.let { Uri.parse(it) },
+                        uri = cursor[FileColumns.ContentUri]?.toUri() ?: continue,
+                        thumbnailUri = cursor[FileColumns.ThumbnailUri]?.toUri(),
                         storageStrategy = config.storageStrategy,
                         isDirectory = cursor[FileColumns.IsDirectory] == true,
                         authority = pluginAuthority,
