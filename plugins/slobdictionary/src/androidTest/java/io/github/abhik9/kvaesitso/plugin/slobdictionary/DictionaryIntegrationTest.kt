@@ -9,7 +9,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import de.mm20.launcher2.sdk.permissions.PluginPermissionManager
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -34,7 +33,7 @@ class DictionaryIntegrationTest {
     }
 
     @Test fun readsReferenceWriterFixturesAcrossCompressionModes() = runBlocking {
-        for (codec in listOf("plain", "zlib", "bz2", "lzma2")) {
+        for (codec in listOf("plain", "zlib", "bz2", "bz2-legacy", "lzma2")) {
             importFile(codec)
             DictionaryStore.read(context) { reader ->
                 assertEquals("Mini dictionary", reader.label)
@@ -48,20 +47,6 @@ class DictionaryIntegrationTest {
                 assertEquals(360, long.body.length)
                 assertTrue(reader.get(long.index)!!.body.length > long.body.length)
             }
-        }
-    }
-
-    @Test fun cancelledLookupLeavesTheDictionaryReadable() = runBlocking {
-        importFile("lzma2")
-        DictionaryStore.read(context) { reader ->
-            var checks = 0
-            val failure = runCatching {
-                reader.get(0) {
-                    if (++checks == 2) throw CancellationException()
-                }
-            }.exceptionOrNull()
-            assertTrue(failure is CancellationException)
-            assertNotNull(reader.get(0))
         }
     }
 

@@ -159,7 +159,15 @@ internal class SlobReader(private val file: RandomAccessFile, private val shared
         val input = bytes.inputStream()
         val decoder = when (compression) {
             "zlib" -> InflaterInputStream(input)
-            "bz2" -> BZip2CompressorInputStream(input)
+            "bz2" -> {
+                // Before itkach/slob@994727f2a the reference writer used zlib level 9
+                // for bz2 bins. Only accept that specific header for legacy files.
+                if (bytes.size >= 2 && bytes[0] == 0x78.toByte() && bytes[1] == 0xda.toByte()) {
+                    InflaterInputStream(input)
+                } else {
+                    BZip2CompressorInputStream(input)
+                }
+            }
             "lzma2" -> LZMA2InputStream(input, 8 * 1024 * 1024)
             else -> throw IOException("Unsupported compression")
         }

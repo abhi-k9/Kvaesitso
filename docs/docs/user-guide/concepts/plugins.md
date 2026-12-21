@@ -23,10 +23,7 @@ other uses available, such as showing subscribed calendars in a widget. Previous
 results and forecasts can remain visible. To remove local data, use the plugin's own settings
 or clear its storage in Android.
 
-## Available plugins
-
-The fork packages four optional plugins with the launcher. Install the APK for the feature you
-want, open **Settings > Plugins**, select the plugin and grant access.
+## Plugins released with this fork
 
 - **Open-Meteo** supplies hourly forecasts and daily highs and lows without an API key. Open the
   plugin's weather integration settings, select Open-Meteo and choose a location.
@@ -59,10 +56,9 @@ want, open **Settings > Plugins**, select the plugin and grant access.
   Import another dictionary to switch, or tap **Remove imported copy** to free the space.
 
   The reader supports uncompressed, zlib, bzip2 and raw LZMA2 dictionaries. It displays text
-  and HTML definitions as readable text. Embedded media and split-volume dictionaries are
-  unsupported. The reader accepts bins up to 16 MiB and text entries up to 2 MiB.
-
-[Download the fork's launcher and plugin APKs](https://github.com/abhi-k9/Kvaesitso/releases/latest)
+  and HTML definitions as readable text. Older dictionaries that label zlib data as bzip2
+  are supported. The reader accepts bins up to 16 MiB and text entries up to 2 MiB. It skips
+  embedded media and requires a single-volume dictionary.
 
 ### Other providers
 
