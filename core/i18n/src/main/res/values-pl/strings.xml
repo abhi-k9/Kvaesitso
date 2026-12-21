@@ -678,4 +678,15 @@
     <string name="menu_hide_filters">Ukryj filtry</string>
     <string name="preference_search_osm_locations">OpenStreetMap</string>
     <string name="preference_search_osm_locations_summary">Przeszukaj OpenStreetMap w poszukiwaniu sklepów oraz innych obiektów w okolicy</string>
+    <string name="plugin_type_articles">Artykuły</string>
+    <string name="plugin_type_calendar">Kalendarz</string>
+    <string name="plugin_type_contacts">Kontakty</string>
+    <string name="preference_screen_folders">Foldery</string>
+    <string name="folder_name">Nazwa folderu</string>
+    <string name="new_folder_title">Nowy folder</string>
+    <string name="menu_add_to_folder">Dodaj do folderu</string>
+    <string name="tag_show_as_folder">Pokaż jako folder</string>
+    <string name="widget_width">Szerokość</string>
+    <string name="spacer_widget_height">Wysokość</string>
+    <string name="favorites_card_all">Wszystkie</string>
 </resources>

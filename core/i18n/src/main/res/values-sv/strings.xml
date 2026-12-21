@@ -322,4 +322,21 @@
     <string name="action_quit">Avsluta</string>
     <string name="menu_remove">Ta bort</string>
     <string name="help">Hjälp</string>
+    <string name="plugin_type_articles">Artiklar</string>
+    <string name="plugin_type_calendar">Kalender</string>
+    <string name="plugin_type_filesearch">Filer</string>
+    <string name="plugin_type_contacts">Kontakter</string>
+    <string name="plugin_type_weather">Väderleverantör</string>
+    <string name="plugin_type_locationsearch">Platssökning</string>
+    <string name="preference_screen_plugins">Insticksprogram</string>
+    <string name="save">Spara</string>
+    <string name="edit">Redigera</string>
+    <string name="preference_screen_folders">Mappar</string>
+    <string name="folder_name">Mappnamn</string>
+    <string name="new_folder_title">Ny mapp</string>
+    <string name="menu_add_to_folder">Lägg till i mapp</string>
+    <string name="tag_show_as_folder">Visa som mapp</string>
+    <string name="widget_width">Bredd</string>
+    <string name="spacer_widget_height">Höjd</string>
+    <string name="favorites_card_all">Alla</string>
 </resources>

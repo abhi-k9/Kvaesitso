@@ -871,4 +871,13 @@
     <string name="poi_category_stationery">Papereria</string>
     <string name="poi_category_climbing_gym">Gimnàs d\'escalada</string>
     <string name="poi_category_hackerspace">Espai hacker</string>
+    <string name="plugin_type_articles">Articles</string>
+    <string name="preference_screen_folders">Carpetes</string>
+    <string name="folder_name">Nom de la carpeta</string>
+    <string name="new_folder_title">Carpeta nova</string>
+    <string name="menu_add_to_folder">Afegeix a una carpeta</string>
+    <string name="tag_show_as_folder">Mostra com a carpeta</string>
+    <string name="widget_width">Amplada</string>
+    <string name="spacer_widget_height">Alçada</string>
+    <string name="favorites_card_all">Tot</string>
 </resources>

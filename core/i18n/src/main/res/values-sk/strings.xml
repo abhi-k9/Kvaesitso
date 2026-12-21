@@ -145,4 +145,20 @@
     <string name="confirmation_delete_shapes_scheme">Naozaj chcete odstrániť schému tvarov %1$s?</string>
     <string name="confirmation_delete_typography_scheme">Naozaj chcete odstrániť typografickú schému %1$s?</string>
     <string name="confirmation_delete_transparencies_scheme">Naozaj chcete odstrániť schému priehľadnosti %1$s?</string>
+    <string name="plugin_type_articles">Články</string>
+    <string name="plugin_type_calendar">Kalendár</string>
+    <string name="plugin_type_filesearch">Súbory</string>
+    <string name="plugin_type_contacts">Kontakty</string>
+    <string name="plugin_type_weather">Poskytovateľ počasia</string>
+    <string name="plugin_type_locationsearch">Vyhľadávanie miest</string>
+    <string name="preference_screen_plugins">Doplnky</string>
+    <string name="preference_screen_search">Vyhľadávanie</string>
+    <string name="preference_screen_folders">Priečinky</string>
+    <string name="folder_name">Názov priečinka</string>
+    <string name="new_folder_title">Nový priečinok</string>
+    <string name="menu_add_to_folder">Pridať do priečinka</string>
+    <string name="tag_show_as_folder">Zobraziť ako priečinok</string>
+    <string name="widget_width">Šírka</string>
+    <string name="spacer_widget_height">Výška</string>
+    <string name="favorites_card_all">Všetky</string>
 </resources>

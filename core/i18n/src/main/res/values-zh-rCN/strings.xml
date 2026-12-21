@@ -924,4 +924,13 @@
     <string name="search_action_private_space_unlock">解锁私密空间</string>
     <string name="action_fix">修复</string>
     <string name="missing_permission_local_network">%1$s 目前无权查找本地网络上的设备。</string>
+    <string name="plugin_type_articles">文章</string>
+    <string name="preference_screen_folders">文件夹</string>
+    <string name="folder_name">文件夹名称</string>
+    <string name="new_folder_title">新建文件夹</string>
+    <string name="menu_add_to_folder">添加到文件夹</string>
+    <string name="tag_show_as_folder">显示为文件夹</string>
+    <string name="widget_width">宽度</string>
+    <string name="spacer_widget_height">高度</string>
+    <string name="favorites_card_all">全部</string>
 </resources>

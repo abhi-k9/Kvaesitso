@@ -6,8 +6,8 @@
     </plurals>
     <string name="unit_kilometer_symbol">km</string>
     <plurals name="unit_kilometer">
-        <item quantity="one">kilóméter</item>
-        <item quantity="other">kilóméter</item>
+        <item quantity="one">kilométer</item>
+        <item quantity="other">kilométer</item>
     </plurals>
     <string name="unit_meter_symbol">m</string>
     <string name="unit_centimeter_symbol">cm</string>
@@ -52,8 +52,8 @@
     </plurals>
     <string name="unit_sqkilometer_symbol">km²</string>
     <plurals name="unit_sqkilometer">
-        <item quantity="one">négyzetkilóméter</item>
-        <item quantity="other">négyzetkilóméter</item>
+        <item quantity="one">négyzetkilométer</item>
+        <item quantity="other">négyzetkilométer</item>
     </plurals>
     <string name="unit_sqcentimeter_symbol">cm²</string>
     <plurals name="unit_sqcentimeter">
@@ -260,8 +260,8 @@
         <item quantity="other">négyzetmilliméter</item>
     </plurals>
     <plurals name="unit_kilometer_per_hour">
-        <item quantity="one">kilóméter per óra</item>
-        <item quantity="other">kilóméter per óra</item>
+        <item quantity="one">kilométer per óra</item>
+        <item quantity="other">kilométer per óra</item>
     </plurals>
     <string name="unit_degree_celsius_symbol">°C</string>
     <string name="unit_sqinch_symbol">in²</string>

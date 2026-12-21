@@ -290,4 +290,18 @@
     <string name="action_done">完了</string>
     <string name="action_install">インストール</string>
     <string name="action_quit">閉じる</string>
+    <string name="plugin_type_articles">記事</string>
+    <string name="plugin_type_calendar">カレンダー</string>
+    <string name="plugin_type_filesearch">ファイル</string>
+    <string name="plugin_type_contacts">連絡先</string>
+    <string name="plugin_type_weather">天気情報の提供元</string>
+    <string name="plugin_type_locationsearch">場所の検索</string>
+    <string name="preference_screen_folders">フォルダ</string>
+    <string name="folder_name">フォルダ名</string>
+    <string name="new_folder_title">新しいフォルダ</string>
+    <string name="menu_add_to_folder">フォルダに追加</string>
+    <string name="tag_show_as_folder">フォルダとして表示</string>
+    <string name="widget_width">幅</string>
+    <string name="spacer_widget_height">高さ</string>
+    <string name="favorites_card_all">すべて</string>
 </resources>

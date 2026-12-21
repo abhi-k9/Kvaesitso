@@ -849,4 +849,13 @@
     <string name="preference_transliteration_auto">Automatikoa</string>
     <string name="preference_value_disabled">Ezgaitua</string>
     <string name="select_tag">Etiketa hautatu</string>
+    <string name="plugin_type_articles">Artikuluak</string>
+    <string name="preference_screen_folders">Karpetak</string>
+    <string name="folder_name">Karpetaren izena</string>
+    <string name="new_folder_title">Karpeta berria</string>
+    <string name="menu_add_to_folder">Gehitu karpetara</string>
+    <string name="tag_show_as_folder">Erakutsi karpeta gisa</string>
+    <string name="widget_width">Zabalera</string>
+    <string name="spacer_widget_height">Altuera</string>
+    <string name="favorites_card_all">Guztiak</string>
 </resources>

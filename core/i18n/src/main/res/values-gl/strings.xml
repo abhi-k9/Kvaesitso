@@ -938,4 +938,13 @@
     <string name="typo_preview_medium2">Vista previa</string>
     <string name="typo_preview_long">Polo mar abaixo vai\nunha troita de pé 1234790</string>
     <string name="preference_category_donate">Apoia o desenvolvemento</string>
+    <string name="plugin_type_articles">Artigos</string>
+    <string name="preference_screen_folders">Cartafoles</string>
+    <string name="folder_name">Nome do cartafol</string>
+    <string name="new_folder_title">Novo cartafol</string>
+    <string name="menu_add_to_folder">Engadir a un cartafol</string>
+    <string name="tag_show_as_folder">Amosar como cartafol</string>
+    <string name="widget_width">Largura</string>
+    <string name="spacer_widget_height">Altura</string>
+    <string name="favorites_card_all">Todo</string>
 </resources>

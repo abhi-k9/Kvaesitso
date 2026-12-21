@@ -81,4 +81,24 @@
     <string name="file_meta_dimensions">Dimensi: %1$s</string>
     <string name="file_type_launcherbackup">%1$s salinan sandar</string>
     <string name="default_websearch_3_url">https://play.google.com/store/search?q=${1}</string>
+    <string name="plugin_type_articles">Rencana</string>
+    <string name="plugin_type_calendar">Kalendar</string>
+    <string name="plugin_type_filesearch">Fail</string>
+    <string name="plugin_type_contacts">Kenalan</string>
+    <string name="plugin_type_weather">Penyedia cuaca</string>
+    <string name="plugin_type_locationsearch">Carian tempat</string>
+    <string name="preference_screen_plugins">Pemalam</string>
+    <string name="preference_screen_search">Carian</string>
+    <string name="location_open">Dibuka</string>
+    <string name="location_closed">Ditutup</string>
+    <string name="save">Simpan</string>
+    <string name="edit">Edit</string>
+    <string name="preference_screen_folders">Folder</string>
+    <string name="folder_name">Nama folder</string>
+    <string name="new_folder_title">Folder baharu</string>
+    <string name="menu_add_to_folder">Tambah pada folder</string>
+    <string name="tag_show_as_folder">Tunjukkan sebagai folder</string>
+    <string name="widget_width">Lebar</string>
+    <string name="spacer_widget_height">Tinggi</string>
+    <string name="favorites_card_all">Semua</string>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- UnitValue displays the number separately. These plurals supply only the noun. -->
+    <issue id="ImpliedQuantity">
+        <ignore path="src/main/res/values-*/units.xml" />
+    </issue>
+</lint>

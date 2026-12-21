@@ -940,4 +940,13 @@
     <string name="favorites_skip_rows">Zeilen überspringen</string>
     <string name="action_fix">Beheben</string>
     <string name="missing_permission_local_network">%1$s darf aktuell keine Geräte im lokalen Netzwerk finden.</string>
+    <string name="plugin_type_articles">Artikel</string>
+    <string name="preference_screen_folders">Ordner</string>
+    <string name="folder_name">Ordnername</string>
+    <string name="new_folder_title">Neuer Ordner</string>
+    <string name="menu_add_to_folder">Zu Ordner hinzufügen</string>
+    <string name="tag_show_as_folder">Als Ordner anzeigen</string>
+    <string name="widget_width">Breite</string>
+    <string name="spacer_widget_height">Höhe</string>
+    <string name="favorites_card_all">Alle</string>
 </resources>

@@ -137,4 +137,21 @@
     <string name="plugin_type_weather">Fornitor de tempore</string>
     <string name="more_information">Plus de information</string>
     <string name="tag_exists_message">Jam existe un etiquetta con iste nomine. Si tu continua, ambe etiquettas essera fusionate.</string>
+    <string name="plugin_type_articles">Articulos</string>
+    <string name="plugin_type_calendar">Calendario</string>
+    <string name="plugin_type_filesearch">Files</string>
+    <string name="plugin_type_contacts">Contactos</string>
+    <string name="plugin_type_locationsearch">Recerca de locos</string>
+    <string name="preference_screen_plugins">Extensiones</string>
+    <string name="preference_screen_search">Recerca</string>
+    <string name="location_open">Aperte</string>
+    <string name="location_closed">Claudite</string>
+    <string name="preference_screen_folders">Dossieres</string>
+    <string name="folder_name">Nomine del dossier</string>
+    <string name="new_folder_title">Nove dossier</string>
+    <string name="menu_add_to_folder">Adder a un dossier</string>
+    <string name="tag_show_as_folder">Monstrar como dossier</string>
+    <string name="widget_width">Largor</string>
+    <string name="spacer_widget_height">Altor</string>
+    <string name="favorites_card_all">Totes</string>
 </resources>

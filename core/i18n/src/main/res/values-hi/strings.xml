@@ -17,4 +17,25 @@
     <string name="action_done">पूर्ण</string>
     <string name="menu_share">भेजें</string>
     <string name="menu_launch">शुरू करें</string>
+    <string name="plugin_type_articles">लेख</string>
+    <string name="plugin_type_calendar">कैलेंडर</string>
+    <string name="plugin_type_filesearch">फ़ाइलें</string>
+    <string name="plugin_type_contacts">संपर्क</string>
+    <string name="plugin_type_weather">मौसम की जानकारी देने वाली सेवा</string>
+    <string name="plugin_type_locationsearch">जगहें खोजें</string>
+    <string name="preference_screen_plugins">प्लगइन</string>
+    <string name="preference_screen_search">खोज</string>
+    <string name="save">सेव करें</string>
+    <string name="edit">बदलाव करें</string>
+    <string name="settings">सेटिंग</string>
+    <string name="menu_delete">मिटाएँ</string>
+    <string name="menu_remove">हटाएँ</string>
+    <string name="preference_screen_folders">फ़ोल्डर</string>
+    <string name="folder_name">फ़ोल्डर का नाम</string>
+    <string name="new_folder_title">नया फ़ोल्डर</string>
+    <string name="menu_add_to_folder">फ़ोल्डर में जोड़ें</string>
+    <string name="tag_show_as_folder">फ़ोल्डर के रूप में दिखाएँ</string>
+    <string name="widget_width">चौड़ाई</string>
+    <string name="spacer_widget_height">ऊँचाई</string>
+    <string name="favorites_card_all">सभी</string>
 </resources>

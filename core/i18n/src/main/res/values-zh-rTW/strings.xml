@@ -921,4 +921,13 @@
     <string name="missing_permission_local_network">尚未允許 %1$s 在區域網路上尋找裝置。</string>
     <string name="favorites_skip_rows">跳過行數</string>
     <string name="preference_measurement_system_metric_scientific">公制（科學記號）</string>
+    <string name="plugin_type_articles">文章</string>
+    <string name="preference_screen_folders">資料夾</string>
+    <string name="folder_name">資料夾名稱</string>
+    <string name="new_folder_title">新增資料夾</string>
+    <string name="menu_add_to_folder">加入資料夾</string>
+    <string name="tag_show_as_folder">顯示為資料夾</string>
+    <string name="widget_width">寬度</string>
+    <string name="spacer_widget_height">高度</string>
+    <string name="favorites_card_all">全部</string>
 </resources>

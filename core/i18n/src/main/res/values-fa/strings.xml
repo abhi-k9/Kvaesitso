@@ -397,7 +397,7 @@
     <string name="weather_forecast_wind">باد</string>
     <string name="weather_forecast_precipitation">بارندگی</string>
     <plurals name="departure_time_in">
-        <item quantity="one">در یک دقیقه</item>
+        <item quantity="one">در %1$d دقیقه</item>
         <item quantity="other">در %1$d دقیقه</item>
     </plurals>
     <plurals name="calendar_search_enabled_lists">
@@ -790,4 +790,14 @@
     <string name="preference_theme">پوسته</string>
     <string name="missing_permission_files_search">دسترسی به کل حافظه برای جستجو در پرونده‌های محلی لازم است.</string>
     <string name="departure_time_departed">جدا شده</string>
+    <string name="plugin_type_articles">مقاله‌ها</string>
+    <string name="plugin_type_contacts">مخاطبین</string>
+    <string name="preference_screen_folders">پوشه‌ها</string>
+    <string name="folder_name">نام پوشه</string>
+    <string name="new_folder_title">پوشهٔ جدید</string>
+    <string name="menu_add_to_folder">افزودن به پوشه</string>
+    <string name="tag_show_as_folder">نمایش به‌صورت پوشه</string>
+    <string name="widget_width">عرض</string>
+    <string name="spacer_widget_height">ارتفاع</string>
+    <string name="favorites_card_all">همه</string>
 </resources>

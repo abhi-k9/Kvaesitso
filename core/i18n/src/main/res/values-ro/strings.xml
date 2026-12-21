@@ -533,4 +533,18 @@
     <string name="preference_search_local_calendar_summary">Căutați calendare pe acest dispozitiv</string>
     <string name="gesture_action_launch_app">Lansează aplicație</string>
     <string name="gesture_action_notifications">Deschide panoul de notificări</string>
+    <string name="plugin_type_articles">Articole</string>
+    <string name="plugin_type_calendar">Calendar</string>
+    <string name="plugin_type_filesearch">Fișiere</string>
+    <string name="plugin_type_contacts">Contacte</string>
+    <string name="plugin_type_weather">Furnizor de date meteo</string>
+    <string name="plugin_type_locationsearch">Căutare de locuri</string>
+    <string name="preference_screen_folders">Dosare</string>
+    <string name="folder_name">Numele dosarului</string>
+    <string name="new_folder_title">Dosar nou</string>
+    <string name="menu_add_to_folder">Adaugă în dosar</string>
+    <string name="tag_show_as_folder">Afișează ca dosar</string>
+    <string name="widget_width">Lățime</string>
+    <string name="spacer_widget_height">Înălțime</string>
+    <string name="favorites_card_all">Toate</string>
 </resources>

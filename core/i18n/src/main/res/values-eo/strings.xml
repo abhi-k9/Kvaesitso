@@ -34,4 +34,26 @@
     <string name="owncloud_password">Pasvorto</string>
     <string name="date_tomorrow">Morgaŭo</string>
     <string name="weather_condition_unknown">Nekonata</string>
+    <string name="plugin_type_articles">Artikoloj</string>
+    <string name="plugin_type_calendar">Kalendaro</string>
+    <string name="plugin_type_filesearch">Dosieroj</string>
+    <string name="plugin_type_contacts">Kontaktoj</string>
+    <string name="plugin_type_weather">Veterprovizanto</string>
+    <string name="plugin_type_locationsearch">Serĉo de lokoj</string>
+    <string name="preference_screen_plugins">Kromprogramoj</string>
+    <string name="preference_screen_search">Serĉo</string>
+    <string name="location_open">Malfermita</string>
+    <string name="location_closed">Fermita</string>
+    <string name="edit">Redakti</string>
+    <string name="menu_back">Reen</string>
+    <string name="menu_delete">Forigi</string>
+    <string name="menu_app_info">Informoj pri la apo</string>
+    <string name="preference_screen_folders">Dosierujoj</string>
+    <string name="folder_name">Nomo de dosierujo</string>
+    <string name="new_folder_title">Nova dosierujo</string>
+    <string name="menu_add_to_folder">Aldoni al dosierujo</string>
+    <string name="tag_show_as_folder">Montri kiel dosierujon</string>
+    <string name="widget_width">Larĝo</string>
+    <string name="spacer_widget_height">Alto</string>
+    <string name="favorites_card_all">Ĉiuj</string>
 </resources>

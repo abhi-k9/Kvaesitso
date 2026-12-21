@@ -300,4 +300,19 @@
     <string name="preference_icon_pack_summary_empty">কোনো আইকন প্যাক ইনস্টল করা নেই</string>
     <string name="preference_cards_shape">আকৃতি</string>
     <string name="preference_location">অবস্থান</string>
+    <string name="plugin_type_articles">নিবন্ধ</string>
+    <string name="plugin_type_calendar">ক্যালেন্ডার</string>
+    <string name="plugin_type_filesearch">ফাইল</string>
+    <string name="plugin_type_contacts">পরিচিতি</string>
+    <string name="plugin_type_weather">আবহাওয়ার তথ্য প্রদানকারী</string>
+    <string name="plugin_type_locationsearch">স্থান অনুসন্ধান</string>
+    <string name="preference_screen_search">অনুসন্ধান</string>
+    <string name="preference_screen_folders">ফোল্ডারসমূহ</string>
+    <string name="folder_name">ফোল্ডারের নাম</string>
+    <string name="new_folder_title">নতুন ফোল্ডার</string>
+    <string name="menu_add_to_folder">ফোল্ডারে যোগ করুন</string>
+    <string name="tag_show_as_folder">ফোল্ডার হিসেবে দেখান</string>
+    <string name="widget_width">প্রস্থ</string>
+    <string name="spacer_widget_height">উচ্চতা</string>
+    <string name="favorites_card_all">সব</string>
 </resources>

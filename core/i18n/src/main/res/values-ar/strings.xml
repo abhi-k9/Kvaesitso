@@ -972,4 +972,13 @@
         <item quantity="many">+%1$d مهمة لم تكتمل</item>
         <item quantity="other">+%1$d مهمة لم تكتمل</item>
     </plurals>
+    <string name="plugin_type_articles">مقالات</string>
+    <string name="preference_screen_folders">المجلدات</string>
+    <string name="folder_name">اسم المجلد</string>
+    <string name="new_folder_title">مجلد جديد</string>
+    <string name="menu_add_to_folder">إضافة إلى مجلد</string>
+    <string name="tag_show_as_folder">عرض كمجلد</string>
+    <string name="widget_width">العرض</string>
+    <string name="spacer_widget_height">الارتفاع</string>
+    <string name="favorites_card_all">الكل</string>
 </resources>

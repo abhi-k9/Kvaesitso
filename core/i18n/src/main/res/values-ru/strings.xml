@@ -962,4 +962,13 @@
     <string name="typo_preview_medium2">Экземпляр</string>
     <string name="typo_preview_long">В чащах юга жил\nцитрус 1234790</string>
     <string name="preference_category_donate">Поддержите разработку</string>
+    <string name="plugin_type_articles">Статьи</string>
+    <string name="preference_screen_folders">Папки</string>
+    <string name="folder_name">Название папки</string>
+    <string name="new_folder_title">Новая папка</string>
+    <string name="menu_add_to_folder">Добавить в папку</string>
+    <string name="tag_show_as_folder">Показывать как папку</string>
+    <string name="widget_width">Ширина</string>
+    <string name="spacer_widget_height">Высота</string>
+    <string name="favorites_card_all">Все</string>
 </resources>

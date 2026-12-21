@@ -960,4 +960,13 @@
     <string name="missing_permission_local_network">У %1$s пакуль што няма дазволу на знаходжанне прылад у лакальнай сетцы.</string>
     <string name="favorites_skip_rows">Прапусціць радкі</string>
     <string name="preference_measurement_system_metric_scientific">Метрычная (навуковая)</string>
+    <string name="plugin_type_articles">Артыкулы</string>
+    <string name="preference_screen_folders">Папкі</string>
+    <string name="folder_name">Назва папкі</string>
+    <string name="new_folder_title">Новая папка</string>
+    <string name="menu_add_to_folder">Дадаць у папку</string>
+    <string name="tag_show_as_folder">Паказваць як папку</string>
+    <string name="widget_width">Шырыня</string>
+    <string name="spacer_widget_height">Вышыня</string>
+    <string name="favorites_card_all">Усе</string>
 </resources>
