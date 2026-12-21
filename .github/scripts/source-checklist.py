@@ -5,6 +5,8 @@ The file checks are mechanical. Read the diff and run the Android and docs tests
 Only object IDs and paths appear in the output, never the text of a suspected credential.
 """
 import argparse
+import ast
+from collections import defaultdict
 import csv
 import io
 import json
@@ -12,6 +14,7 @@ from pathlib import PurePosixPath
 import re
 import subprocess
 import sys
+import tomllib
 import xml.etree.ElementTree as xml
 import zipfile
 
@@ -34,6 +37,12 @@ def tree(revision):
     return result
 
 
+SIGNATURES = {
+    ".png": b"\x89PNG\r\n\x1a\n", ".webp": b"RIFF", ".jpg": b"\xff\xd8\xff",
+    ".slob": b"!-1SLOB\x1f", ".woff": b"wOFF", ".woff2": b"wOF2", ".ttf": b"\0\1\0\0",
+}
+
+
 def check(path, content):
     ext = PurePosixPath(path).suffix.lower()
     if ext == ".jar":
@@ -41,8 +50,10 @@ def check(path, content):
             if archive.testzip() is not None:
                 raise ValueError("corrupt JAR")
         return "JAR integrity"
-    if ext in {".png", ".webp", ".jpg", ".slob", ".woff", ".woff2", ".ttf"}:
-        return "binary inventory"
+    if ext in SIGNATURES:
+        if not content.startswith(SIGNATURES[ext]) or (ext == ".webp" and content[8:12] != b"WEBP"):
+            raise ValueError("unexpected binary header")
+        return "binary header"
     if PRIVATE.search(content):
         raise ValueError("possible private credential")
     text = content.decode("utf-8-sig")
@@ -52,7 +63,53 @@ def check(path, content):
     if ext == ".json":
         json.loads(text)
         return "JSON and credential scan"
+    if ext == ".toml":
+        tomllib.loads(text)
+        return "TOML and credential scan"
+    if ext == ".py":
+        ast.parse(text)
+        return "Python syntax and credential scan"
+    if ext == ".sh" or path == "gradlew":
+        shell = "sh" if path == "gradlew" else "bash"
+        if subprocess.run([shell, "-n"], input=content, stderr=subprocess.DEVNULL).returncode:
+            raise ValueError("invalid shell script")
+        return "shell syntax and credential scan"
     return "UTF-8 and credential scan"
+
+
+def read_blob(git, oid):
+    git.stdin.write((oid + "\n").encode())
+    git.stdin.flush()
+    header = git.stdout.readline().split()
+    if len(header) != 3 or header[1] != b"blob":
+        raise RuntimeError(f"Expected a Git blob for {oid}")
+    content = git.stdout.read(int(header[2]))
+    if git.stdout.read(1) != b"\n":
+        raise RuntimeError(f"Incomplete Git object for {oid}")
+    return content
+
+
+def translation_keys(content):
+    return {
+        (item.tag, item.attrib["name"]) for item in xml.fromstring(content)
+        if item.tag in {"string", "plurals", "string-array"} and item.get("translatable") != "false"
+    }
+
+
+def check_coverage(before, after):
+    """Compare each existing locale with its own gaps, including regional variants."""
+    failed = False
+    for group, previous in sorted(before.items()):
+        module, locale = group
+        if locale == "values" or not previous:
+            continue
+        defaults = (module, "values")
+        old_gaps = before[defaults] - previous
+        new_gaps = after[defaults] - after[group]
+        for kind, key in sorted(new_gaps - old_gaps):
+            print(f"New translation gap in {module}/{locale} for {kind} {key}", file=sys.stderr)
+            failed = True
+    return not failed
 
 
 def main():
@@ -62,6 +119,7 @@ def main():
     args = parser.parse_args()
     before = tree(args.base) if args.base else {}
     after = tree(args.revision)
+    old_keys, new_keys = defaultdict(set), defaultdict(set)
     rows = csv.writer(sys.stdout)
     rows.writerow(["path", "change", "git_object", "check", "result"])
     failed = False
@@ -77,22 +135,27 @@ def main():
                     change = "added"
                 else:
                     change = "unchanged" if before[path] == oid else "modified"
-            git.stdin.write((oid + "\n").encode())
-            git.stdin.flush()
-            header = git.stdout.readline().split()
-            if len(header) != 3 or header[1] != b"blob":
-                raise RuntimeError(f"Expected a Git blob for {path}")
-            content = git.stdout.read(int(header[2]))
-            if git.stdout.read(1) != b"\n":
-                raise RuntimeError(f"Incomplete Git object for {path}")
+            content = read_blob(git, oid)
             try:
                 result = check(path, content)
-            except (ValueError, xml.ParseError, zipfile.BadZipFile) as error:
+                # English and gender variants intentionally inherit most of their resources.
+                resource = re.fullmatch(
+                    r"(core/i18n|plugins/sdk)/src/main/res/(values(?:-[a-z]{2,3}(?:-r[A-Z]{2})?)?)/[^/]+\.xml",
+                    path,
+                )
+                if args.base and resource and not resource[2].startswith("values-en"):
+                    group = resource.groups()
+                    if path in before:
+                        old = read_blob(git, before[path]) if change == "modified" else content
+                        old_keys[group].update(translation_keys(old))
+                    if path in after:
+                        new_keys[group].update(translation_keys(content))
+            except (ValueError, SyntaxError, xml.ParseError, zipfile.BadZipFile) as error:
                 rows.writerow([path, change, oid, type(error).__name__, "review"])
                 failed = True
             else:
                 rows.writerow([path, change, oid, result, "checked"])
-    return int(failed or git.returncode != 0)
+    return int(failed or git.returncode != 0 or not check_coverage(old_keys, new_keys))
 
 
 if __name__ == "__main__":

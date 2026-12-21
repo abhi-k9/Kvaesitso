@@ -119,11 +119,10 @@ a `condition`, an `icon`, a `location` name, and a `provider` name.
 
 <!--@include: ./common/_plugin_state.md-->
 
-## Examples
+## Example
 
-- [OpenWeatherMap plugin](https://github.com/Kvaesitso/Plugin-OpenWeatherMap)
-- [Breezy Weather plugin](https://github.com/Kvaesitso/Plugin-BreezyWeather)
-- [HERE plugin](https://github.com/Kvaesitso/Plugin-HERE)
+See [`OpenMeteoWeatherProvider`](https://github.com/abhi-k9/Kvaesitso/blob/main/plugins/openmeteo/src/main/java/io/github/abhik9/kvaesitso/plugin/openmeteo/OpenMeteoWeatherProvider.kt)
+in the fork’s `plugins/openmeteo` module.
 
 ## Migrating older weather icons
 

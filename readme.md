@@ -4,7 +4,7 @@
 
 Kvaesitso is a search focused, free and open source launcher for Android. This is a fork of
 [MM2-0/Kvaesitso](https://github.com/MM2-0/Kvaesitso) with folders, more app list options, MET
-Norway weather, performance work and many bug fixes. It follows upstream and merges its changes.
+Norway weather, performance work and many bug fixes. The fork incorporates compatible fixes from upstream.
 
 [Installation and signature verification](docs/docs/user-guide/index.md) · [Plugins](docs/docs/user-guide/concepts/plugins.md) · [Privacy](docs/privacy-policy.md)
 
@@ -104,11 +104,9 @@ them, then turn them on in Settings > Plugins. The [plugin guide](docs/docs/user
 covers source switches, offline behavior and access recovery. Developers can follow the
 [search, backup and release guide](docs/docs/developer-guide/project-structure/fork-maintenance.md).
 
-- **Open-Meteo**: free weather forecasts for the whole world, without an API key, from the best
-  weather model for each place. Choose it in Settings > Integrations > Weather
-- **Calendar feeds**: events from calendar subscriptions (.ics or webcal links), e.g. holidays,
-  sports schedules or school calendars, in the search and the calendar widget. Add the feeds in
-  the plugin's settings
+- **Open-Meteo** provides forecasts without an API key. Choose it in Settings > Integrations > Weather.
+- **Calendar Feeds** adds ICS subscriptions to search and the calendar widget. Add an HTTPS or
+  webcal address in the plugin settings.
 - **Markdown Notes** searches filenames, titles, headings and tags in a local folder. Choose a folder
   in the plugin settings, enable file search, then open a result in a Markdown viewer or editor.
 - **Offline Dictionary** adds local article search. Import a single-file SLOB dictionary, enable Dictionary entries, and search by headword or prefix with network search off.
@@ -125,8 +123,8 @@ information before sharing any crash text. The crash reporter opens a blank issu
 
 ## Translations
 
-New strings in this fork are in English only for now. To help translate Kvaesitso, see
-[how to translate the project](https://kvaesitso.mm20.de/docs/contributor-guide/i18n).
+Some labels still fall back to English. The [translation guide](docs/docs/contributor-guide/i18n.md)
+covers upstream Weblate, fork-specific resources and the per-language lint report.
 
 ## Thanks to
 

@@ -40,7 +40,7 @@ item and uses `refresh` to distinguish unchanged, unavailable and updated copies
   preview tries the first 8 KiB and falls back to the full article for anchors or short text.
 - Calendar Feeds validates the component stack before publishing a download. Feed edits and
   deletion share a short lock with publication. HTTP requests run outside that lock.
-  Conditional requests can reuse a saved body. Match event text after recording all overrides
+  Downloads are limited to 20 MiB. Conditional requests can reuse a saved body. Match event text after recording all overrides
   and before expanding recurrence rules. Count only valid local times in recurring events.
 - Weather uses WorkManager for periodic and immediate updates. Compare settings without
   worker-written timestamps and locations to avoid scheduling loops. A worker can start in a
@@ -75,7 +75,7 @@ Choose a local base commit or tag for the comparison.
 python3 .github/scripts/source-checklist.py --base origin/main > ../source-checklist.csv
 ```
 
-The script reads Git objects. Uncommitted edits, generated build output and machine settings stay
+The script requires Python 3.11 or later and reads Git objects. Uncommitted edits, generated build output and machine settings stay
 out of the report. Each row names the path, change, object ID and automated check. A row marked
 `review` needs inspection. A checked row records what the script ran. Review code changes and
 permissions separately, and keep the CSV outside the repository.
@@ -94,11 +94,17 @@ bash .github/scripts/test-plugin-apks.sh
 ```
 
 The second command needs a connected device or emulator. The **Smoke tests (fork)** workflow
-can run the same checks with Android 15 by enabling `plugin_device_tests`. Exercise a package
+runs the source inventory and JVM tests. For one full check of a branch, enable both options
+in the same dispatch. `plugin_device_tests` runs all four providers on an Android 15 emulator.
+`full_validation` builds the five release APKs, Android lint reports, SDK reference and user
+guides. Download the source checklist and [translation report](../../contributor-guide/i18n)
+from the run. The workflow does not publish APKs or deploy the documentation.
+
+On a device, exercise a package
 toggle during a query, a revoked folder grant, a broken feed followed by Retry, a replacement
 dictionary and a failed backup page. Test an older backup before changing the format.
 
-The launcher and plugin APKs share one Android version code. `plugins/build.gradle.kts`
+The release workflow assigns the same Android version code to the launcher and all four plugins. `plugins/build.gradle.kts`
 holds common Android settings. Add new plugin modules to `.github/scripts/plugin-apks.sh`
 to include them in the device tests, build and signing steps. Keep application IDs and file
 suffixes stable across releases.

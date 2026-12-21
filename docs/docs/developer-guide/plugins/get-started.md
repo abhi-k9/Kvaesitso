@@ -4,8 +4,7 @@
 
 Plugins are separate Android apps. The launcher discovers their content providers through
 the manifest. The fork builds `:plugins:sdk` and its public dependency `:core:shared` from
-the same checkout. Both use `pluginSdk` in `gradle/libs.versions.toml` (currently
-`2.4.0-fork.1`). The upstream Maven artifact can differ, particularly for article search.
+the same checkout. Both use `pluginSdk` in `gradle/libs.versions.toml`. The upstream Maven artifact can differ, particularly for article search.
 
 For an in-tree plugin, follow `plugins/markdownnotes` and add the SDK in the plugin module.
 
@@ -38,21 +37,14 @@ your implementation. Give each provider a unique authority that remains stable a
 - `android:authorities` must be a globally unique name. It is a good practice to prefix it with your
   app's package name and add a unique suffix.
   > [!WARNING]
-  > You must not change this later or things will break.
+  > Keep the authority stable across upgrades. Saved references and source settings depend on it.
 - The `<intent-filter />` lets Kvaesitso know that this content provider is a plugin.
 
-## Next steps
+## Provider guides
 
-Your next steps depend on the type of plugin that you want to develop:
-
-- Weather provider
-  plugin: [Weather Provider](/docs/developer-guide/plugins/plugin-types/weather.html)
-- File search
-  plugin: [File Search Provider](/docs/developer-guide/plugins/plugin-types/file-search.html)
-- Places search
-  plugin: [Places Search Provider](/docs/developer-guide/plugins/plugin-types/places-search.html)
-- Contact search
-  plugin: [Contact Search Provider](/docs/developer-guide/plugins/plugin-types/contact-search.html)
-- [Article search provider](./plugin-types/article-search.md) for offline dictionaries and other reference material.
-- Calendar provider
-  plugin: [Calendar Provider](/docs/developer-guide/plugins/plugin-types/calendar.html)
+- [Weather forecasts and locations](./plugin-types/weather.md)
+- [File search](./plugin-types/file-search.md)
+- [Place search](./plugin-types/places-search.md)
+- [Contact search](./plugin-types/contact-search.md)
+- [Article search and offline dictionaries](./plugin-types/article-search.md)
+- [Calendar events and tasks](./plugin-types/calendar.md)

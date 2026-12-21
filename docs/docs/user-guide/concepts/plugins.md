@@ -1,40 +1,21 @@
 # Plugins
 
-Plugins are a way to extend the launcher's functionality. Plugins act as data providers for several
-launcher components.
-
 The launcher supports six provider types. Weather providers supply forecasts. File, place, article and
 contact providers add search results. Calendar providers supply events to search and the calendar widget.
 
-## Usage
+## Install and activate a plugin
 
-### Installation
+1. Download the plugin APK from the [same fork release](https://github.com/abhi-k9/Kvaesitso/releases/latest)
+   as your launcher. Install it as a separate Android app.
+2. Open **Settings > Plugins** in the launcher. Select the plugin and turn it on. If Android
+   opens the provider’s permission screen, grant access only if you trust the provider.
+3. Open the plugin’s settings to choose its data source. Follow any setup prompt on the page.
+4. Turn on the search sources you want on the plugin page. For weather, choose the provider
+   under **Settings > Integrations > Weather**. Calendar widgets have their own calendar selection.
 
-Plugins are installed the same way as any other app. You can either download them from an app store,
-or install them manually as APK files.
+<img src="/img/plugin-configuration.png" width="300" alt="Plugin setup prompt"/>
 
-### Activation
-
-After the plugin has been installed, it needs to be activated in the launcher settings. To do this,
-go to settings > plugins, tap on the plugin you want to activate, and enable it. The plugin will
-show a permission dialog. Tap on "Allow" to give the launcher the necessary permission to access
-the plugin's data.
-
-Next, you may or may not need to perform steps to configure the plugin. For example, a plugin might
-require you to sign in with an account in order to use it. A banner is shown when additional
-configuration steps are needed:
-
-<img src="/img/plugin-configuration.png" width="300"/>
-
-Last but not least, you need to enable the plugin functionalities that you want to use.
-
-For weather plugins, you need to change the weather integration settings to use the plugin as
-weather provider.
-
-For search plugins, you need to enable the search provider in search settings. Shortcuts to these
-settings are available on the plugin's settings page.
-
-### Pausing a plugin
+## Pausing a plugin
 
 Turn off the plugin in **Settings > Plugins** to stop new searches and weather requests.
 The launcher remembers which sources you selected. Turning off just a search source leaves
@@ -83,7 +64,9 @@ want, open **Settings > Plugins**, select the plugin and grant access.
 
 [Download the fork's launcher and plugin APKs](https://github.com/abhi-k9/Kvaesitso/releases/latest)
 
-Other providers include the following plugins.
+### Other providers
+
+These projects are distributed separately. Check their own release and compatibility notes.
 
 - **OneDrive plugin**: adds OneDrive file
   search [[GitHub]](https://github.com/Kvaesitso/Plugin-OneDrive) [[Download]](https://fdroid.mm20.de/app/de.mm20.launcher2.plugin.onedrive)
@@ -102,9 +85,7 @@ Other providers include the following plugins.
 
 Kvaesitso integrates with Breezy Weather and Tasks.org directly. Choose Breezy Weather in the
 launcher’s weather settings. For Tasks.org, grant task access and select the task lists you want
-in search or the calendar widget. These integrations supersede the standalone
-[Breezy Weather plugin](https://github.com/Kvaesitso/Plugin-BreezyWeather) and
-[Tasks.org plugin](https://github.com/Kvaesitso/Plugin-TasksOrg).
+in search or the calendar widget. Both integrations work without a separate plugin APK.
 
 ## Plugin development
 

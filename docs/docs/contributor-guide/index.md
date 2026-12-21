@@ -1,7 +1,5 @@
----
-sidebar_position: 0
----
+# Contributing to the fork
 
-# Get Involved
-
-You want to get involved and support the development? Whether you can code or not, there are a lot of ways you can support the development.
+- [Report a bug](./report-bugs) with steps to reproduce it and a sanitized example.
+- [Suggest a feature](./feature-requests) or [submit a pull request](./pull-requests).
+- [Translate launcher and plugin resources](./i18n) and check the result on Android.

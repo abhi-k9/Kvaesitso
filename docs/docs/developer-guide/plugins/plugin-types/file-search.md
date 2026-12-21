@@ -95,6 +95,7 @@ return `null`. In this case, the launcher will remove it from its database.
 
 <!--@include: ./common/_plugin_state.md-->
 
-## Examples
+## Example
 
-- [OneDrive plugin](https://github.com/Kvaesitso/Plugin-OneDrive)
+See [`NotesProvider`](https://github.com/abhi-k9/Kvaesitso/blob/main/plugins/markdownnotes/src/main/java/io/github/abhik9/kvaesitso/plugin/markdownnotes/NotesProvider.kt)
+in the fork’s `plugins/markdownnotes` module.
