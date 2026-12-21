@@ -9,10 +9,9 @@ android {
 dependencies {
     implementation(libs.bundles.kotlin)
     implementation(libs.androidx.core)
-    implementation(libs.androidx.appcompat)
+    testImplementation(libs.junit)
 
     implementation(libs.bundles.ktor)
 
-    implementation(project(":core:crashreporter"))
     implementation(project(":core:ktx"))
 }

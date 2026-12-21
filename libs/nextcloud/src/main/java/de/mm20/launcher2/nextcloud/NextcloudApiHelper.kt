@@ -22,7 +22,6 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLParserException
@@ -37,12 +36,17 @@ import java.io.IOException
 
 class NextcloudApiHelper(val context: Context) {
 
-
-    private val httpClient by lazy {
+    // Sign-in can target a different account or server. Only account operations use saved credentials.
+    private val loginClient by lazy {
         HttpClient {
             install(ContentNegotiation) {
                 json(Json.Lenient)
             }
+        }
+    }
+
+    private val httpClient by lazy {
+        loginClient.config {
             defaultRequest {
                 val user = getUserName()
                 val token = getToken()
@@ -93,7 +97,7 @@ class NextcloudApiHelper(val context: Context) {
      */
     internal suspend fun startLoginFlow(serverUrl: String): LoginFlowResponse? {
         val response = try {
-            httpClient.post {
+            loginClient.post {
                 url {
                     takeFrom(serverUrl)
                     path("index.php", "login", "v2")
@@ -101,22 +105,19 @@ class NextcloudApiHelper(val context: Context) {
                 header(HttpHeaders.UserAgent, context.getString(R.string.app_name))
             }
         } catch (e: IOException) {
-            Log.e("NextcloudApiHelper", "HTTP error", e)
+            Log.w("NextcloudApiHelper", "HTTP error")
             null
         } catch (e: URLParserException) {
             // Invalid URL
-            Log.e("NextcloudApiHelper", "HTTP error", e)
+            Log.w("NextcloudApiHelper", "HTTP error")
             null
         } catch (e: IllegalArgumentException) {
             // Invalid URL (rejected by OkHttp, e.g. invalid host)
-            Log.e("NextcloudApiHelper", "HTTP error", e)
+            Log.w("NextcloudApiHelper", "HTTP error")
             null
         }
         if (response?.status != HttpStatusCode.OK) {
-            Log.e(
-                "NextcloudApiHelper",
-                "Invalid response: ${response?.status} ${runCatching { response?.bodyAsText() }.getOrNull()}"
-            )
+            Log.w("NextcloudApiHelper", "Sign-in status: ${response?.status?.value}")
             return null
         }
 
@@ -127,7 +128,7 @@ class NextcloudApiHelper(val context: Context) {
         } catch (e: Exception) {
             // Not SerializationException: body() throws JsonConvertException for invalid JSON, and
             // NoTransformationFoundException if the response isn't JSON at all
-            Log.e("NextcloudApiHelper", "Invalid response body", e)
+            Log.w("NextcloudApiHelper", "Invalid response body")
             null
         }
     }
@@ -135,21 +136,18 @@ class NextcloudApiHelper(val context: Context) {
     /** Poll the endpoint issued for this browser sign-in to retrieve the resulting app password. */
     internal suspend fun pollLoginFlow(loginFlow: LoginFlowResponse): LoginPollResponse? {
         val response = try {
-            httpClient.submitForm(
+            loginClient.submitForm(
                 url = loginFlow.poll.endpoint,
                 formParameters = parameters {
                     append("token", loginFlow.poll.token)
                 }
             )
         } catch (e: IOException) {
-            Log.e("NextcloudApiHelper", "HTTP error", e)
+            Log.w("NextcloudApiHelper", "HTTP error")
             null
         }
         if (response?.status != HttpStatusCode.OK) {
-            Log.e(
-                "NextcloudApiHelper",
-                "Invalid response: ${response?.status} ${runCatching { response?.bodyAsText() }.getOrNull()}"
-            )
+            Log.w("NextcloudApiHelper", "Sign-in status: ${response?.status?.value}")
             return null
         }
 
@@ -160,7 +158,7 @@ class NextcloudApiHelper(val context: Context) {
         } catch (e: Exception) {
             // Not SerializationException: body() throws JsonConvertException for invalid JSON, and
             // NoTransformationFoundException if the response isn't JSON at all
-            Log.e("NextcloudApiHelper", "Invalid response body", e)
+            Log.w("NextcloudApiHelper", "Invalid response body")
             null
         }
     }
@@ -205,8 +203,10 @@ class NextcloudApiHelper(val context: Context) {
                 }
                 header("OCS-APIRequest", "true")
             }
-        } catch (e: Exception) {
-            Log.e("NextcloudApiHelper", "HTTP error", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            Log.w("NextcloudApiHelper", "HTTP error")
             return getUserName()
         }
 
@@ -226,7 +226,7 @@ class NextcloudApiHelper(val context: Context) {
         } catch (e: Exception) {
             // Not SerializationException: body() throws JsonConvertException for invalid JSON, and
             // NoTransformationFoundException if the response isn't JSON at all
-            Log.e("NextcloudApiHelper", "Invalid response body", e)
+            Log.w("NextcloudApiHelper", "Invalid response body")
             return getUserName()
         }
 
@@ -259,6 +259,7 @@ class NextcloudApiHelper(val context: Context) {
             putString("server", server)
             putString("username", username)
             putString("token", token)
+            remove("displayname")
         }
     }
 
@@ -277,7 +278,7 @@ class NextcloudApiHelper(val context: Context) {
                     header("OCS-APIREQUEST", "true")
                 }
             } catch (e: IOException) {
-                Log.e("NextcloudApiHelper", "Error during Nextcloud logout", e)
+                Log.w("NextcloudApiHelper", "Error during Nextcloud logout")
             }
         }
         preferences.edit {

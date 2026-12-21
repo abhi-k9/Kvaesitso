@@ -1,8 +1,8 @@
 package de.mm20.launcher2.webdav
 
-import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.ktx.decodeUrl
 import io.ktor.client.HttpClient
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.request.url
@@ -12,11 +12,16 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.appendPathSegments
 import io.ktor.http.contentType
 import io.ktor.http.takeFrom
+import io.ktor.http.isSuccess
 import io.ktor.utils.io.jvm.javaio.toInputStream
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.w3c.dom.Element
+import java.io.InputStream
 import javax.xml.parsers.DocumentBuilderFactory
+import org.xml.sax.InputSource
+import java.io.StringReader
 
 /**
  * Shared file search for the Nextcloud and ownCloud clients. The caller supplies an
@@ -30,7 +35,14 @@ object WebDavApi {
         query: String,
         client: HttpClient
     ): List<WebDavFile> {
-        val requestBody = """
+        return execute(client) {
+            method = HttpMethod("SEARCH")
+            url(webDavUrl)
+            setBody(searchBody(username, query))
+        }
+    }
+
+    internal fun searchBody(username: String, query: String) = """
             <?xml version="1.0" encoding="UTF-8"?>
              <d:searchrequest xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns">
                  <d:basicsearch>
@@ -46,7 +58,7 @@ object WebDavApi {
                      </d:select>
                      <d:from>
                          <d:scope>
-                             <d:href><![CDATA[/files/$username]]></d:href>
+                             <d:href>/files/${xmlText(username)}</d:href>
                              <d:depth>infinity</d:depth>
                          </d:scope>
                      </d:from>
@@ -55,70 +67,13 @@ object WebDavApi {
                              <d:prop>
                                  <d:displayname/>
                              </d:prop>
-                             <d:literal><![CDATA[%$query%]]></d:literal>
+                             <d:literal>%${xmlText(query)}%</d:literal>
                          </d:like>
                      </d:where>
                      <d:orderby/>
                 </d:basicsearch>
             </d:searchrequest>
         """.trimIndent()
-        return withContext(Dispatchers.IO) {
-            val results = mutableListOf<WebDavFile>()
-            try {
-                val response = client.request {
-                    method = HttpMethod("SEARCH")
-                    url(webDavUrl)
-                    setBody(requestBody)
-                    contentType(ContentType.Text.Xml)
-                }
-                val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-                    .parse(response.bodyAsChannel().toInputStream())
-                val responses = document.getElementsByTagName("d:response")
-                for (i in 0 until responses.length) {
-                    val res = responses.item(i) as? Element ?: continue
-                    val url = res.getElementsByTagName("d:href")
-                        .takeIf { it.length > 0 }?.item(0)
-                        ?.textContent?.takeIf { it.isNotEmpty() } ?: continue
-                    val fileId = res.getElementsByTagName("oc:fileid")
-                        .takeIf { it.length > 0 }?.item(0)
-                        ?.textContent?.toLongOrNull() ?: continue
-
-                    val displayName = res.getElementsByTagName("d:displayname")
-                        .takeIf { it.length > 0 }?.item(0)?.textContent
-                        ?.takeIf { it.isNotEmpty() }
-                        ?: url.trimEnd('/').substringAfterLast("/").decodeUrl("utf8")
-                        ?: continue
-
-                    val isDirectory = res.getElementsByTagName("d:resourcetype")
-                        .takeIf { it.length > 0 }
-                        ?.item(0)?.childNodes?.length == 1
-                    val mimeType = res.getElementsByTagName("d:getcontenttype")
-                        .takeIf { it.length > 0 }?.item(0)?.textContent?.takeIf { it.isNotEmpty() }
-                        ?: if (isDirectory) "inode/directory" else "application/octet-stream"
-                    val size = res.getElementsByTagName("oc:size")
-                        .takeIf { it.length > 0 }?.item(0)?.textContent?.toLongOrNull()
-                        ?: 0L
-                    val owner = res.getElementsByTagName("oc:owner-display-name")
-                        .takeIf { it.length > 0 }?.item(0)?.textContent
-                        ?.takeIf { it.isNotEmpty() }
-
-
-                    results += WebDavFile(
-                        name = displayName,
-                        id = fileId,
-                        isDirectory = isDirectory,
-                        mimeType = mimeType,
-                        size = size,
-                        owner = owner,
-                        url = url
-                    )
-                }
-            } catch (e: Exception) {
-                CrashReporter.logException(e)
-            }
-            return@withContext results
-        }
-    }
 
     fun getSearchRequestBody(query: String): String {
         return """
@@ -135,7 +90,7 @@ object WebDavApi {
                     <oc:owner-display-name/>
                 </a:prop>
                 <oc:search>
-                    <oc:pattern><![CDATA[$query]]></oc:pattern>
+                    <oc:pattern>${xmlText(query)}</oc:pattern>
                     <oc:limit>20</oc:limit>
                 </oc:search>
             </oc:search-files>
@@ -148,65 +103,72 @@ object WebDavApi {
         query: String,
         client: HttpClient
     ): List<WebDavFile> {
-        val requestBody = getSearchRequestBody(query)
-        return withContext(Dispatchers.IO) {
-            val results = mutableListOf<WebDavFile>()
-            try {
-                val response = client.request {
-                    method = HttpMethod("REPORT")
-                    url {
-                        takeFrom(webDavUrl)
-                        appendPathSegments("files", username)
-                    }
-                    setBody(requestBody)
-                    contentType(ContentType.Text.Xml)
-                }
-                val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-                    .parse(response.bodyAsChannel().toInputStream())
-                val responses = document.getElementsByTagName("d:response")
-                for (i in 0 until responses.length) {
-                    val res = responses.item(i) as? Element ?: continue
-                    val url = res.getElementsByTagName("d:href")
-                        .takeIf { it.length > 0 }?.item(0)
-                        ?.textContent?.takeIf { it.isNotEmpty() } ?: continue
-                    val fileId = res.getElementsByTagName("oc:fileid")
-                        .takeIf { it.length > 0 }?.item(0)
-                        ?.textContent?.toLongOrNull() ?: continue
-
-                    val displayName = res.getElementsByTagName("d:displayname")
-                        .takeIf { it.length > 0 }?.item(0)?.textContent
-                        ?.takeIf { it.isNotEmpty() }
-                        ?: url.trimEnd('/').substringAfterLast("/").decodeUrl("utf8")
-                        ?: continue
-
-                    val isDirectory = res.getElementsByTagName("d:resourcetype")
-                        .takeIf { it.length > 0 }
-                        ?.item(0)?.childNodes?.length == 1
-                    val mimeType = res.getElementsByTagName("d:getcontenttype")
-                        .takeIf { it.length > 0 }?.item(0)?.textContent?.takeIf { it.isNotEmpty() }
-                        ?: if (isDirectory) "inode/directory" else "application/octet-stream"
-                    val size = res.getElementsByTagName("oc:size")
-                        .takeIf { it.length > 0 }?.item(0)?.textContent?.toLongOrNull()
-                        ?: 0L
-                    val owner = res.getElementsByTagName("oc:owner-display-name")
-                        .takeIf { it.length > 0 }?.item(0)?.textContent
-                        ?.takeIf { it.isNotEmpty() }
-
-
-                    results += WebDavFile(
-                        name = displayName,
-                        id = fileId,
-                        isDirectory = isDirectory,
-                        mimeType = mimeType,
-                        size = size,
-                        owner = owner,
-                        url = url
-                    )
-                }
-            } catch (e: Exception) {
-                CrashReporter.logException(e)
+        return execute(client) {
+            method = HttpMethod("REPORT")
+            url {
+                takeFrom(webDavUrl)
+                appendPathSegments("files", username)
             }
-            return@withContext results
+            setBody(getSearchRequestBody(query))
         }
     }
+
+    private fun xmlText(value: String) =
+        value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    private suspend fun execute(
+        client: HttpClient,
+        request: HttpRequestBuilder.() -> Unit,
+    ): List<WebDavFile> = withContext(Dispatchers.IO) {
+        try {
+            val response = client.request {
+                request()
+                contentType(ContentType.Text.Xml)
+            }
+            if (!response.status.isSuccess()) return@withContext emptyList()
+            response.bodyAsChannel().toInputStream().use(::parseFiles)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // A failed search must not log server addresses, filenames or account details.
+            emptyList()
+        }
+    }
+
+    internal fun parseFiles(input: InputStream): List<WebDavFile> {
+        val builder = DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = true
+            isExpandEntityReferences = false
+        }.newDocumentBuilder()
+        builder.setEntityResolver { _, _ -> InputSource(StringReader("")) }
+        val document = builder.parse(input)
+        val responses = document.getElementsByTagNameNS(Dav, "response")
+        return buildList {
+            for (i in 0 until responses.length) {
+                val response = responses.item(i) as? Element ?: continue
+                val href = response.text(Dav, "href") ?: continue
+                val id = response.text(Cloud, "fileid")?.toLongOrNull() ?: continue
+                val name = response.text(Dav, "displayname")
+                    ?: href.trimEnd('/').substringAfterLast("/").decodeUrl("utf8")
+                    ?: continue
+                val directory = response.getElementsByTagNameNS(Dav, "collection").length > 0
+                add(WebDavFile(
+                    id = id,
+                    name = name,
+                    url = href,
+                    isDirectory = directory,
+                    mimeType = response.text(Dav, "getcontenttype")
+                        ?: if (directory) "inode/directory" else "application/octet-stream",
+                    size = response.text(Cloud, "size")?.toLongOrNull() ?: 0L,
+                    owner = response.text(Cloud, "owner-display-name"),
+                ))
+            }
+        }
+    }
+
+    private fun Element.text(namespace: String, name: String) =
+        getElementsByTagNameNS(namespace, name).item(0)?.textContent?.takeIf(String::isNotEmpty)
+
+    private const val Dav = "DAV:"
+    private const val Cloud = "http://owncloud.org/ns"
 }

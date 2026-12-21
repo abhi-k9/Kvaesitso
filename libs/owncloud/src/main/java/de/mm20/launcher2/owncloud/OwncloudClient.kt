@@ -8,7 +8,6 @@ import android.util.Log
 import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
-import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.serialization.Json
 import de.mm20.launcher2.webdav.WebDavApi
 import de.mm20.launcher2.webdav.WebDavFile
@@ -30,12 +29,17 @@ import java.io.IOException
 
 class OwncloudClient(val context: Context) {
 
-
-    private val httpClient by lazy {
+    // Sign-in can target a different account or server. Only account operations use saved credentials.
+    private val loginClient by lazy {
         HttpClient {
             install(ContentNegotiation) {
                 json(Json.Lenient)
             }
+        }
+    }
+
+    private val httpClient by lazy {
+        loginClient.config {
             defaultRequest {
                 val user = getUserName()
                 val token = getToken()
@@ -87,13 +91,15 @@ class OwncloudClient(val context: Context) {
         }
 
         val response = try {
-            httpClient.get {
+            loginClient.get {
                 url {
                     takeFrom(url)
                     appendPathSegments("remote.php", "webdav")
                 }
             }
-        } catch (e: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
             return false
         }
 
@@ -107,7 +113,7 @@ class OwncloudClient(val context: Context) {
         password: String
     ): Boolean {
         val response = try {
-            httpClient.get {
+            loginClient.get {
                 url {
                     takeFrom(server)
                     path("ocs", "v1.php", "cloud", "user")
@@ -116,7 +122,7 @@ class OwncloudClient(val context: Context) {
                 basicAuth(username, password)
             }
         } catch (e: IOException) {
-            Log.e("OwncloudClient", "HTTP error", e)
+            Log.w("OwncloudClient", "HTTP error")
             return false
         }
 
@@ -152,9 +158,7 @@ class OwncloudClient(val context: Context) {
      */
     private suspend fun getDisplayName(): String? {
 
-        if (preferences.getString("displayname", null) != null) {
-            return preferences.getString("displayname", null)
-        }
+        preferences.getString("displayname", null)?.let { return it }
 
         val server = getServer() ?: return null
         val response = try {
@@ -166,8 +170,10 @@ class OwncloudClient(val context: Context) {
                 }
                 header("OCS-APIRequest", "true")
             }
-        } catch (e: Exception) {
-            CrashReporter.logException(e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            Log.w("OwncloudClient", "Could not retrieve the account name")
             return getUserName()
         }
 
@@ -186,7 +192,7 @@ class OwncloudClient(val context: Context) {
         } catch (e: Exception) {
             // Not SerializationException: body() throws JsonConvertException for invalid JSON, and
             // NoTransformationFoundException if the response isn't JSON at all
-            CrashReporter.logException(e)
+            Log.w("OwncloudClient", "Could not retrieve the account name")
             return getUserName()
         }
         return body.ocs.data.displayName ?: getUserName()
@@ -209,6 +215,7 @@ class OwncloudClient(val context: Context) {
             putString("server", server)
             putString("username", username)
             putString("token", token)
+            remove("displayname")
         }
     }
 
