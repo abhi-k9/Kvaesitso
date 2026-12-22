@@ -7,6 +7,9 @@
     <string name="menu_favorites_unpin">Lossa</string>
     <string name="menu_back">Tillbaka</string>
     <string name="menu_app_info">App-info</string>
+    <string name="menu_app_lock">Applås</string>
+    <string name="menu_remove_app_lock">Ta bort applås</string>
+    <string name="app_lock_unavailable">Applås är inte tillgängligt</string>
     <string name="menu_launch">Öppna</string>
     <string name="menu_delete">Radera</string>
     <string name="menu_contacts_open_externally">Öppna i Kontakter</string>

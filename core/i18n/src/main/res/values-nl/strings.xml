@@ -6,6 +6,9 @@
     <string name="menu_favorites_unpin">Verwijderen uit favorieten</string>
     <string name="menu_back">Terug</string>
     <string name="menu_app_info">App-info</string>
+    <string name="menu_app_lock">Appvergrendeling</string>
+    <string name="menu_remove_app_lock">Appvergrendeling verwijderen</string>
+    <string name="app_lock_unavailable">Appvergrendeling is niet beschikbaar</string>
     <string name="menu_launch">Starten</string>
     <string name="menu_customize">Aanpassen</string>
     <string name="action_undo">Ongedaan maken</string>

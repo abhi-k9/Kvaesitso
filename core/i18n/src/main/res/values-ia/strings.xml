@@ -6,6 +6,9 @@
     <string name="menu_uninstall">Disinstallar</string>
     <string name="menu_back">Retornar</string>
     <string name="menu_app_info">Information del application</string>
+    <string name="menu_app_lock">Blocco del application</string>
+    <string name="menu_remove_app_lock">Remover le blocco del application</string>
+    <string name="app_lock_unavailable">Le blocco del application non es disponibile</string>
     <string name="menu_customize">Personalisar</string>
     <string name="menu_open_file">Aperir</string>
     <string name="action_undo">Disfacer</string>

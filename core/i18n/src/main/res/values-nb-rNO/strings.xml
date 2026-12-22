@@ -8,6 +8,9 @@
     <string name="menu_favorites_unpin">Løsne</string>
     <string name="menu_back">Tilbake</string>
     <string name="menu_app_info">App-info</string>
+    <string name="menu_app_lock">Applås</string>
+    <string name="menu_remove_app_lock">Fjern applås</string>
+    <string name="app_lock_unavailable">Applås er ikke tilgjengelig</string>
     <string name="menu_launch">Åpne</string>
     <string name="menu_customize">Tilpass</string>
     <string name="menu_open_file">Åpne</string>

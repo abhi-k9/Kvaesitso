@@ -1,5 +1,6 @@
 package de.mm20.launcher2.data.customattrs
 
+import androidx.room3.withWriteTransaction
 import de.mm20.launcher2.database.AppDatabase
 import de.mm20.launcher2.search.SavableSearchable
 import de.mm20.launcher2.search.SearchableKeyMigrator
@@ -29,7 +30,10 @@ internal class SearchableKeyMigratorImpl(
 
     override suspend fun merge(oldKey: String, newSearchable: SavableSearchable) {
         if (oldKey == newSearchable.key) return
-        searchableRepository.merge(oldKey, newSearchable)
-        appDatabase.customAttrsDao().mergeKey(oldKey, newSearchable.key)
+        // Room can restart the collector that requested this merge as soon as the pin changes.
+        appDatabase.withWriteTransaction {
+            searchableRepository.merge(oldKey, newSearchable)
+            appDatabase.customAttrsDao().mergeKey(oldKey, newSearchable.key)
+        }
     }
 }

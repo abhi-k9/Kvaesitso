@@ -87,6 +87,9 @@
     <string name="menu_favorites_pin">Fixar no favoritos</string>
     <string name="menu_favorites_unpin">Desfixar</string>
     <string name="menu_app_info">Informação do app</string>
+    <string name="menu_app_lock">Bloqueio do app</string>
+    <string name="menu_remove_app_lock">Remover bloqueio do app</string>
+    <string name="app_lock_unavailable">O bloqueio do app não está disponível</string>
     <string name="menu_launch">Iniciar</string>
     <string name="menu_open_file">Abrir</string>
     <string name="wind_west_north_west">Oeste-Noroeste</string>

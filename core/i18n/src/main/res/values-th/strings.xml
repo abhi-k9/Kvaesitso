@@ -376,6 +376,9 @@
     <string name="menu_favorites_pin">ปักหมุดไปยังรายการโปรด</string>
     <string name="notes_widget_action_save">บันทึก</string>
     <string name="menu_app_info">ข้อมูลแอป</string>
+    <string name="menu_app_lock">ล็อกแอป</string>
+    <string name="menu_remove_app_lock">นำการล็อกแอปออก</string>
+    <string name="app_lock_unavailable">การล็อกแอปไม่พร้อมใช้งาน</string>
     <string name="notes_widget_export_filename">โน้ต_%1$s</string>
     <string name="menu_open_file">เปิด</string>
     <string name="menu_contacts_open_externally">เปิดในแอปรายชื่อผู้ติดต่อ</string>

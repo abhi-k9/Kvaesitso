@@ -36,11 +36,18 @@ for UI, Koin for dependency injection, Room for SQLite data and DataStore for pr
   improvement. `WeatherSettingsTest` covers settings changes during a fetch.
 - **Restoring a pin.** The Room row stores a stable key, a domain and the
   serialized item. `SavableSearchableRepositoryImpl` uses the domain to find
-  the Koin deserializer. In `:data:applications`, for example, the deserializer
-  resolves the component within its Android user profile. Report temporary loss
+  the Koin deserializer. `LauncherAppDeserializer` in `:data:applications` first
+  matches the exact component in its Android profile. If an alias disappears,
+  its saved target can identify a unique replacement in the same package and
+  profile. `SearchableKeyMigrator.merge` moves the pin and folder tags while
+  keeping existing customizations on the replacement. Report temporary loss
   of access as an exception. Returning null tells the repository it can remove
   the row. `BackupManager` uses named `Backupable` bindings to collect the
   repositories and settings stores that participate in a launcher backup.
+- **Changing App lock.** `AppItem` reads the state through `AppLock.kt` in
+  `:data:applications` while app details are visible. Android supplies the
+  confirmation activity. Check the state again on resume because the user can
+  cancel or switch launchers.
 - **Finding a plugin.** `PluginScanner` in `:services:plugins` discovers Android
   content providers and asks each one for its type. `:data:plugins` stores the
   authority and enabled state. The launcher and the separately installed APK

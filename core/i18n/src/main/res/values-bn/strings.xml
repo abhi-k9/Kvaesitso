@@ -8,6 +8,9 @@
     <string name="menu_favorites_unpin">পিন থেকে সরান</string>
     <string name="menu_back">পেছনে ফিরুন</string>
     <string name="menu_app_info">অ্যাপের তথ্য</string>
+    <string name="menu_app_lock">অ্যাপ লক</string>
+    <string name="menu_remove_app_lock">অ্যাপ লক সরান</string>
+    <string name="app_lock_unavailable">অ্যাপ লক উপলভ্য নয়</string>
     <string name="menu_launch">চালু করুন</string>
     <string name="menu_customize">কাস্টোমাইজ করুন</string>
     <string name="menu_open_file">খুলুন</string>

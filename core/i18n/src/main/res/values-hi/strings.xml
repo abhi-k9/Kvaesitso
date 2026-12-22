@@ -9,6 +9,9 @@
     <string name="menu_favorites_unpin">अनपिन</string>
     <string name="menu_back">पीछे</string>
     <string name="menu_app_info">ऐप की जानकारी</string>
+    <string name="menu_app_lock">ऐप लॉक</string>
+    <string name="menu_remove_app_lock">ऐप लॉक हटाएँ</string>
+    <string name="app_lock_unavailable">ऐप लॉक उपलब्ध नहीं है</string>
     <string name="menu_customize">अनुकूलित करें</string>
     <string name="menu_open_file">खोलें</string>
     <string name="menu_map">मैप पर देखें</string>

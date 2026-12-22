@@ -48,6 +48,9 @@
     <string name="menu_back">Reen</string>
     <string name="menu_delete">Forigi</string>
     <string name="menu_app_info">Informoj pri la apo</string>
+    <string name="menu_app_lock">Aplikaĵa seruro</string>
+    <string name="menu_remove_app_lock">Forigi aplikaĵan seruron</string>
+    <string name="app_lock_unavailable">Aplikaĵa seruro ne disponeblas</string>
     <string name="preference_screen_folders">Dosierujoj</string>
     <string name="folder_name">Nomo de dosierujo</string>
     <string name="new_folder_title">Nova dosierujo</string>

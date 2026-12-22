@@ -3,6 +3,9 @@
     <string name="menu_share_apk_file">패키지 파일</string>
     <string name="menu_back">뒤로</string>
     <string name="menu_app_info">앱 정보</string>
+    <string name="menu_app_lock">앱 잠금</string>
+    <string name="menu_remove_app_lock">앱 잠금 해제</string>
+    <string name="app_lock_unavailable">앱 잠금을 사용할 수 없습니다</string>
     <string name="menu_launch">앱 열기</string>
     <string name="menu_open_file">열기</string>
     <string name="menu_delete">삭제</string>

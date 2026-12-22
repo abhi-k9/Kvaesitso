@@ -14,6 +14,9 @@
     <string name="menu_favorites_unpin">Deixar de fixar</string>
     <string name="menu_back">Atrás</string>
     <string name="menu_app_info">Información da aplicación</string>
+    <string name="menu_app_lock">Bloqueo da aplicación</string>
+    <string name="menu_remove_app_lock">Retirar o bloqueo da aplicación</string>
+    <string name="app_lock_unavailable">O bloqueo da aplicación non está dispoñible</string>
     <string name="menu_launch">Lanzar</string>
     <string name="menu_customize">Personalizar</string>
     <string name="menu_open_file">Abrir</string>

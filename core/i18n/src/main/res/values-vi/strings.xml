@@ -107,6 +107,9 @@
     <string name="menu_favorites_unpin">Bỏ ghim</string>
     <string name="menu_back">Quay lại</string>
     <string name="menu_app_info">Thông tin ứng dụng</string>
+    <string name="menu_app_lock">Khóa ứng dụng</string>
+    <string name="menu_remove_app_lock">Xóa khóa ứng dụng</string>
+    <string name="app_lock_unavailable">Không thể dùng tính năng khóa ứng dụng</string>
     <string name="menu_launch">Khởi chạy</string>
     <string name="menu_customize">Tùy chỉnh</string>
     <string name="menu_map">Xem trên bản đồ</string>

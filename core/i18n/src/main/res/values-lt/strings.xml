@@ -4,6 +4,9 @@
     <string name="menu_favorites_pin">Pridėti prie mėgstamų</string>
     <string name="menu_favorites_unpin">Pašalinti</string>
     <string name="menu_app_info">Programos info</string>
+    <string name="menu_app_lock">Programėlės užraktas</string>
+    <string name="menu_remove_app_lock">Pašalinti programėlės užraktą</string>
+    <string name="app_lock_unavailable">Programėlės užraktas nepasiekiamas</string>
     <string name="menu_customize">Tinkinti</string>
     <string name="menu_open_file">Atidaryti</string>
     <string name="action_undo">Atstatyti</string>

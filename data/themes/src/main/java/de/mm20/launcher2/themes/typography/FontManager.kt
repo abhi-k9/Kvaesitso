@@ -64,7 +64,6 @@ class FontManager(
             return listOf(
                 VariableFontAxis("wdth", "Width", 25f..151f, 1f, 100f),
                 VariableFontAxis("ROND", "Roundness", 0f..100f, 1f, 0f),
-                VariableFontAxis("GRAD", "Grade", 0f..100f, 1f, 0f),
             )
         }
 

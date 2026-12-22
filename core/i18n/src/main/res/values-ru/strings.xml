@@ -170,6 +170,9 @@
     <string name="preference_theme_system">Следовать системе</string>
     <string name="menu_share_store_link">%1$s – ссылка</string>
     <string name="menu_app_info">Информация о приложении</string>
+    <string name="menu_app_lock">Блокировка приложения</string>
+    <string name="menu_remove_app_lock">Снять блокировку приложения</string>
+    <string name="app_lock_unavailable">Блокировка приложения недоступна</string>
     <string name="menu_open_file">Открыть</string>
     <string name="wind_north_north_east">Северо-северо-восточный</string>
     <string name="wind_south_south_east">Юго-юго-восточный</string>

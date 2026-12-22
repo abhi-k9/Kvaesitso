@@ -23,6 +23,7 @@ internal data class LockedPrivateProfileApp(
     override val componentName: ComponentName,
     override val user: UserHandle,
     internal val userSerialNumber: Long,
+    internal val targetActivity: String? = null,
 ) : Application {
     override val isSuspended: Boolean = false
     override val versionName: String? = null
@@ -41,8 +42,7 @@ internal data class LockedPrivateProfileApp(
     override val domain: String = LauncherApp.Domain
     override val canShareApk: Boolean = false
 
-    override val key: String =
-        "${domain}://${componentName.packageName}:${componentName.className}:${userSerialNumber}"
+    override val key: String = appKey(componentName, userSerialNumber)
 
     override fun overrideLabel(label: String): SavableSearchable {
         // We don't expose custom labels for locked apps

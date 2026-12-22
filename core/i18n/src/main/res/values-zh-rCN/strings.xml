@@ -37,6 +37,9 @@
     <string name="menu_favorites_unpin">取消固定</string>
     <string name="menu_back">返回</string>
     <string name="menu_app_info">应用信息</string>
+    <string name="menu_app_lock">应用锁</string>
+    <string name="menu_remove_app_lock">移除应用锁</string>
+    <string name="app_lock_unavailable">应用锁不可用</string>
     <string name="menu_launch">启动</string>
     <string name="menu_open_file">打开</string>
     <string name="menu_delete">删除</string>

@@ -68,6 +68,9 @@
     <string name="alert_delete_shortcut">سوف يتم ازالة اختصار %1$s نهائيا. هل تريد المتابعة؟</string>
     <string name="default_websearch_2_url">https://www.youtube.com/results\?search_query=${1}</string>
     <string name="menu_app_info">معلومات التطبيق</string>
+    <string name="menu_app_lock">قفل التطبيق</string>
+    <string name="menu_remove_app_lock">إزالة قفل التطبيق</string>
+    <string name="app_lock_unavailable">قفل التطبيق غير متاح</string>
     <string name="file_type_music">الصوتيات</string>
     <string name="menu_contacts_open_externally">افتح فى تطبيق جهات الاتصال</string>
     <string name="wind_east_south_east">شرق الجنوب الشرقي</string>

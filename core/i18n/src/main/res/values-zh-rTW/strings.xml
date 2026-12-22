@@ -34,6 +34,9 @@
     <string name="menu_favorites_unpin">取消釘選</string>
     <string name="menu_back">返回</string>
     <string name="menu_app_info">應用程式資訊</string>
+    <string name="menu_app_lock">鎖定應用程式</string>
+    <string name="menu_remove_app_lock">解除鎖定應用程式</string>
+    <string name="app_lock_unavailable">無法使用應用程式鎖定功能</string>
     <string name="menu_launch">啟動</string>
     <string name="menu_customize">自訂</string>
     <string name="menu_open_file">開啟</string>

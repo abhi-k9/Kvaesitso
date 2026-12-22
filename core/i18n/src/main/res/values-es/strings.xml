@@ -157,6 +157,9 @@
     <string name="weather_condition_wind">Viento</string>
     <string name="menu_share_apk_file">Archivo de paquete</string>
     <string name="menu_app_info">Información de la app</string>
+    <string name="menu_app_lock">Bloqueo de la aplicación</string>
+    <string name="menu_remove_app_lock">Quitar el bloqueo de la aplicación</string>
+    <string name="app_lock_unavailable">El bloqueo de la aplicación no está disponible</string>
     <string name="menu_favorites_pin">Anclar a favoritos</string>
     <string name="menu_favorites_unpin">Desanclar</string>
     <string name="file_meta_app_min_sdk">Versión mínima del SDK: %1$s</string>

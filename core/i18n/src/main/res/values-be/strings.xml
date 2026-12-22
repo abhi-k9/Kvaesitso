@@ -12,6 +12,9 @@
     <string name="menu_favorites_pin">Замацаваць</string>
     <string name="menu_uninstall">Дэінсталяваць</string>
     <string name="menu_app_info">Звесткі аб праграме</string>
+    <string name="menu_app_lock">Блакіроўка праграмы</string>
+    <string name="menu_remove_app_lock">Зняць блакіроўку праграмы</string>
+    <string name="app_lock_unavailable">Блакіроўка праграмы недаступная</string>
     <string name="action_import">Імпартаваць</string>
     <string name="menu_back">Назад</string>
     <string name="menu_launch">Запусціць</string>

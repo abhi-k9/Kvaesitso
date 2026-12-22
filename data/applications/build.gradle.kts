@@ -28,4 +28,7 @@ dependencies {
     implementation(project(":core:profiles"))
 
     testImplementation(libs.bundles.tests)
+    testImplementation(libs.robolectric)
 }
+
+apply(from = rootProject.file("gradle/robolectric.gradle.kts"))

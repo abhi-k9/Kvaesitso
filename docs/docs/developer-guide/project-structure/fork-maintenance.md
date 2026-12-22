@@ -112,6 +112,16 @@ On a device, exercise a package
 toggle during a query, a revoked folder grant, a broken feed followed by Retry, a replacement
 dictionary and a failed backup page. Test an older backup before changing the format.
 
+On Android 17.2 or later, set the fork as the default launcher. Use a disposable
+personal app to try **App lock**. Cancel once, then confirm, leave the app,
+lock the device and reopen the app. Check that Android asks for authentication.
+Remove the lock and verify that the menu updates. Check that the action stays
+hidden for work and private profiles, unsupported apps and older Android versions.
+
+For alias recovery, pin an app that supports alternate launcher icons, put it in
+a folder, then stop the launcher and switch the icon from inside the app. On
+restart, check for one working pin and one folder entry with the new icon.
+
 The release workflow assigns the same Android version code to the launcher and all four plugins. `plugins/build.gradle.kts`
 holds common Android settings. Add new plugin modules to `.github/scripts/plugin-apks.sh`
 to include them in the device tests, build and signing steps. Keep application IDs and file
