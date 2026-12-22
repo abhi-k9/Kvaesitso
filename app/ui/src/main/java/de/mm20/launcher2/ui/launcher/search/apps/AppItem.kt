@@ -35,7 +35,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -620,9 +619,10 @@ private fun appLockAction(app: Application): ToolbarAction? {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     // Re-read on return from Android's confirmation screen, including cancellation or role loss.
-    val enabled by produceState<Boolean?>(null, owner, app) {
+    var enabled by remember(app.key) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(owner, app) {
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            value = withContext(Dispatchers.IO) { app.appLockEnabled(context) }
+            enabled = withContext(Dispatchers.IO) { app.appLockEnabled(context) }
         }
     }
     val locked = enabled ?: return null
@@ -631,6 +631,7 @@ private fun appLockAction(app: Application): ToolbarAction? {
         icon = if (locked) R.drawable.no_encryption_24px else R.drawable.lock_24px,
     ) {
         if (!app.requestAppLock(context, !locked)) {
+            enabled = null
             Toast.makeText(context, R.string.app_lock_unavailable, Toast.LENGTH_SHORT).show()
         }
     }
