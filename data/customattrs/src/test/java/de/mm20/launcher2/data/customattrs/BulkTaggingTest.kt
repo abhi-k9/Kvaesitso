@@ -55,6 +55,23 @@ class BulkTaggingTest {
         .getCustomAttributes(listOf(key), "tag").first().map { it.value }.toSet()
 
     @Test
+    fun interruptedAliasMigrationRollsBackFolderChanges() = runBlocking {
+        val old = "app://example:Blue"
+        val replacement = item("app://example:Green")
+        val dao = database.customAttrsDao()
+        dao.addTag(old, "Games")
+        coEvery { searchables.merge(old, replacement) } coAnswers {
+            dao.mergeKey(old, replacement.key)
+            error("Simulated interrupted migration")
+        }
+
+        val migrator = SearchableKeyMigratorImpl(database, searchables)
+        val failure = runCatching { migrator.merge(old, replacement) }.exceptionOrNull()
+        assertEquals("Simulated interrupted migration", failure?.message)
+        assertEquals(listOf(old), dao.getItemsWithTag("Games").first())
+    }
+
+    @Test
     fun addingATagPreservesOtherTagsExistingMembersAndCustomLabels() = runBlocking {
         seed(
             CustomAttributeEntity("app://a", "tag", "Work"),

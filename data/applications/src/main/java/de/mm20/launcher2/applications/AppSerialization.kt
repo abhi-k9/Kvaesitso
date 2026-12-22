@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.os.Process
 import android.os.UserManager
 import androidx.core.content.getSystemService
@@ -100,17 +101,22 @@ class LauncherAppDeserializer(
             }
         activities.firstOrNull { it.componentName == componentName }?.let { return it }
 
-        // A disabled alias may no longer resolve. Never guess between multiple entries for
-        // the same target. Older records may only have a resolvable, renamed activity.
         fun resolve() = launcherApps.resolveActivity(Intent().setComponent(componentName), user)
         if (activities.isEmpty()) return resolve()?.let { LauncherApp(context, it) }
 
-        val replacement = when {
-            target != null -> activities.singleOrNull {
-                (it.targetActivity ?: it.componentName.className) == target
-            }
-            else -> activities.singleOrNull { it.targetActivity == activity }
-                ?: activities.singleOrNull()?.takeIf { resolve() != null }
+        // Before the target was saved, the old component could itself have been the target.
+        // PackageManager only sees the current user, never use it to infer another profile's alias.
+        val oldTarget = when {
+            target != null -> target
+            activities.any { it.targetActivity == activity } -> activity
+            user == myUser && isAtLeastApiLevel(31) -> disabledAliasTarget(componentName)
+            else -> null
+        }
+        val replacement = if (oldTarget != null) {
+            activities.singleOrNull { (it.targetActivity ?: it.componentName.className) == oldTarget }
+        } else {
+            // Preserve the existing fallback for renamed, still resolvable activities.
+            activities.singleOrNull()?.takeIf { resolve() != null }
         }
         if (replacement != null) {
             val oldKey = appKey(componentName, userSerial.takeIf { user != myUser })
@@ -119,4 +125,15 @@ class LauncherAppDeserializer(
         // The merged row is emitted by Room under the replacement key.
         return null
     }
+
+    private suspend fun disabledAliasTarget(component: ComponentName): String? =
+        withContext(Dispatchers.IO) {
+            try {
+                context.packageManager.getActivityInfo(
+                    component, PackageManager.MATCH_DISABLED_COMPONENTS
+                ).targetActivity
+            } catch (_: PackageManager.NameNotFoundException) {
+                null
+            }
+        }
 }

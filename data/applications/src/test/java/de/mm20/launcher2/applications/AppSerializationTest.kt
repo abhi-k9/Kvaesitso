@@ -6,6 +6,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.os.Process
 import android.os.UserManager
 import de.mm20.launcher2.search.SearchableKeyMigrator
@@ -15,6 +16,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -78,6 +80,36 @@ class AppSerializationTest {
     }
 
     @Test
+    fun preUpgradePinCanRecoverFromAnAliasThatIsNowDisabled() = runBlocking {
+        val manager = mockk<PackageManager>()
+        every { context.packageManager } returns manager
+        every {
+            manager.getActivityInfo(ComponentName("example", "Blue"), PackageManager.MATCH_DISABLED_COMPONENTS)
+        } returns ActivityInfo().apply { targetActivity = "Main" }
+        val current = app("Green")
+        every { apps.getLoadedApps("example", owner) } returns listOf(current, app("Settings", null))
+
+        assertNull(deserializer.deserialize("""{"package":"example","activity":"Blue","user":0}"""))
+        coVerify { migrator.merge("app://example:Blue", current) }
+    }
+
+    @Test
+    fun missingAppWithNoReplacementDoesNotMoveAnyData() = runBlocking {
+        every { apps.getLoadedApps("example", owner) } returns emptyList()
+        every { launcherApps.resolveActivity(any(), owner) } returns null
+        assertNull(deserializer.deserialize(LauncherAppSerializer().serialize(app("Blue"))))
+        coVerify(exactly = 0) { migrator.merge(any(), any()) }
+    }
+
+    @Test
+    fun olderAndroidDoesNotAccessAppLockApis() {
+        assertFalse(supportsAppLock())
+        val current = app("Blue")
+        assertNull(current.appLockEnabled(context))
+        assertFalse(current.requestAppLock(context, true))
+    }
+
+    @Test
     fun olderRecordsUseTheExactComponentAndCanFollowItIntoAnAlias() = runBlocking {
         val saved = """{"package":"example","activity":"Main"}"""
         val main = app("Main", null)
@@ -85,6 +117,6 @@ class AppSerializationTest {
         every { apps.getLoadedApps("example", owner) } returnsMany listOf(listOf(main), listOf(alias))
         assertSame(main, deserializer.deserialize(saved))
         assertNull(deserializer.deserialize(saved))
-        coVerify { migrator.merge(main.key, alias) }
+        coVerify { migrator.merge("app://example:Main", alias) }
     }
 }
