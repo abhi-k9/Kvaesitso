@@ -2,6 +2,9 @@
 <resources>
     <string name="menu_favorites_pin">Adaugă la favorite</string>
     <string name="menu_app_info">Info Aplicație</string>
+    <string name="menu_app_lock">Blocarea aplicației</string>
+    <string name="menu_remove_app_lock">Elimină blocarea aplicației</string>
+    <string name="app_lock_unavailable">Blocarea aplicației nu este disponibilă</string>
     <string name="menu_launch">Lansează</string>
     <string name="menu_favorites_unpin">Înlătură</string>
     <string name="action_undo">Anulează</string>

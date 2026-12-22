@@ -6,6 +6,9 @@
     <string name="menu_favorites_unpin">Ξεκαρφίτσωμα</string>
     <string name="menu_back">Πίσω</string>
     <string name="menu_app_info">Πληροφορίες εφαρμογής</string>
+    <string name="menu_app_lock">Κλείδωμα εφαρμογής</string>
+    <string name="menu_remove_app_lock">Κατάργηση κλειδώματος εφαρμογής</string>
+    <string name="app_lock_unavailable">Το κλείδωμα εφαρμογής δεν είναι διαθέσιμο</string>
     <string name="menu_launch">Εκκίνηση</string>
     <string name="menu_customize">Παραμετροποίηση</string>
     <string name="menu_open_file">Άνοιγμα</string>

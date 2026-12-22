@@ -202,6 +202,9 @@
         <item quantity="other">Naładowany w %1$s minut</item>
     </plurals>
     <string name="menu_app_info">Informacje o aplikacji</string>
+    <string name="menu_app_lock">Blokada aplikacji</string>
+    <string name="menu_remove_app_lock">Usuń blokadę aplikacji</string>
+    <string name="app_lock_unavailable">Blokada aplikacji jest niedostępna</string>
     <string name="menu_delete">Usuń</string>
     <string name="search_bar_placeholder">Szukaj</string>
     <string name="preference_screen_search">Wyszukiwanie</string>

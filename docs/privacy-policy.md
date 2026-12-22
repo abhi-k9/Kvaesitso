@@ -10,7 +10,10 @@ Android backup settings and actions such as sharing or exporting can move data o
 
 #### **Data Collected by Kvaesitso**
 
-- **Installed apps:** Names of apps installed on your device.
+- **Installed apps:** App names and launcher activities help identify apps and restore pins.
+  When you open an app’s actions, Kvaesitso can check whether Android supports App lock
+  for that app and whether it is enabled. Android handles authentication. The launcher
+  does not save your credentials or the lock state.
 - **App usage:** Frequency of app launches.
 - **Location:** Your current location for weather forecasts (only if you enable automatic location
   and grant location permissions).

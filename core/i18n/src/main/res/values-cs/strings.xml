@@ -62,6 +62,9 @@
     <string name="menu_favorites_unpin">Odepnout</string>
     <string name="menu_back">Zpět</string>
     <string name="menu_app_info">Informace o aplikaci</string>
+    <string name="menu_app_lock">Zámek aplikace</string>
+    <string name="menu_remove_app_lock">Odstranit zámek aplikace</string>
+    <string name="app_lock_unavailable">Zámek aplikace není k dispozici</string>
     <string name="menu_launch">Spustit</string>
     <string name="menu_open_file">Otevřít</string>
     <string name="action_undo">Zrušit</string>

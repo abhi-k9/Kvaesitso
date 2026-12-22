@@ -190,6 +190,9 @@
     <string name="menu_favorites_pin">Fastgør til favoritter</string>
     <string name="menu_favorites_unpin">Frigør</string>
     <string name="menu_app_info">Appinfo</string>
+    <string name="menu_app_lock">Applås</string>
+    <string name="menu_remove_app_lock">Fjern applås</string>
+    <string name="app_lock_unavailable">Applås er ikke tilgængelig</string>
     <string name="menu_launch">Start</string>
     <string name="menu_customize">Tilpas</string>
     <string name="menu_calendar_open_externally">Åbn i kalender-app</string>

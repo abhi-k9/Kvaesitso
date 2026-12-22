@@ -24,6 +24,9 @@
     <string name="menu_favorites_unpin">Sabitlemeyi kaldır</string>
     <string name="menu_back">Geri</string>
     <string name="menu_app_info">Uygulama bilgisi</string>
+    <string name="menu_app_lock">Uygulama kilidi</string>
+    <string name="menu_remove_app_lock">Uygulama kilidini kaldır</string>
+    <string name="app_lock_unavailable">Uygulama kilidi kullanılamıyor</string>
     <!-- Launch an app -->
     <string name="menu_launch">Başlat</string>
     <string name="menu_customize">Özelleştir</string>

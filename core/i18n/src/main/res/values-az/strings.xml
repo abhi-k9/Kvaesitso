@@ -9,6 +9,9 @@
     <string name="menu_favorites_unpin">Sancağı çıxart</string>
     <string name="menu_back">Geri</string>
     <string name="menu_app_info">Tətbiq məlumatı</string>
+    <string name="menu_app_lock">Tətbiq kilidi</string>
+    <string name="menu_remove_app_lock">Tətbiq kilidini sil</string>
+    <string name="app_lock_unavailable">Tətbiq kilidi əlçatan deyil</string>
     <string name="menu_launch">İşə sal</string>
     <string name="menu_customize">Fərdiləşdir</string>
     <string name="menu_map">Xəritədə göstər</string>

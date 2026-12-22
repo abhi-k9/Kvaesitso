@@ -140,6 +140,9 @@
     <string name="weather_condition_clearsky">آسمان صاف</string>
     <string name="location_closes">بسته شده در %1$s</string>
     <string name="menu_app_info">درباره برنامه</string>
+    <string name="menu_app_lock">قفل برنامه</string>
+    <string name="menu_remove_app_lock">برداشتن قفل برنامه</string>
+    <string name="app_lock_unavailable">قفل برنامه در دسترس نیست</string>
     <string name="menu_contacts_open_externally">بازکردن در برنامه مخاطبین</string>
     <string name="file_meta_app_pkgname">نام بسته: %1$s</string>
     <string name="edit">ویرایش</string>

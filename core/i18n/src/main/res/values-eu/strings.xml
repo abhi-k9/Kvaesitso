@@ -100,6 +100,9 @@
     <string name="owncloud_password">Pasahitza</string>
     <string name="owncloud_login_2fa_hint">Faktore bikoitzeko autentifikazioa gaitua baduzi, aplikazio-pasahitza hemen erabili behar duzu.</string>
     <string name="menu_app_info">Aplikazioaren informazioa</string>
+    <string name="menu_app_lock">Aplikazioaren blokeoa</string>
+    <string name="menu_remove_app_lock">Kendu aplikazioaren blokeoa</string>
+    <string name="app_lock_unavailable">Aplikazioaren blokeoa ez dago erabilgarri</string>
     <string name="menu_share_store_link">%1$s esteka</string>
     <string name="wikipedia_source">Wikipediatik</string>
     <string name="file_type_launcherbackup">%1$s-(r)en segurtasun kopia</string>

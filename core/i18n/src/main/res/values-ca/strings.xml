@@ -4,6 +4,9 @@
     <string name="menu_uninstall">Desinstal·la</string>
     <string name="menu_favorites_unpin">Suprimeix dels preferits</string>
     <string name="menu_app_info">Informació de l\'aplicació</string>
+    <string name="menu_app_lock">Bloqueig de l’aplicació</string>
+    <string name="menu_remove_app_lock">Suprimeix el bloqueig de l’aplicació</string>
+    <string name="app_lock_unavailable">El bloqueig de l’aplicació no està disponible</string>
     <string name="menu_launch">Inicia</string>
     <string name="menu_customize">Personalitza</string>
     <string name="menu_back">Enrere</string>

@@ -29,6 +29,9 @@
     <string name="menu_launch">開く</string>
     <string name="menu_open_file">開く</string>
     <string name="menu_app_info">アプリ情報</string>
+    <string name="menu_app_lock">アプリロック</string>
+    <string name="menu_remove_app_lock">アプリロックを解除</string>
+    <string name="app_lock_unavailable">アプリロックを利用できません</string>
     <string name="menu_back">戻る</string>
     <string name="menu_favorites_unpin">ピン解除</string>
     <string name="action_undo">元に戻す</string>

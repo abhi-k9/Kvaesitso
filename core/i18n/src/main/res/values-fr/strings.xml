@@ -141,6 +141,9 @@
     <string name="menu_favorites_unpin">Retirer des favoris</string>
     <string name="menu_back">Retour</string>
     <string name="menu_app_info">Infos sur l\'appli</string>
+    <string name="menu_app_lock">Verrouillage de l’application</string>
+    <string name="menu_remove_app_lock">Retirer le verrouillage de l’application</string>
+    <string name="app_lock_unavailable">Le verrouillage de l’application est indisponible</string>
     <string name="preference_screen_integrations_summary">Gérer les comptes et les services</string>
     <string name="preference_signin_user">Connecté·e en tant que %1$s</string>
     <string name="preference_summary_not_logged_in">Vous n\'êtes pas connecté·e</string>

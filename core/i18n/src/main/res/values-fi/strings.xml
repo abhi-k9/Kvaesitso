@@ -17,6 +17,9 @@
     <string name="menu_remove">Poista</string>
     <string name="menu_contacts_open_externally">Avaa kontaktisovelluksessa</string>
     <string name="menu_app_info">Sovelluksen tiedot</string>
+    <string name="menu_app_lock">Sovelluslukko</string>
+    <string name="menu_remove_app_lock">Poista sovelluslukko</string>
+    <string name="app_lock_unavailable">Sovelluslukko ei ole käytettävissä</string>
     <string name="menu_launch">Käynnistä</string>
     <string name="menu_customize">Mukauta</string>
     <string name="menu_open_file">Avaa</string>

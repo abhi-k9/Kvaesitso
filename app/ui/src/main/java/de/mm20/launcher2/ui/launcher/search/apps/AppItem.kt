@@ -2,6 +2,7 @@ package de.mm20.launcher2.ui.launcher.search.apps
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SharedTransitionLayout
@@ -34,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -49,8 +51,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import coil.compose.AsyncImage
+import de.mm20.launcher2.applications.appLockEnabled
+import de.mm20.launcher2.applications.requestAppLock
+import de.mm20.launcher2.applications.supportsAppLock
 import de.mm20.launcher2.crashreporter.CrashReporter
 import de.mm20.launcher2.ktx.sendWithBackgroundPermission
 import de.mm20.launcher2.search.Application
@@ -68,7 +76,9 @@ import de.mm20.launcher2.ui.launcher.sheets.LocalBottomSheetManager
 import de.mm20.launcher2.ui.locals.LocalFavoritesEnabled
 import de.mm20.launcher2.ui.locals.LocalShowAppDetails
 import de.mm20.launcher2.ui.locals.LocalGridSettings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun AppItem(
@@ -510,6 +520,10 @@ fun AppItem(
                         toolbarActions.add(shareAction)
                     }
 
+                    if (supportsAppLock() && !app.isPrivate) {
+                        appLockAction(app)?.let { toolbarActions.add(it) }
+                    }
+
                     if (app.canUninstall) {
                         toolbarActions.add(
                             DefaultToolbarAction(
@@ -598,5 +612,26 @@ fun AppItemGridPopup(
             showDetails = true,
             onBack = onDismiss
         )
+    }
+}
+
+@Composable
+private fun appLockAction(app: Application): ToolbarAction? {
+    val context = LocalContext.current
+    val owner = LocalLifecycleOwner.current
+    // Re-read on return from Android's confirmation screen, including cancellation or role loss.
+    val enabled by produceState<Boolean?>(null, owner, app) {
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            value = withContext(Dispatchers.IO) { app.appLockEnabled(context) }
+        }
+    }
+    val locked = enabled ?: return null
+    return DefaultToolbarAction(
+        label = stringResource(if (locked) R.string.menu_remove_app_lock else R.string.menu_app_lock),
+        icon = if (locked) R.drawable.no_encryption_24px else R.drawable.lock_24px,
+    ) {
+        if (!app.requestAppLock(context, !locked)) {
+            Toast.makeText(context, R.string.app_lock_unavailable, Toast.LENGTH_SHORT).show()
+        }
     }
 }

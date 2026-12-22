@@ -13,6 +13,9 @@
     <string name="menu_favorites_pin">נעיצה במועדפים</string>
     <string name="menu_back">חזרה</string>
     <string name="menu_app_info">מידע על היישום</string>
+    <string name="menu_app_lock">נעילת אפליקציה</string>
+    <string name="menu_remove_app_lock">הסרת נעילת האפליקציה</string>
+    <string name="app_lock_unavailable">נעילת האפליקציה אינה זמינה</string>
     <string name="menu_favorites_unpin">הסרת הנעיצה</string>
     <string name="menu_launch">הפעלה</string>
     <string name="menu_customize">התאמה אישית</string>

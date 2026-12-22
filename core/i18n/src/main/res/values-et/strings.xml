@@ -9,6 +9,9 @@
     <string name="menu_favorites_pin">Kinnita lemmikutesse</string>
     <string name="menu_back">Tagasi</string>
     <string name="menu_app_info">Rakenduse info</string>
+    <string name="menu_app_lock">Rakenduse lukk</string>
+    <string name="menu_remove_app_lock">Eemalda rakenduse lukk</string>
+    <string name="app_lock_unavailable">Rakenduse lukk pole saadaval</string>
     <string name="menu_customize">Kohanda</string>
     <string name="menu_open_file">Ava</string>
     <string name="menu_map">Vaata kaardil</string>

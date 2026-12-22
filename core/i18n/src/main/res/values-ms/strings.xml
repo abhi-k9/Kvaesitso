@@ -7,6 +7,9 @@
     <string name="menu_favorites_unpin">Nyahpin</string>
     <string name="menu_back">Balik</string>
     <string name="menu_app_info">Maklumat Applikasi</string>
+    <string name="menu_app_lock">Kunci aplikasi</string>
+    <string name="menu_remove_app_lock">Alih keluar kunci aplikasi</string>
+    <string name="app_lock_unavailable">Kunci aplikasi tidak tersedia</string>
     <string name="menu_share_store_link">%1$s pautan</string>
     <string name="menu_launch">Buka</string>
     <string name="menu_customize">Ubahsuai</string>

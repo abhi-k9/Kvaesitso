@@ -8,6 +8,9 @@
     <string name="menu_favorites_unpin">Видалити з улюблених</string>
     <string name="menu_back">Назад</string>
     <string name="menu_app_info">Інформація про додаток</string>
+    <string name="menu_app_lock">Блокування застосунку</string>
+    <string name="menu_remove_app_lock">Зняти блокування застосунку</string>
+    <string name="app_lock_unavailable">Блокування застосунку недоступне</string>
     <string name="menu_launch">Запустити</string>
     <string name="menu_customize">Редагувати</string>
     <string name="menu_open_file">Відкрити</string>

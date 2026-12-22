@@ -43,6 +43,9 @@ Releases of this fork install over each other.
 
 ### Search and app list
 
+- On Android 17.2 or later, long-press a supported personal app and choose **App lock** or
+  **Remove app lock**. Look under **More actions** if needed. Android handles authentication.
+  Locking an app can remove its widgets and shortcuts from the home screen.
 - Search learns from what you open: the result you opened after typing something comes first the
   next time you type it. Learned results can be reviewed and removed in Settings > Search > "Learn
   from what you open"

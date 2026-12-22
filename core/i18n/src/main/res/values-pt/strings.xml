@@ -6,6 +6,9 @@
     <string name="menu_favorites_unpin">Desafixar</string>
     <string name="menu_back">Recuar</string>
     <string name="menu_app_info">Informações</string>
+    <string name="menu_app_lock">Bloqueio da aplicação</string>
+    <string name="menu_remove_app_lock">Remover bloqueio da aplicação</string>
+    <string name="app_lock_unavailable">O bloqueio da aplicação não está disponível</string>
     <string name="menu_launch">Iniciar</string>
     <string name="menu_open_file">Abrir</string>
     <string name="action_undo">Desfazer</string>
