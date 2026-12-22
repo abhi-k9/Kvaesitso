@@ -168,6 +168,24 @@ class SuggestedAppsTest {
     }
 
     @Test
+    fun aliasReplacementMovesThePinAndCombinesFolderMembershipWithoutDuplicates() = runBlocking {
+        val attributes = database.customAttrsDao()
+        dao.upsert(app("old", pinned = 3))
+        attributes.addTag("old", "Games")
+        attributes.addTag("old", "Favorites")
+        attributes.addTag("new", "Games")
+
+        dao.merge("old", SavedSearchableUpdateContentEntity("new", "app", "new-alias"))
+        attributes.mergeKey("old", "new")
+
+        assertEquals(null, dao.getByKeyOnce("old"))
+        assertEquals(3, dao.getByKeyOnce("new")?.pinPosition)
+        assertEquals("new-alias", dao.getByKeyOnce("new")?.serializedSearchable)
+        assertEquals(listOf("new"), attributes.getItemsWithTag("Games").first())
+        assertEquals(listOf("new"), attributes.getItemsWithTag("Favorites").first())
+    }
+
+    @Test
     fun renamedAndMergedAppKeysRetainTheExclusion() = runBlocking {
         dao.upsert(app("old", excluded = true).copy(lastLaunchedAt = 500L))
         dao.upsert(app("new", pinned = 1).copy(lastLaunchedAt = 300L))

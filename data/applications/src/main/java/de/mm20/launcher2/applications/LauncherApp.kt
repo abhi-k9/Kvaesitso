@@ -47,6 +47,9 @@ internal data class LauncherApp(
     override val componentName: ComponentName
         get() = launcherActivityInfo.componentName
 
+    internal val targetActivity: String?
+        get() = if (isAtLeastApiLevel(31)) launcherActivityInfo.activityInfo.targetActivity else null
+
     override val label: String = launcherActivityInfo.label.toString()
 
     /**
@@ -95,10 +98,7 @@ internal data class LauncherApp(
     }
 
     override val key: String
-        // For backwards compatibility, user serial number is not included in main profile
-        get() = if (isMainProfile) "${domain}://${componentName.packageName}:${componentName.className}"
-        else "${domain}://${componentName.packageName}:${componentName.className}:${userSerialNumber}"
-
+        get() = appKey(componentName, if (isMainProfile) null else userSerialNumber)
 
     override suspend fun loadIcon(
         context: Context,
